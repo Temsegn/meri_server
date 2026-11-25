@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common'
 import { APP_FILTER, APP_GUARD } from '@nestjs/core'
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
+import { ThrottlerModule } from '@nestjs/throttler'
 import { CoreModule } from './core.module'
 import { AuthModule } from './auth/auth.module'
 import { AuthGuard } from './auth/auth.guard'
 import { HttpExceptionFilter } from './common/http-exception.filter'
+import { UserThrottlerGuard } from './common/user-throttler.guard'
+import { HealthController } from './health/health.controller'
 import { OrdersService } from './orders/orders.service'
 import { ShopController } from './orders/shop.controller'
 import { AdminController } from './admin/admin.controller'
@@ -23,7 +25,7 @@ import { SubscriptionsService } from './subscriptions/subscriptions.service'
 
 @Module({
   imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 300 }]), CoreModule, AuthModule],
-  controllers: [ShopController, AdminController, AdminOverviewController, AdminCatalogController, AdminTeamController, BoostController, SyncController, AssistantController, SubscriptionsController, AdminSubscriptionsController],
+  controllers: [HealthController, ShopController, AdminController, AdminOverviewController, AdminCatalogController, AdminTeamController, BoostController, SyncController, AssistantController, SubscriptionsController, AdminSubscriptionsController],
   providers: [
     OrdersService,
     AdminOrdersService,
@@ -31,8 +33,9 @@ import { SubscriptionsService } from './subscriptions/subscriptions.service'
     AssistantService,
     GeminiClient,
     SubscriptionsService,
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    // Auth runs first so the throttler can count per user (see UserThrottlerGuard).
     { provide: APP_GUARD, useClass: AuthGuard },
+    { provide: APP_GUARD, useClass: UserThrottlerGuard },
     { provide: APP_FILTER, useClass: HttpExceptionFilter },
   ],
 })

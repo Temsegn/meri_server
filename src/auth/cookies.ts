@@ -6,7 +6,11 @@ export const REFRESH_COOKIE = 'mb_rt'
 /** Non-secret hint so the Next.js proxy/UI know a session probably exists. */
 export const HINT_COOKIE = 'mb_signed_in'
 
-const base: CookieOptions = { httpOnly: true, secure: env.COOKIE_SECURE, sameSite: 'lax' }
+const base: CookieOptions = {
+  httpOnly: true,
+  secure: env.COOKIE_SECURE,
+  sameSite: env.COOKIE_SAME_SITE,
+}
 
 export function setAuthCookies(res: Response, accessToken: string, refreshToken: string) {
   const sessionMs = env.SESSION_TTL_DAYS * 86_400_000

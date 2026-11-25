@@ -13,6 +13,7 @@ const chatSchema = z.object({
   today: day,
   now: hm,
   language: z.string().max(5).optional(),
+  voice: z.boolean().optional(),
 })
 const noteSchema = z.object({
   action: z.enum(['summarize', 'improve', 'continue', 'checklist', 'title', 'ask']),
@@ -30,7 +31,7 @@ export class AssistantController {
 
   @Get('status')
   status() {
-    return { enabled: this.assistant.enabled }
+    return { enabled: this.assistant.enabled, model: this.assistant.model }
   }
 
   @Throttle({ default: { limit: 20, ttl: 60_000 } })

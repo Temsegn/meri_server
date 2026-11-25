@@ -8,10 +8,13 @@ export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger('Error')
 
   catch(exception: unknown, host: ArgumentsHost) {
-    const res = host.switchToHttp().getResponse<Response>()
+    const http = host.switchToHttp()
+    const res = http.getResponse<Response>()
+    const requestId = http.getRequest<{ id?: string }>().id
     const { status, body } = this.toError(exception)
-    if (status >= 500) this.logger.error(exception)
-    res.status(status).json({ error: body })
+    if (status >= 500) this.logger.error(`id=${requestId ?? '-'} ${exception instanceof Error ? (exception.stack ?? exception.message) : String(exception)}`)
+    if (res.headersSent) return
+    res.status(status).json({ error: requestId ? { ...body, requestId } : body })
   }
 
   private toError(exception: unknown): { status: number; body: ErrorBody } {
@@ -32,6 +35,15 @@ export class HttpExceptionFilter implements ExceptionFilter {
     }
     if (exception instanceof Prisma.PrismaClientKnownRequestError && exception.code === 'P2025') {
       return { status: 404, body: { code: 'NOT_FOUND', message: 'Record not found.' } }
+    }
+    if (exception instanceof Prisma.PrismaClientInitializationError || (exception instanceof Prisma.PrismaClientKnownRequestError && exception.code === 'P1001')) {
+      return { status: 503, body: { code: 'UNAVAILABLE', message: 'The service is temporarily unavailable. Please try again.' } }
+    }
+    if ((exception as { type?: string })?.type === 'entity.too.large') {
+      return { status: 413, body: { code: 'TOO_LARGE', message: 'That request is too large.' } }
+    }
+    if ((exception as { type?: string })?.type === 'entity.parse.failed') {
+      return { status: 400, body: { code: 'BAD_JSON', message: 'The request body is not valid JSON.' } }
     }
     return { status: 500, body: { code: 'INTERNAL', message: 'Something went wrong. Please try again.' } }
   }

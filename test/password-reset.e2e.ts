@@ -47,3 +47,24 @@ test('forgot password with an emailed code', async () => {
   assert.equal((await new Client().call('POST', '/auth/sign-in', { email, password: 'brand-new-pass' })).status, 200)
   assert.equal((await visitor.call('POST', '/auth/reset-password', { email, code, newPassword: 'another-pass-1' })).status, 400)
 })
+
+test('mobile: forgot password answers with JSON, accepts a spaced code, and returns tokens', async () => {
+  const email = `mreset${Date.now()}@test.local`
+  const api = new Client()
+  const signup = await api.call('POST', '/auth/mobile/sign-up', { name: 'Mobile Reset', email, password: 'original-pass' })
+  assert.equal(signup.status, 201, JSON.stringify(signup.data))
+
+  const sent = await api.call('POST', '/auth/mobile/forgot-password', { email })
+  assert.equal(sent.status, 200)
+  assert.equal(sent.data.sent, true)
+  // Unknown email: identical answer.
+  const unknown = await api.call('POST', '/auth/mobile/forgot-password', { email: `nobody${Date.now()}@test.local` })
+  assert.deepEqual(unknown.data, sent.data)
+
+  const code = await latestCode(email)
+  const spaced = `${code.slice(0, 3)} ${code.slice(3)}`
+  const ok = await api.call('POST', '/auth/mobile/reset-password', { email, code: spaced, newPassword: 'brand-new-pass' })
+  assert.equal(ok.status, 200, JSON.stringify(ok.data))
+  assert.ok(ok.data.accessToken && ok.data.refreshToken, 'signed in on the device')
+  assert.equal((await api.call('POST', '/auth/mobile/sign-in', { email, password: 'brand-new-pass' })).status, 200)
+})

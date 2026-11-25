@@ -7,12 +7,14 @@ const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
   CLIENT_URL: z.string().url(),
+  CLIENT_URLS: z.string().optional().default(''),
   DATABASE_URL: z.string().min(1),
   DIRECT_URL: z.string().min(1).optional(),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().positive().default(900),
   SESSION_TTL_DAYS: z.coerce.number().int().positive().default(30),
   COOKIE_SECURE: bool.default('false'),
+  COOKIE_SAME_SITE: z.enum(['strict', 'lax', 'none']).default('lax'),
   S3_ENDPOINT: z.string().url(),
   /** Endpoint the browser can reach, used for signed download URLs (defaults to S3_ENDPOINT). */
   S3_PUBLIC_ENDPOINT: z.string().url().optional(),
@@ -35,7 +37,16 @@ const schema = z.object({
   GOOGLE_MOBILE_CLIENT_IDS: z.string().optional().default(''),
   /** Meri Assistant (Gemini). Leave the key empty to turn the assistant off. */
   GEMINI_API_KEY: z.string().optional().default(''),
-  GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
+  GEMINI_MODEL: z.string().default('gemini-3.8-flash'),
+  /** Used when the main model keeps failing (overloaded/5xx/timeouts). Set to "none" to disable. */
+  GEMINI_FALLBACK_MODEL: z.string().default('gemini-3.5-flash-lite').transform((v) => (v === 'none' ? '' : v)),
+  /** Gemini 3 thinking effort for chat. "low" keeps voice replies fast; notes/recommendations use their own levels. */
+  GEMINI_THINKING_LEVEL: z.enum(['low', 'medium', 'high']).default('low'),
+  GEMINI_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(120_000).default(40_000),
+  /** Extra attempts on 429/5xx/network errors, with exponential backoff and jitter. */
+  GEMINI_MAX_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
+  /** Total time budget for one model call including retries and fallback, so a voice user is never left waiting. */
+  GEMINI_DEADLINE_MS: z.coerce.number().int().min(10_000).max(180_000).default(45_000),
 })
 
 /**

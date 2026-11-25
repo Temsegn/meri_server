@@ -15,29 +15,39 @@ export class MailService {
       return null
     }
     try {
-      return nodemailer.createTransport(env.SMTP_URL)
+      // Fail fast instead of nodemailer's 2-minute defaults, so a user waiting for a code gets an answer.
+      return nodemailer.createTransport({ url: env.SMTP_URL, connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000 } as never)
     } catch (error) {
       this.logger.error(`SMTP_URL is invalid (${(error as Error).message}) — email is disabled until it is fixed.`)
       return null
     }
   }
 
-  /** Sends one email. Returns false (and logs) on failure instead of throwing. */
-  async send(to: string, subject: string, text: string): Promise<boolean> {
+  get enabled() {
+    return this.transport !== null
+  }
+
+  /**
+   * Sends one email. Returns false (and logs) on failure instead of throwing.
+   * `footer` replaces the default sign-off link (null = no link); `html` adds a formatted version.
+   */
+  async send(to: string, subject: string, text: string, options: { html?: string; footer?: string | null } = {}): Promise<boolean> {
     if (!this.transport) {
       this.logger.log(`[email disabled] to=${to} subject="${subject}"`)
       return false
     }
+    const footer = options.footer === undefined ? `— MeriBoost\n${env.CLIENT_URL}/my-promotions` : options.footer
     try {
       await this.transport.sendMail({
         from: env.MAIL_FROM,
         to,
         subject,
-        text: `${text}\n\n— MeriBoost\n${env.CLIENT_URL}/my-promotions`,
+        text: footer ? `${text}\n\n${footer}` : text,
+        ...(options.html ? { html: options.html } : {}),
       })
       return true
     } catch (error) {
-      this.logger.warn(`Email to ${to} failed: ${(error as Error).message}`)
+      this.logger.error(`Email to ${to} failed: ${(error as Error).message}`)
       return false
     }
   }

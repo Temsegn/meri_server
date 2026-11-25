@@ -28,7 +28,10 @@ const profileSchema = z.object({
 const forgotSchema = z.object({ email })
 const resetSchema = z.object({
   email,
-  code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code from the email.'),
+  code: z
+    .string()
+    .transform((v) => v.replace(/[\s-]/g, ''))
+    .pipe(z.string().regex(/^\d{6}$/, 'Enter the 6-digit code from the email.')),
   newPassword: password,
 })
 
@@ -129,7 +132,7 @@ export class AuthController {
     res.cookie(OAUTH_COOKIE, JSON.stringify({ state, next: safeNext(next) }), {
       httpOnly: true,
       secure: env.COOKIE_SECURE,
-      sameSite: 'lax',
+      sameSite: env.COOKIE_SAME_SITE,
       path: '/api/v1/auth/google',
       maxAge: 10 * 60_000,
     })

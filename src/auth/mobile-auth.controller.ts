@@ -16,11 +16,15 @@ const email = z.string().trim().email('Enter a valid email address.').max(200)
 const password = z.string().min(8, 'Use at least 8 characters.').max(128)
 const signUpSchema = z.object({ name: z.string().trim().min(2, 'Enter your full name.').max(80), email, password, phone: z.string().trim().max(30).optional() })
 const signInSchema = z.object({ email, password: z.string().min(1, 'Enter your password.').max(128) })
+const forgotSchema = z.object({ email })
 const refreshSchema = z.object({ refreshToken: z.string().min(10).max(200) })
 const googleSchema = z.object({ idToken: z.string().min(20).max(4096) })
 const resetSchema = z.object({
   email,
-  code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code from the email.'),
+  code: z
+    .string()
+    .transform((v) => v.replace(/[\s-]/g, ''))
+    .pipe(z.string().regex(/^\d{6}$/, 'Enter the 6-digit code from the email.')),
   newPassword: password,
 })
 
@@ -76,6 +80,16 @@ export class MobileAuthController {
   @Post('sign-out')
   async signOut(@Body(new ZodPipe(refreshSchema.partial())) body: { refreshToken?: string }) {
     await this.auth.signOut(body.refreshToken)
+  }
+
+  /** Emails a 6-digit code. Same answer whether or not the email has an account. */
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @HttpCode(200)
+  @Post('forgot-password')
+  async forgotPassword(@Body(new ZodPipe(forgotSchema)) body: z.infer<typeof forgotSchema>) {
+    await this.auth.requestPasswordReset(body.email)
+    return { sent: true, expiresInMinutes: 15, resendAfterSeconds: 60 }
   }
 
   @Public()
