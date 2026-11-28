@@ -25,9 +25,15 @@ async function bootstrap() {
     env.CLIENT_URL,
     ...env.CLIENT_URLS.split(',').map((origin) => origin.trim()).filter(Boolean),
   ])
+  const localDevelopmentOrigin = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/
   app.enableCors({
     origin: (origin, callback) => {
-      callback(null, origin === undefined || allowedOrigins.has(origin))
+      callback(
+        null,
+        origin === undefined ||
+          allowedOrigins.has(origin) ||
+          (env.NODE_ENV !== 'production' && localDevelopmentOrigin.test(origin)),
+      )
     },
     credentials: true,
   })
