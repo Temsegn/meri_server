@@ -108,11 +108,60 @@ export class CircuitBreaker {
 }
 
 const CLAIM_EN =
-  /\b(i['’]?ve|i have|i)\s+(just\s+)?(added|created|set|scheduled|recorded|logged|saved|noted|checked|marked|updated|changed|moved|renamed|deleted|removed|planned|put|written|wrote|booked)\b|\b(has|have)\s+been\s+(added|created|set|scheduled|recorded|logged|saved|updated|deleted|removed|planned)\b/i
+  /\b(i['’]?ve|i have|i)\s+((?:just|also|now|already|successfully|gone\s+ahead\s+and)\s+)?(added|created|set|scheduled|recorded|logged|saved|noted|checked|marked|updated|changed|moved|renamed|deleted|removed|planned|put|written|wrote|booked)\b|\b(has|have)\s+been\s+(added|created|set|scheduled|recorded|logged|saved|updated|deleted|removed|planned)\b/i
 // Amharic first-person perfect ("…ያለሁ" / "…ቻለሁ": መዝግቤያለሁ, ጨምሬያለሁ) and "…ተደርጓል / ተመዝግቧል / ተጨምሯል".
 const CLAIM_AM = /[ሀ-፿]+(ያለሁ|ቻለሁ)|(ተመዝግቧል|ተጨምሯል|ተቀምጧል|ተይዟል|ተሰርዟል|ተቀይሯል|ተደርጓል)/
 
 /** The reply says it changed something in the app. With no tool call, that would be a false "done". */
 export function claimsAction(reply: string) {
   return CLAIM_EN.test(reply) || CLAIM_AM.test(reply)
+}
+
+/**
+ * Hedged request: starts `second` when `first` is still running after `delayMs` (or as soon as `first`
+ * fails with an error `isTransient` accepts) and settles with whichever succeeds first. A non-transient
+ * failure (a safety block, a bad request) is final. Rejects with the last error when both fail.
+ */
+export function hedge<T>(
+  first: Promise<T>,
+  startSecond: (() => Promise<T>) | undefined,
+  delayMs: number,
+  isTransient: (error: unknown) => boolean,
+  onLaunch?: (reason: 'slow' | 'failed') => void,
+): Promise<T> {
+  if (!startSecond) return first
+  return new Promise<T>((resolve, reject) => {
+    let launched = false
+    let running = 1
+    let done = false
+    const win = (value: T) => {
+      done = true
+      clearTimeout(timer)
+      resolve(value)
+    }
+    const lose = (error: unknown) => {
+      running--
+      if (done) return
+      if (!isTransient(error)) {
+        done = true
+        clearTimeout(timer)
+        return reject(error)
+      }
+      if (!launched) return launch('failed')
+      if (running === 0) {
+        done = true
+        reject(error)
+      }
+    }
+    const launch = (reason: 'slow' | 'failed') => {
+      if (launched || done) return
+      launched = true
+      clearTimeout(timer)
+      running++
+      onLaunch?.(reason)
+      startSecond().then(win, lose)
+    }
+    const timer = setTimeout(() => launch('slow'), delayMs)
+    first.then(win, lose)
+  })
 }

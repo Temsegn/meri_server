@@ -37,12 +37,17 @@ const schema = z.object({
   GOOGLE_MOBILE_CLIENT_IDS: z.string().optional().default(''),
   /** Meri Assistant (Gemini). Leave the key empty to turn the assistant off. */
   GEMINI_API_KEY: z.string().optional().default(''),
-  GEMINI_MODEL: z.string().default('gemini-3.8-flash'),
+  /** Chat model. Flash-Lite answers in ~1–2s; the bigger Flash models take 15–40s, which is too slow for chat and voice. */
+  GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
   /** Used when the main model keeps failing (overloaded/5xx/timeouts). Set to "none" to disable. */
-  GEMINI_FALLBACK_MODEL: z.string().default('gemini-3.5-flash-lite').transform((v) => (v === 'none' ? '' : v)),
+  GEMINI_FALLBACK_MODEL: z.string().default('gemini-3.1-flash-lite').transform((v) => (v === 'none' ? '' : v)),
   /** Gemini 3 thinking effort for chat. "low" keeps voice replies fast; notes/recommendations use their own levels. */
   GEMINI_THINKING_LEVEL: z.enum(['low', 'medium', 'high']).default('low'),
   GEMINI_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(120_000).default(40_000),
+  /** Per-try timeout for the main model when a fallback exists (the fallback is usually already racing by then). */
+  GEMINI_ATTEMPT_TIMEOUT_MS: z.coerce.number().int().min(3_000).max(60_000).default(12_000),
+  /** Start the fallback model in parallel when the main one hasn't answered after this long. */
+  GEMINI_HEDGE_MS: z.coerce.number().int().min(1_000).max(60_000).default(6_000),
   /** Extra attempts on 429/5xx/network errors, with exponential backoff and jitter. */
   GEMINI_MAX_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
   /** Total time budget for one model call including retries and fallback, so a voice user is never left waiting. */

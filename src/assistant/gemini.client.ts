@@ -2,7 +2,7 @@ import { HttpStatus, Injectable, Logger } from '@nestjs/common'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { env } from '../config/env'
 import { fail } from '../common/errors'
-import { CircuitBreaker, backoffMs, isRetryableStatus } from './gemini.policy'
+import { CircuitBreaker, backoffMs, hedge, isRetryableStatus } from './gemini.policy'
 
 /**
  * Parts are kept exactly as Gemini returns them. Gemini 3 attaches a `thoughtSignature` to parts
@@ -50,7 +50,7 @@ class Retryable extends Error {
 
 /**
  * Client for the Gemini REST API (generateContent) with production behaviour:
- * timeouts, retries with backoff + jitter on transient failures, an optional fallback model,
+ * timeouts, retries with backoff + jitter on transient failures, a fallback model raced against a slow main one,
  * a retry when the model emits a malformed function call, and token/latency logging.
  */
 @Injectable()
@@ -77,43 +77,61 @@ export class GeminiClient {
     const models = [env.GEMINI_MODEL, env.GEMINI_FALLBACK_MODEL].filter((m, i, all) => m && all.indexOf(m) === i)
     const deadline = Math.min(options.deadlineAt ?? Infinity, Date.now() + env.GEMINI_DEADLINE_MS)
     // Skip a model whose breaker is open, unless it's the only one left.
-    const usable = models.filter((m, i) => i === models.length - 1 || this.breaker(m).allow())
-    let last: Retryable | undefined
-    for (const [index, model] of usable.entries()) {
-      const hasFallback = index < usable.length - 1
-      // With a fallback available: one retry, and leave the fallback enough time to answer.
-      const retries = hasFallback ? Math.min(1, env.GEMINI_MAX_RETRIES) : env.GEMINI_MAX_RETRIES
-      // Only try the main model when there's time for it and the fallback; otherwise go straight to the fallback.
-      const budget = hasFallback ? deadline - 15_000 : deadline
-      if (hasFallback && budget - Date.now() < 5_000) continue
-      try {
-        const answer = await this.withRetries(model, options, retries, budget, hasFallback ? 15_000 : env.GEMINI_TIMEOUT_MS)
-        this.breaker(model).success()
-        return answer
-      } catch (error) {
-        if (!(error instanceof Retryable)) {
-          // The model answered (e.g. a safety block or a bad request): it's reachable, so don't trip the breaker.
+    const [primary, fallback] = models.filter((m, i) => i === models.length - 1 || this.breaker(m).allow())
+    // Cancels whichever request is still running once one has answered.
+    const stop = new AbortController()
+
+    const attempt = (model: string, retries: number, timeoutMs: number) =>
+      this.withRetries(model, options, retries, deadline, timeoutMs, stop.signal).then(
+        (answer) => {
           this.breaker(model).success()
+          return answer
+        },
+        (error: unknown) => {
+          // A cancelled loser says nothing about the model. An answer we can't use (a safety block,
+          // a bad request) means the model is reachable, so only transient failures count against it.
+          if (!stop.signal.aborted) {
+            if (error instanceof Retryable) this.breaker(model).failure()
+            else this.breaker(model).success()
+          }
           throw error
-        }
-        this.breaker(model).failure()
-        last = error
-        if (hasFallback) {
-          this.logger.warn(`Gemini ${model} failing (${error.status})${this.breaker(model).open ? ' — circuit open for 60s' : ''}; using ${usable.at(-1)}`)
-        }
-      }
+        },
+      )
+
+    try {
+      if (!fallback) return await attempt(primary, env.GEMINI_MAX_RETRIES, env.GEMINI_TIMEOUT_MS)
+      // Gemini sometimes stalls a request for 15s+ that normally takes 2s. Rather than wait for the timeout,
+      // race the fallback against it once the main model is slow, and keep the first answer.
+      return await hedge(
+        attempt(primary, 1, env.GEMINI_ATTEMPT_TIMEOUT_MS),
+        () => attempt(fallback, env.GEMINI_MAX_RETRIES, env.GEMINI_TIMEOUT_MS),
+        env.GEMINI_HEDGE_MS,
+        (error) => error instanceof Retryable,
+        (why) => this.logger.warn(`Gemini ${primary} ${why === 'slow' ? `slow (>${env.GEMINI_HEDGE_MS}ms)` : 'failed'}; racing ${fallback}`),
+      )
+    } catch (error) {
+      if (!(error instanceof Retryable)) throw error
+      if (error.status === 429) fail(HttpStatus.TOO_MANY_REQUESTS, 'AI_BUSY', 'Meri Assistant is busy right now. Try again in a minute.')
+      return fail(HttpStatus.BAD_GATEWAY, 'AI_FAILED', 'Meri Assistant could not be reached. Please try again.')
+    } finally {
+      stop.abort()
     }
-    if (last?.status === 429) fail(HttpStatus.TOO_MANY_REQUESTS, 'AI_BUSY', 'Meri Assistant is busy right now. Try again in a minute.')
-    return fail(HttpStatus.BAD_GATEWAY, 'AI_FAILED', 'Meri Assistant could not be reached. Please try again.')
   }
 
-  private async withRetries(model: string, options: GenerateOptions, retries: number, deadline: number, attemptTimeout: number): Promise<GeminiContent> {
+  private async withRetries(
+    model: string,
+    options: GenerateOptions,
+    retries: number,
+    deadline: number,
+    attemptTimeout: number,
+    signal: AbortSignal,
+  ): Promise<GeminiContent> {
     let malformedRetried = false
     for (let attempt = 0; ; attempt++) {
       const remaining = deadline - Date.now()
       if (remaining < 3_000) throw new Retryable('out of time', 504)
       try {
-        const result = await this.once(model, options, Math.min(attemptTimeout, remaining))
+        const result = await this.once(model, options, Math.min(attemptTimeout, remaining), signal)
         if (result === 'MALFORMED' && !malformedRetried) {
           malformedRetried = true
           attempt--
@@ -122,16 +140,17 @@ export class GeminiClient {
         if (result === 'MALFORMED') fail(HttpStatus.BAD_GATEWAY, 'AI_FAILED', 'Meri Assistant got confused by that request. Please rephrase it.')
         return result
       } catch (error) {
-        if (!(error instanceof Retryable) || attempt >= retries) throw error
+        if (signal.aborted || !(error instanceof Retryable) || attempt >= retries) throw error
         const wait = backoffMs(attempt, error.retryAfter)
         if (Date.now() + wait + 3_000 > deadline) throw error
         this.logger.warn(`Gemini ${model} ${error.status} (${error.message.replace(/\s+/g, ' ')}); retry ${attempt + 1}/${retries} in ${wait}ms`)
-        await sleep(wait)
+        await sleep(wait, undefined, { signal }).catch(() => {})
+        if (signal.aborted) throw error
       }
     }
   }
 
-  private async once(model: string, options: GenerateOptions, timeoutMs: number): Promise<GeminiContent | 'MALFORMED'> {
+  private async once(model: string, options: GenerateOptions, timeoutMs: number, signal: AbortSignal): Promise<GeminiContent | 'MALFORMED'> {
     const generationConfig: Record<string, unknown> = {
       thinkingConfig: { thinkingLevel: options.thinking ?? env.GEMINI_THINKING_LEVEL },
       ...(options.maxOutputTokens ? { maxOutputTokens: options.maxOutputTokens } : {}),
@@ -154,11 +173,13 @@ export class GeminiClient {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), signal]),
       })
     } catch (error) {
       const timedOut = (error as Error).name === 'TimeoutError'
-      throw new Retryable(timedOut ? `timed out after ${timeoutMs}ms` : (error as Error).message, timedOut ? 504 : 503)
+      // Node's fetch hides the network cause ("fetch failed"); log it so stalls are diagnosable.
+      const cause = ((error as Error).cause as Error | undefined)?.message
+      throw new Retryable(timedOut ? `timed out after ${timeoutMs}ms` : `${(error as Error).message}${cause ? `: ${cause}` : ''}`, timedOut ? 504 : 503)
     }
 
     if (!res.ok) {

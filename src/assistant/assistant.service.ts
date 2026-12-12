@@ -113,25 +113,32 @@ export class AssistantService {
     const done = language === 'am' ? 'ተከናውኗል።' : 'Done.'
     const follow = await this.gemini
       .generate({
-      system,
-      tools: assistantTools,
-      toolMode: 'NONE',
-      label: `${label}:confirm`,
+        system,
+        tools: assistantTools,
+        toolMode: 'NONE',
+        label: `${label}:confirm`,
         deadlineAt,
-      contents: [
-        ...contents,
-        first,
-        {
-          role: 'user',
-          parts: raw.map((a) => ({
-            functionResponse: {
-              ...(a.id ? { id: a.id } : {}),
-              name: a.name,
-              response: applied.has(a.name) ? { status: 'applied on the user’s device' } : { status: 'not available', error: 'Unknown or invalid action.' },
-            },
-          })),
-        },
-      ],
+        contents: [
+          ...contents,
+          first,
+          {
+            role: 'user',
+            parts: [
+              ...raw.map((a) => ({
+                functionResponse: {
+                  ...(a.id ? { id: a.id } : {}),
+                  name: a.name,
+                  response: applied.has(a.name) ? { status: 'applied on the user’s device' } : { status: 'not available', error: 'Unknown or invalid action.' },
+                },
+              })),
+              // Without this the model only confirms the actions and drops any question asked in the same message.
+              // Only this reply is shown, so text the model wrote next to its tool calls must be repeated here.
+              {
+                text: 'Now write your complete reply to my last message. I have not seen anything you wrote before this, so include in full any answer, explanation or tip I asked for, then briefly confirm what you did.',
+              },
+            ],
+          },
+        ],
       })
       .catch(() => null)
     return { reply: (follow && textOf(follow)) || textOf(first) || done, actions, language }

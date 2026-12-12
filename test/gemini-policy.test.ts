@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
-import { CircuitBreaker, backoffMs, boundedJson, claimsAction, detectLanguage, isRetryableStatus, sanitizeCalls } from '../src/assistant/gemini.policy'
+import { describe, it, test } from 'node:test'
+import { CircuitBreaker, hedge, backoffMs, boundedJson, claimsAction, detectLanguage, isRetryableStatus, sanitizeCalls } from '../src/assistant/gemini.policy'
 
 test('retries only transient Gemini statuses', () => {
   for (const s of [408, 429, 500, 502, 503, 504]) assert.ok(isRetryableStatus(s), String(s))
@@ -65,6 +65,45 @@ test('circuit breaker opens after repeated failures, then lets one trial through
 })
 
 test('claimsAction catches "done" replies that should have called a tool', () => {
-  for (const t of ["I've added a task to call mom at 7", 'I added it to your plan.', 'Your expense has been recorded.', 'ለምሳ 250 ብር መዝግቤያለሁ።', 'ተግባሩ ተጨምሯል።']) assert.ok(claimsAction(t), t)
+  for (const t of ["I've added a task to call mom at 7", 'I added it to your plan.', 'I\'ve also added "Drink water" to your habits!', 'I have now scheduled it.', 'Your expense has been recorded.', 'ለምሳ 250 ብር መዝግቤያለሁ።', 'ተግባሩ ተጨምሯል።']) assert.ok(claimsAction(t), t)
   for (const t of ['The capital of Ethiopia is Addis Ababa.', 'Do you want me to add it?', 'ውሃ መጠጣት ይጠቅማል።', 'Added sugar is bad for you.']) assert.ok(!claimsAction(t), t)
+})
+
+describe('hedge', () => {
+  const later = <T>(ms: number, value: T, fail = false) =>
+    new Promise<T>((res, rej) => setTimeout(() => (fail ? rej(value) : res(value)), ms))
+  const transient = (e: unknown) => e !== 'final'
+
+  it('returns the first answer when it is fast, without starting the second', async () => {
+    let started = false
+    const v = await hedge(later(5, 'a'), () => ((started = true), later(5, 'b')), 50, transient)
+    assert.equal(v, 'a')
+    assert.equal(started, false)
+  })
+
+  it('starts the second when the first is slow and takes whichever answers first', async () => {
+    const reasons: string[] = []
+    const v = await hedge(later(200, 'slow'), () => later(5, 'fast'), 20, transient, (r) => reasons.push(r))
+    assert.equal(v, 'fast')
+    assert.deepEqual(reasons, ['slow'])
+  })
+
+  it('starts the second right away when the first fails', async () => {
+    const reasons: string[] = []
+    const v = await hedge(later(5, 'x', true), () => later(5, 'ok'), 1000, transient, (r) => reasons.push(r))
+    assert.equal(v, 'ok')
+    assert.deepEqual(reasons, ['failed'])
+  })
+
+  it('keeps waiting for the first when only the second fails', async () => {
+    const v = await hedge(later(60, 'late'), () => later(5, 'x', true), 10, transient)
+    assert.equal(v, 'late')
+  })
+
+  it('rejects when both fail, and at once on a final error', async () => {
+    await assert.rejects(hedge(later(5, 'e1', true), () => later(5, 'e2', true), 1000, transient), (e) => e === 'e2')
+    let started = false
+    await assert.rejects(hedge(later(5, 'final', true), () => ((started = true), later(5, 'b')), 1000, transient), (e) => e === 'final')
+    assert.equal(started, false)
+  })
 })
