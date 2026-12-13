@@ -12,6 +12,7 @@ export type GeminiPart =
   | { text: string; thoughtSignature?: string }
   | { functionCall: { id?: string; name: string; args?: Record<string, unknown> }; thoughtSignature?: string }
   | { functionResponse: { id?: string; name: string; response: Record<string, unknown> } }
+  | { inlineData: { mimeType: string; data: string } }
 export type GeminiContent = { role: 'user' | 'model'; parts: GeminiPart[] }
 export type FunctionDeclaration = { name: string; description: string; parameters: Record<string, unknown> }
 export type ThinkingLevel = 'low' | 'medium' | 'high'
@@ -30,6 +31,8 @@ type GenerateOptions = {
   label?: string
   /** Absolute time (ms epoch) by which this call must finish; shared by the calls of one request. */
   deadlineAt?: number
+  /** Main model for this call instead of GEMINI_MODEL (GEMINI_MODEL then becomes its fallback). */
+  model?: string
 }
 
 type GeminiResponse = {
@@ -74,7 +77,9 @@ export class GeminiClient {
 
   async generate(options: GenerateOptions): Promise<GeminiContent> {
     if (!this.enabled) fail(HttpStatus.SERVICE_UNAVAILABLE, 'AI_UNAVAILABLE', 'Meri Assistant is not configured on the server yet.')
-    const models = [env.GEMINI_MODEL, env.GEMINI_FALLBACK_MODEL].filter((m, i, all) => m && all.indexOf(m) === i)
+    const models = (options.model ? [options.model, env.GEMINI_MODEL] : [env.GEMINI_MODEL, env.GEMINI_FALLBACK_MODEL]).filter(
+      (m, i, all) => m && all.indexOf(m) === i,
+    )
     const deadline = Math.min(options.deadlineAt ?? Infinity, Date.now() + env.GEMINI_DEADLINE_MS)
     // Skip a model whose breaker is open, unless it's the only one left.
     const [primary, fallback] = models.filter((m, i) => i === models.length - 1 || this.breaker(m).allow())

@@ -53,7 +53,25 @@ How you work:
 - Spoken commands may be transcribed imperfectly; infer the most likely meaning.
 - To change anything in the app you MUST call the tools in this same reply. Never say you added, saved, changed, recorded, set or deleted something unless you are calling the tool for it now; if you can't, say so.
 - After using tools, briefly confirm what you did in plain words.
-- You are not a doctor or therapist; for health or crisis topics, be supportive and suggest professional help.`
+- You are not a doctor or therapist; for health or crisis topics, be supportive and suggest professional help.
+- You can also open any page (open_page), change settings like dark mode or the app language (update_settings), manage contacts, alarms, clothing and outfits. You can't see or change saved passwords, and you can't change social-media limits; tell the user where to do it.
+
+Memory (how you get to know the user):
+- MEMORY lists what you know about the user, taught by them or learned in earlier chats. Use it to personalise every answer: plans that fit their job and schedule, meals that fit their diet, advice that fits their goals. Never make up memories.
+- When the user shares a lasting fact about themselves (work, experience, skills, studies, family, food likes or allergies, health, routines, goals, preferences), call remember for it in the same reply, even if they didn't ask. Several facts → several calls. When something in MEMORY changes, call update_memory; when they ask you to forget something, call forget.
+- If the user says "learn about me" or "train yourself on me", interview them: ask one or two friendly questions at a time about their work, experience, food, health, habits and goals, and remember each answer.
+- Don't announce every saved fact at length; a short "I'll remember that." is enough.`
+
+/** The user's memories as compact JSON, newest last, capped so a long memory can't crowd out the rest of the prompt. */
+export function memoryJson(value: unknown, maxChars = 12_000): string {
+  if (!Array.isArray(value) || !value.length) return '[] (nothing yet)'
+  const items = value
+    .filter((m): m is Record<string, unknown> => !!m && typeof m === 'object' && typeof (m as { text?: unknown }).text === 'string')
+    .map((m) => ({ id: String(m.id ?? ''), category: String(m.category ?? 'other'), fact: String(m.text).slice(0, 500) }))
+  // Keep the most recent facts when there are too many.
+  while (items.length > 1 && JSON.stringify(items).length > maxChars) items.shift()
+  return JSON.stringify(items)
+}
 
 @Injectable()
 export class AssistantService {
@@ -70,11 +88,14 @@ export class AssistantService {
   async chat(input: ChatInput) {
     const lastUser = [...input.messages].reverse().find((m) => m.role === 'user')?.text ?? ''
     const language = replyLanguage(lastUser, input.language)
+    // Memories get their own section so trimming a large CONTEXT never drops them.
+    const { memories, ...context } = input.context
     const system = [
       persona({ ...input, name: String(input.context.firstName ?? '') }),
       languageRule(language),
       input.voice ? voiceRules : '',
-      `CONTEXT (JSON):\n${boundedJson(input.context)}`,
+      `MEMORY (what you know about the user, JSON):\n${memoryJson(memories)}`,
+      `CONTEXT (JSON):\n${boundedJson(context)}`,
     ]
       .filter(Boolean)
       .join('\n\n')
@@ -144,6 +165,43 @@ export class AssistantService {
     return { reply: (follow && textOf(follow)) || textOf(first) || done, actions, language }
   }
 
+  /**
+   * Speech to text for voice chat. Gemini hears Amharic, English and a mix of both in one recording,
+   * so the app never has to pick a language before the user speaks.
+   */
+  async transcribe(input: { audio: Buffer; mimeType: string; phrases?: string[] }) {
+    const vocabulary = (input.phrases ?? []).filter(Boolean).slice(0, 60).join(', ')
+    const answer = await this.gemini.generate({
+      system: `You transcribe short voice messages to Meri, a personal assistant app, for a user in Ethiopia.
+- Write exactly what was said, word for word, with natural punctuation. Don't answer, translate, summarise or add anything.
+- Amharic must be written in Ethiopic script (ፊደል), never in Latin letters. English stays in English. If the speaker mixes both, keep each word in its own language and script.
+- Numbers, amounts and times as digits when that's natural ("250 ብር", "6:30").
+- If there is no clear speech (silence, noise, music, breathing), return an empty text.${vocabulary ? `\n- Words the user often says: ${vocabulary}.` : ''}
+- language: "am" if mostly Amharic, "en" if mostly English, "none" if empty.`,
+      label: 'transcribe',
+      model: env.GEMINI_TRANSCRIBE_MODEL,
+      thinking: 'low',
+      json: {
+        type: 'object',
+        properties: { text: { type: 'string' }, language: { type: 'string', enum: ['am', 'en', 'none'] } },
+        required: ['text', 'language'],
+      },
+      contents: [
+        {
+          role: 'user',
+          parts: [{ inlineData: { mimeType: input.mimeType, data: input.audio.toString('base64') } }, { text: 'Transcribe this voice message.' }],
+        },
+      ],
+    })
+    try {
+      const parsed = JSON.parse(textOf(answer)) as { text?: string; language?: string }
+      const text = (parsed.text ?? '').trim()
+      return { text, language: text ? (parsed.language === 'am' ? 'am' : detectLanguage(text)) : 'none' }
+    } catch {
+      return { text: '', language: 'none' }
+    }
+  }
+
   async note(input: { action: string; title: string; content: string; question?: string; language?: string }) {
     const tasks: Record<string, string> = {
       summarize: 'Summarize this note in 3–5 short bullet points ("- "). Keep the key facts, decisions and to-dos.',
@@ -173,8 +231,11 @@ Give 3 short, specific recommendations for today based only on CONTEXT: one abou
 
 ${languageRule(input.language === 'am' ? 'am' : 'en')}
 
+MEMORY (what you know about the user, JSON):
+${memoryJson(input.context.memories)}
+
 CONTEXT (JSON):
-${boundedJson(input.context)}`,
+${boundedJson({ ...input.context, memories: undefined })}`,
       label: 'recommendations',
       thinking: 'low',
       json: {

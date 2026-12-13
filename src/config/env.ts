@@ -41,6 +41,8 @@ const schema = z.object({
   GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
   /** Used when the main model keeps failing (overloaded/5xx/timeouts). Set to "none" to disable. */
   GEMINI_FALLBACK_MODEL: z.string().default('gemini-3.1-flash-lite').transform((v) => (v === 'none' ? '' : v)),
+  /** Speech-to-text for voice chat. Full Flash hears mixed Amharic + English far better than Flash-Lite, in ~2s. */
+  GEMINI_TRANSCRIBE_MODEL: z.string().default('gemini-3.5-flash'),
   /** Gemini 3 thinking effort for chat. "low" keeps voice replies fast; notes/recommendations use their own levels. */
   GEMINI_THINKING_LEVEL: z.enum(['low', 'medium', 'high']).default('low'),
   GEMINI_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(120_000).default(40_000),

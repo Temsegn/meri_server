@@ -175,8 +175,95 @@ export const assistantTools: FunctionDeclaration[] = [
     ),
   },
   {
+    name: 'update_contact',
+    description: 'Change a contact from CONTEXT.contacts: phone, email, company, birthday, category, notes or favorite.',
+    parameters: obj(
+      {
+        contactId: id('contact'),
+        firstName: { type: 'string' },
+        lastName: { type: 'string' },
+        phone: { type: 'string' },
+        email: { type: 'string' },
+        company: { type: 'string' },
+        birthday: date,
+        category: { type: 'string', enum: ['Family', 'Friends', 'Work', 'Other'] },
+        notes: { type: 'string' },
+        favorite: { type: 'boolean' },
+      },
+      ['contactId'],
+    ),
+  },
+  { name: 'delete_contact', description: 'Delete a contact from CONTEXT.contacts.', parameters: obj({ contactId: id('contact') }, ['contactId']) },
+  {
     name: 'set_alarm',
     description: 'Set an alarm on the phone.',
     parameters: obj({ time, label: { type: 'string' }, days: { ...days, description: `${days.description} Omit to ring once.` } }, ['time']),
   },
+  {
+    name: 'update_alarm',
+    description: 'Turn an alarm from CONTEXT.alarms on or off, or change its time, label or days.',
+    parameters: obj({ alarmId: id('alarm'), on: { type: 'boolean' }, time, label: { type: 'string' }, days }, ['alarmId']),
+  },
+  { name: 'delete_alarm', description: 'Delete an alarm from CONTEXT.alarms.', parameters: obj({ alarmId: id('alarm') }, ['alarmId']) },
+
+  // ── Clothing ──
+  {
+    name: 'add_clothing',
+    description: 'Add a piece of clothing to the wardrobe.',
+    parameters: obj(
+      { name: { type: 'string' }, category: { type: 'string', enum: ['Shirt', 'T-shirt', 'Sweater', 'Jacket', 'Trousers', 'Jeans', 'Shoes', 'Accessories'] } },
+      ['name', 'category'],
+    ),
+  },
+  {
+    name: 'plan_outfit',
+    description: 'Plan what to wear on a day, using clothing ids from CONTEXT.clothes. Give the items to wear; slots are filled from their categories.',
+    parameters: obj({ date, clothingIds: { type: 'array', items: { type: 'string' } }, reminder: { ...time, description: 'Remind the user to get dressed at this time.' } }, [
+      'date',
+      'clothingIds',
+    ]),
+  },
+  { name: 'delete_clothing', description: 'Remove a piece of clothing from CONTEXT.clothes.', parameters: obj({ clothingId: id('clothing item') }, ['clothingId']) },
+
+  // ── App ──
+  {
+    name: 'open_page',
+    description: 'Open a page of the Meri app for the user ("show me my habits", "open finance", "go to settings").',
+    parameters: obj(
+      {
+        page: {
+          type: 'string',
+          enum: ['home', 'habits', 'plan', 'progress', 'finance', 'budget', 'loans', 'notes', 'files', 'food', 'contacts', 'clothing', 'passwords', 'alarms', 'wellbeing', 'notifications', 'profile', 'settings', 'memory', 'subscription'],
+        },
+      },
+      ['page'],
+    ),
+  },
+  {
+    name: 'update_settings',
+    description: 'Change app settings the user asks for: light/dark theme, app language, text size or layout density.',
+    parameters: obj({
+      theme: { type: 'string', enum: ['light', 'dark', 'system'] },
+      language: { type: 'string', enum: ['en', 'am'], description: 'App language: en = English, am = Amharic.' },
+      fontSize: { type: 'string', enum: ['small', 'medium', 'large'] },
+      density: { type: 'string', enum: ['comfortable', 'compact'] },
+    }),
+  },
+
+  // ── Meri's memory ──
+  {
+    name: 'remember',
+    description:
+      'Save a lasting fact about the user to Meri’s memory: who they are, work and experience, skills, studies, family and people, food likes and allergies, health, routines, goals, preferences. One short fact per call, written in the third person ("Works as a nurse at Black Lion Hospital"). Use it whenever the user tells you something worth knowing next time, even if they didn’t ask you to remember it. Don’t save what’s already in MEMORY, or passing details like today’s plans.',
+    parameters: obj(
+      { fact: { type: 'string' }, category: { type: 'string', enum: ['about', 'work', 'food', 'health', 'habits', 'goals', 'people', 'other'] } },
+      ['fact', 'category'],
+    ),
+  },
+  {
+    name: 'update_memory',
+    description: 'Correct or update a fact in MEMORY when the user says it changed ("I moved to Adama", "I stopped eating meat").',
+    parameters: obj({ memoryId: id('memory'), fact: { type: 'string' }, category: { type: 'string', enum: ['about', 'work', 'food', 'health', 'habits', 'goals', 'people', 'other'] } }, ['memoryId', 'fact']),
+  },
+  { name: 'forget', description: 'Delete a fact from MEMORY when the user asks you to forget it or it is wrong.', parameters: obj({ memoryId: id('memory') }, ['memoryId']) },
 ]
