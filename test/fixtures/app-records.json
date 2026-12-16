@@ -1,0 +1,4882 @@
+[
+ {
+  "collection": "habits",
+  "key": "h-read",
+  "data": {
+   "id": "h-read",
+   "name": "Read 20 pages",
+   "description": "Read a book before bed to calm the mind and keep learning.",
+   "kind": "good",
+   "category": "Learning",
+   "icon": "book",
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "targetType": "quantity",
+   "target": 20,
+   "unit": "pages",
+   "reminder": "21:00",
+   "startDate": "2026-10-17",
+   "log": {
+    "2026-12-15": 20,
+    "2026-12-14": 20,
+    "2026-12-13": 20,
+    "2026-12-12": 20,
+    "2026-12-11": 6,
+    "2026-12-10": 20,
+    "2026-12-09": 20,
+    "2026-12-08": 20,
+    "2026-12-07": 20,
+    "2026-12-06": 20,
+    "2026-12-05": 6,
+    "2026-12-04": 20,
+    "2026-12-03": 20,
+    "2026-12-02": 20,
+    "2026-12-01": 20,
+    "2026-11-30": 20,
+    "2026-11-29": 6,
+    "2026-11-28": 20,
+    "2026-11-27": 20,
+    "2026-11-26": 20,
+    "2026-11-25": 20,
+    "2026-11-24": 20,
+    "2026-11-23": 6,
+    "2026-11-22": 20,
+    "2026-11-21": 20,
+    "2026-11-20": 20,
+    "2026-11-19": 20,
+    "2026-11-18": 20,
+    "2026-11-17": 6,
+    "2026-11-16": 20,
+    "2026-11-15": 20,
+    "2026-11-14": 20,
+    "2026-11-13": 20,
+    "2026-11-12": 20,
+    "2026-11-11": 6,
+    "2026-11-10": 20,
+    "2026-11-09": 20,
+    "2026-11-08": 20,
+    "2026-11-07": 20,
+    "2026-11-06": 20,
+    "2026-11-05": 6,
+    "2026-11-04": 20,
+    "2026-11-03": 20,
+    "2026-11-02": 20,
+    "2026-11-01": 20,
+    "2026-12-16": 12
+   }
+  }
+ },
+ {
+  "collection": "habits",
+  "key": "h-water",
+  "data": {
+   "id": "h-water",
+   "name": "Drink water",
+   "description": "Stay hydrated through the day.",
+   "kind": "good",
+   "category": "Health",
+   "icon": "water",
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "targetType": "quantity",
+   "target": 8,
+   "unit": "glasses",
+   "reminder": "09:00",
+   "startDate": "2026-10-17",
+   "log": {
+    "2026-12-15": 8,
+    "2026-12-14": 8,
+    "2026-12-13": 2,
+    "2026-12-12": 8,
+    "2026-12-11": 8,
+    "2026-12-10": 8,
+    "2026-12-09": 8,
+    "2026-12-08": 2,
+    "2026-12-07": 8,
+    "2026-12-06": 8,
+    "2026-12-05": 8,
+    "2026-12-04": 8,
+    "2026-12-03": 2,
+    "2026-12-02": 8,
+    "2026-12-01": 8,
+    "2026-11-30": 8,
+    "2026-11-29": 8,
+    "2026-11-28": 2,
+    "2026-11-27": 8,
+    "2026-11-26": 8,
+    "2026-11-25": 8,
+    "2026-11-24": 8,
+    "2026-11-23": 2,
+    "2026-11-22": 8,
+    "2026-11-21": 8,
+    "2026-11-20": 8,
+    "2026-11-19": 8,
+    "2026-11-18": 2,
+    "2026-11-17": 8,
+    "2026-11-16": 8,
+    "2026-11-15": 8,
+    "2026-11-14": 8,
+    "2026-11-13": 2,
+    "2026-11-12": 8,
+    "2026-11-11": 8,
+    "2026-11-10": 8,
+    "2026-11-09": 8,
+    "2026-11-08": 2,
+    "2026-11-07": 8,
+    "2026-11-06": 8,
+    "2026-11-05": 8,
+    "2026-11-04": 8,
+    "2026-11-03": 2,
+    "2026-11-02": 8,
+    "2026-11-01": 8,
+    "2026-12-16": 5
+   }
+  }
+ },
+ {
+  "collection": "habits",
+  "key": "h-exercise",
+  "data": {
+   "id": "h-exercise",
+   "name": "Morning exercise",
+   "description": "A short workout to start the day with energy.",
+   "kind": "good",
+   "category": "Health",
+   "icon": "dumbbell",
+   "days": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "targetType": "duration",
+   "target": 30,
+   "unit": "min",
+   "reminder": "06:30",
+   "startDate": "2026-10-17",
+   "log": {
+    "2026-12-15": 10,
+    "2026-12-14": 30,
+    "2026-12-13": 30,
+    "2026-12-12": 30,
+    "2026-12-11": 10,
+    "2026-12-10": 30,
+    "2026-12-09": 30,
+    "2026-12-08": 30,
+    "2026-12-07": 10,
+    "2026-12-06": 30,
+    "2026-12-05": 30,
+    "2026-12-04": 30,
+    "2026-12-03": 10,
+    "2026-12-02": 30,
+    "2026-12-01": 30,
+    "2026-11-30": 30,
+    "2026-11-29": 10,
+    "2026-11-28": 30,
+    "2026-11-27": 30,
+    "2026-11-26": 30,
+    "2026-11-25": 10,
+    "2026-11-24": 30,
+    "2026-11-23": 30,
+    "2026-11-22": 30,
+    "2026-11-21": 10,
+    "2026-11-20": 30,
+    "2026-11-19": 30,
+    "2026-11-18": 30,
+    "2026-11-17": 10,
+    "2026-11-16": 30,
+    "2026-11-15": 30,
+    "2026-11-14": 30,
+    "2026-11-13": 10,
+    "2026-11-12": 30,
+    "2026-11-11": 30,
+    "2026-11-10": 30,
+    "2026-11-09": 10,
+    "2026-11-08": 30,
+    "2026-11-07": 30,
+    "2026-11-06": 30,
+    "2026-11-05": 10,
+    "2026-11-04": 30,
+    "2026-11-03": 30,
+    "2026-11-02": 30,
+    "2026-11-01": 10,
+    "2026-12-16": 30
+   }
+  }
+ },
+ {
+  "collection": "habits",
+  "key": "h-wake",
+  "data": {
+   "id": "h-wake",
+   "name": "Wake up at 6:00",
+   "kind": "good",
+   "category": "Lifestyle",
+   "icon": "sunrise",
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "targetType": "check",
+   "target": 1,
+   "reminder": "06:00",
+   "startDate": "2026-10-17",
+   "log": {
+    "2026-12-15": 1,
+    "2026-12-14": 1,
+    "2026-12-13": 0,
+    "2026-12-12": 1,
+    "2026-12-11": 1,
+    "2026-12-10": 1,
+    "2026-12-09": 1,
+    "2026-12-08": 1,
+    "2026-12-07": 1,
+    "2026-12-06": 0,
+    "2026-12-05": 1,
+    "2026-12-04": 1,
+    "2026-12-03": 1,
+    "2026-12-02": 1,
+    "2026-12-01": 1,
+    "2026-11-30": 1,
+    "2026-11-29": 0,
+    "2026-11-28": 1,
+    "2026-11-27": 1,
+    "2026-11-26": 1,
+    "2026-11-25": 1,
+    "2026-11-24": 1,
+    "2026-11-23": 1,
+    "2026-11-22": 0,
+    "2026-11-21": 1,
+    "2026-11-20": 1,
+    "2026-11-19": 1,
+    "2026-11-18": 1,
+    "2026-11-17": 1,
+    "2026-11-16": 1,
+    "2026-11-15": 0,
+    "2026-11-14": 1,
+    "2026-11-13": 1,
+    "2026-11-12": 1,
+    "2026-11-11": 1,
+    "2026-11-10": 1,
+    "2026-11-09": 1,
+    "2026-11-08": 0,
+    "2026-11-07": 1,
+    "2026-11-06": 1,
+    "2026-11-05": 1,
+    "2026-11-04": 1,
+    "2026-11-03": 1,
+    "2026-11-02": 1,
+    "2026-11-01": 0,
+    "2026-12-16": 1
+   }
+  }
+ },
+ {
+  "collection": "habits",
+  "key": "h-meditate",
+  "data": {
+   "id": "h-meditate",
+   "name": "Meditate",
+   "kind": "good",
+   "category": "Mind",
+   "icon": "brain",
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "targetType": "duration",
+   "target": 10,
+   "unit": "min",
+   "startDate": "2026-10-17",
+   "log": {
+    "2026-12-15": 3,
+    "2026-12-14": 10,
+    "2026-12-13": 10,
+    "2026-12-12": 3,
+    "2026-12-11": 10,
+    "2026-12-10": 10,
+    "2026-12-09": 3,
+    "2026-12-08": 10,
+    "2026-12-07": 10,
+    "2026-12-06": 3,
+    "2026-12-05": 10,
+    "2026-12-04": 10,
+    "2026-12-03": 3,
+    "2026-12-02": 10,
+    "2026-12-01": 10,
+    "2026-11-30": 3,
+    "2026-11-29": 10,
+    "2026-11-28": 10,
+    "2026-11-27": 3,
+    "2026-11-26": 10,
+    "2026-11-25": 10,
+    "2026-11-24": 3,
+    "2026-11-23": 10,
+    "2026-11-22": 10,
+    "2026-11-21": 3,
+    "2026-11-20": 10,
+    "2026-11-19": 10,
+    "2026-11-18": 3,
+    "2026-11-17": 10,
+    "2026-11-16": 10,
+    "2026-11-15": 3,
+    "2026-11-14": 10,
+    "2026-11-13": 10,
+    "2026-11-12": 3,
+    "2026-11-11": 10,
+    "2026-11-10": 10,
+    "2026-11-09": 3,
+    "2026-11-08": 10,
+    "2026-11-07": 10,
+    "2026-11-06": 3,
+    "2026-11-05": 10,
+    "2026-11-04": 10,
+    "2026-11-03": 3,
+    "2026-11-02": 10,
+    "2026-11-01": 10,
+    "2026-12-16": 10
+   }
+  }
+ },
+ {
+  "collection": "habits",
+  "key": "h-study",
+  "data": {
+   "id": "h-study",
+   "name": "Study English",
+   "kind": "good",
+   "category": "Learning",
+   "icon": "study",
+   "days": [
+    1,
+    3,
+    5
+   ],
+   "targetType": "check",
+   "target": 1,
+   "reminder": "19:00",
+   "startDate": "2026-10-17",
+   "log": {
+    "2026-12-15": 1,
+    "2026-12-14": 1,
+    "2026-12-13": 1,
+    "2026-12-12": 0,
+    "2026-12-11": 1,
+    "2026-12-10": 1,
+    "2026-12-09": 1,
+    "2026-12-08": 1,
+    "2026-12-07": 0,
+    "2026-12-06": 1,
+    "2026-12-05": 1,
+    "2026-12-04": 1,
+    "2026-12-03": 1,
+    "2026-12-02": 0,
+    "2026-12-01": 1,
+    "2026-11-30": 1,
+    "2026-11-29": 1,
+    "2026-11-28": 1,
+    "2026-11-27": 0,
+    "2026-11-26": 1,
+    "2026-11-25": 1,
+    "2026-11-24": 1,
+    "2026-11-23": 1,
+    "2026-11-22": 0,
+    "2026-11-21": 1,
+    "2026-11-20": 1,
+    "2026-11-19": 1,
+    "2026-11-18": 1,
+    "2026-11-17": 0,
+    "2026-11-16": 1,
+    "2026-11-15": 1,
+    "2026-11-14": 1,
+    "2026-11-13": 1,
+    "2026-11-12": 0,
+    "2026-11-11": 1,
+    "2026-11-10": 1,
+    "2026-11-09": 1,
+    "2026-11-08": 1,
+    "2026-11-07": 0,
+    "2026-11-06": 1,
+    "2026-11-05": 1,
+    "2026-11-04": 1,
+    "2026-11-03": 1,
+    "2026-11-02": 0,
+    "2026-11-01": 1
+   }
+  }
+ },
+ {
+  "collection": "habits",
+  "key": "h-social",
+  "data": {
+   "id": "h-social",
+   "name": "Less social media",
+   "description": "Keep scrolling under 1 hour a day. Mark complete when you stay within the limit.",
+   "kind": "reduce",
+   "category": "Mind",
+   "icon": "phone",
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "targetType": "check",
+   "target": 1,
+   "reminder": "20:00",
+   "startDate": "2026-10-17",
+   "log": {
+    "2026-12-15": 1,
+    "2026-12-14": 0,
+    "2026-12-13": 1,
+    "2026-12-12": 1,
+    "2026-12-11": 0,
+    "2026-12-10": 1,
+    "2026-12-09": 1,
+    "2026-12-08": 0,
+    "2026-12-07": 1,
+    "2026-12-06": 1,
+    "2026-12-05": 0,
+    "2026-12-04": 1,
+    "2026-12-03": 1,
+    "2026-12-02": 0,
+    "2026-12-01": 1,
+    "2026-11-30": 1,
+    "2026-11-29": 0,
+    "2026-11-28": 1,
+    "2026-11-27": 1,
+    "2026-11-26": 0,
+    "2026-11-25": 1,
+    "2026-11-24": 1,
+    "2026-11-23": 0,
+    "2026-11-22": 1,
+    "2026-11-21": 1,
+    "2026-11-20": 0,
+    "2026-11-19": 1,
+    "2026-11-18": 1,
+    "2026-11-17": 0,
+    "2026-11-16": 1,
+    "2026-11-15": 1,
+    "2026-11-14": 0,
+    "2026-11-13": 1,
+    "2026-11-12": 1,
+    "2026-11-11": 0,
+    "2026-11-10": 1,
+    "2026-11-09": 1,
+    "2026-11-08": 0,
+    "2026-11-07": 1,
+    "2026-11-06": 1,
+    "2026-11-05": 0,
+    "2026-11-04": 1,
+    "2026-11-03": 1,
+    "2026-11-02": 0,
+    "2026-11-01": 1
+   }
+  }
+ },
+ {
+  "collection": "habits",
+  "key": "h-spend",
+  "data": {
+   "id": "h-spend",
+   "name": "No unplanned spending",
+   "kind": "reduce",
+   "category": "Money",
+   "icon": "wallet",
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "targetType": "check",
+   "target": 1,
+   "startDate": "2026-10-17",
+   "log": {
+    "2026-12-15": 1,
+    "2026-12-14": 0,
+    "2026-12-13": 1,
+    "2026-12-12": 1,
+    "2026-12-11": 1,
+    "2026-12-10": 0,
+    "2026-12-09": 1,
+    "2026-12-08": 1,
+    "2026-12-07": 1,
+    "2026-12-06": 0,
+    "2026-12-05": 1,
+    "2026-12-04": 1,
+    "2026-12-03": 1,
+    "2026-12-02": 0,
+    "2026-12-01": 1,
+    "2026-11-30": 1,
+    "2026-11-29": 1,
+    "2026-11-28": 0,
+    "2026-11-27": 1,
+    "2026-11-26": 1,
+    "2026-11-25": 1,
+    "2026-11-24": 0,
+    "2026-11-23": 1,
+    "2026-11-22": 1,
+    "2026-11-21": 1,
+    "2026-11-20": 0,
+    "2026-11-19": 1,
+    "2026-11-18": 1,
+    "2026-11-17": 1,
+    "2026-11-16": 0,
+    "2026-11-15": 1,
+    "2026-11-14": 1,
+    "2026-11-13": 1,
+    "2026-11-12": 0,
+    "2026-11-11": 1,
+    "2026-11-10": 1,
+    "2026-11-09": 1,
+    "2026-11-08": 0,
+    "2026-11-07": 1,
+    "2026-11-06": 1,
+    "2026-11-05": 1,
+    "2026-11-04": 0,
+    "2026-11-03": 1,
+    "2026-11-02": 1,
+    "2026-11-01": 1,
+    "2026-12-16": 1
+   }
+  }
+ },
+ {
+  "collection": "habits",
+  "key": "h-sleep",
+  "data": {
+   "id": "h-sleep",
+   "name": "In bed before 11 PM",
+   "kind": "reduce",
+   "category": "Lifestyle",
+   "icon": "moon",
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "targetType": "check",
+   "target": 1,
+   "reminder": "22:30",
+   "startDate": "2026-10-17",
+   "log": {
+    "2026-12-15": 0,
+    "2026-12-14": 1,
+    "2026-12-13": 1,
+    "2026-12-12": 1,
+    "2026-12-11": 0,
+    "2026-12-10": 1,
+    "2026-12-09": 1,
+    "2026-12-08": 1,
+    "2026-12-07": 0,
+    "2026-12-06": 1,
+    "2026-12-05": 1,
+    "2026-12-04": 1,
+    "2026-12-03": 0,
+    "2026-12-02": 1,
+    "2026-12-01": 1,
+    "2026-11-30": 1,
+    "2026-11-29": 0,
+    "2026-11-28": 1,
+    "2026-11-27": 1,
+    "2026-11-26": 1,
+    "2026-11-25": 0,
+    "2026-11-24": 1,
+    "2026-11-23": 1,
+    "2026-11-22": 1,
+    "2026-11-21": 0,
+    "2026-11-20": 1,
+    "2026-11-19": 1,
+    "2026-11-18": 1,
+    "2026-11-17": 0,
+    "2026-11-16": 1,
+    "2026-11-15": 1,
+    "2026-11-14": 1,
+    "2026-11-13": 0,
+    "2026-11-12": 1,
+    "2026-11-11": 1,
+    "2026-11-10": 1,
+    "2026-11-09": 0,
+    "2026-11-08": 1,
+    "2026-11-07": 1,
+    "2026-11-06": 1,
+    "2026-11-05": 0,
+    "2026-11-04": 1,
+    "2026-11-03": 1,
+    "2026-11-02": 1,
+    "2026-11-01": 0
+   }
+  }
+ },
+ {
+  "collection": "challenges",
+  "key": "c-read",
+  "data": {
+   "id": "c-read",
+   "title": "30-Day Reading Challenge",
+   "duration": 30,
+   "startDate": "2026-12-05",
+   "habitId": "h-read",
+   "completedDates": [
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09",
+    "2026-12-10",
+    "2026-12-11",
+    "2026-12-12",
+    "2026-12-13",
+    "2026-12-14",
+    "2026-12-15"
+   ]
+  }
+ },
+ {
+  "collection": "challenges",
+  "key": "c-water",
+  "data": {
+   "id": "c-water",
+   "title": "7-Day Hydration Boost",
+   "duration": 7,
+   "startDate": "2026-12-12",
+   "habitId": "h-water",
+   "completedDates": [
+    "2026-12-12",
+    "2026-12-13",
+    "2026-12-14",
+    "2026-12-15"
+   ]
+  }
+ },
+ {
+  "collection": "tasks",
+  "key": "t1",
+  "data": {
+   "id": "t1",
+   "title": "Morning walk around the neighborhood",
+   "date": "2026-12-16",
+   "time": "06:30",
+   "priority": "medium",
+   "category": "Health",
+   "reminder": false,
+   "important": false,
+   "done": true
+  }
+ },
+ {
+  "collection": "tasks",
+  "key": "t2",
+  "data": {
+   "id": "t2",
+   "title": "Finish project proposal",
+   "date": "2026-12-16",
+   "time": "09:30",
+   "priority": "high",
+   "category": "Work",
+   "reminder": true,
+   "important": true,
+   "done": false
+  }
+ },
+ {
+  "collection": "tasks",
+  "key": "t3",
+  "data": {
+   "id": "t3",
+   "title": "Call Mom",
+   "date": "2026-12-16",
+   "time": "13:00",
+   "priority": "high",
+   "category": "Family",
+   "reminder": false,
+   "important": true,
+   "done": true
+  }
+ },
+ {
+  "collection": "tasks",
+  "key": "t4",
+  "data": {
+   "id": "t4",
+   "title": "Pay electricity bill",
+   "date": "2026-12-16",
+   "time": "15:00",
+   "priority": "medium",
+   "category": "Finance",
+   "reminder": false,
+   "important": true,
+   "done": false
+  }
+ },
+ {
+  "collection": "tasks",
+  "key": "t5",
+  "data": {
+   "id": "t5",
+   "title": "Buy vegetables for dinner",
+   "date": "2026-12-16",
+   "time": "17:30",
+   "priority": "low",
+   "category": "Home",
+   "reminder": false,
+   "important": false,
+   "done": true
+  }
+ },
+ {
+  "collection": "tasks",
+  "key": "t6",
+  "data": {
+   "id": "t6",
+   "title": "Review tomorrow’s plan",
+   "date": "2026-12-16",
+   "time": "21:00",
+   "priority": "low",
+   "category": "Personal",
+   "reminder": false,
+   "important": false,
+   "done": false
+  }
+ },
+ {
+  "collection": "tasks",
+  "key": "t7",
+  "data": {
+   "id": "t7",
+   "title": "Clean the desk",
+   "date": "2026-12-16",
+   "priority": "low",
+   "category": "Home",
+   "reminder": false,
+   "important": false,
+   "done": false
+  }
+ },
+ {
+  "collection": "tasks",
+  "key": "t8",
+  "data": {
+   "id": "t8",
+   "title": "Team meeting",
+   "date": "2026-12-17",
+   "time": "10:00",
+   "priority": "high",
+   "category": "Work",
+   "reminder": false,
+   "important": true,
+   "done": false
+  }
+ },
+ {
+  "collection": "tasks",
+  "key": "t9",
+  "data": {
+   "id": "t9",
+   "title": "Gym session",
+   "date": "2026-12-17",
+   "time": "18:00",
+   "priority": "medium",
+   "category": "Health",
+   "reminder": false,
+   "important": false,
+   "done": false
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx213",
+  "data": {
+   "id": "tx213",
+   "type": "expense",
+   "amount": 590.0,
+   "category": "Food",
+   "date": "2026-12-15",
+   "description": "Dinner with friends",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx212",
+  "data": {
+   "id": "tx212",
+   "type": "expense",
+   "amount": 170.0,
+   "category": "Transport",
+   "date": "2026-12-13",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx211",
+  "data": {
+   "id": "tx211",
+   "type": "expense",
+   "amount": 1420.0,
+   "category": "Food",
+   "date": "2026-12-12",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx208",
+  "data": {
+   "id": "tx208",
+   "type": "expense",
+   "amount": 450.0,
+   "category": "Utilities",
+   "date": "2026-12-11",
+   "description": "Mobile data bundle",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx207",
+  "data": {
+   "id": "tx207",
+   "type": "expense",
+   "amount": 990.0,
+   "category": "Utilities",
+   "date": "2026-12-10",
+   "description": "Electricity & water",
+   "note": "Paid via telebirr",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx214",
+  "data": {
+   "id": "tx214",
+   "type": "expense",
+   "amount": 1200.0,
+   "category": "Education",
+   "date": "2026-12-06",
+   "description": "Online course",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx210",
+  "data": {
+   "id": "tx210",
+   "type": "expense",
+   "amount": 370.0,
+   "category": "Transport",
+   "date": "2026-12-06",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx209",
+  "data": {
+   "id": "tx209",
+   "type": "expense",
+   "amount": 1030.0,
+   "category": "Food",
+   "date": "2026-12-05",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx206",
+  "data": {
+   "id": "tx206",
+   "type": "expense",
+   "amount": 8500.0,
+   "category": "Housing",
+   "date": "2026-12-03",
+   "description": "Rent",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx215",
+  "data": {
+   "id": "tx215",
+   "type": "expense",
+   "amount": 2000.0,
+   "category": "Family",
+   "date": "2026-12-02",
+   "description": "Support for parents",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx205",
+  "data": {
+   "id": "tx205",
+   "type": "income",
+   "amount": 28000.0,
+   "category": "Salary",
+   "date": "2026-12-01",
+   "description": "Monthly salary",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx200",
+  "data": {
+   "id": "tx200",
+   "type": "expense",
+   "amount": 180.0,
+   "category": "Transport",
+   "date": "2026-11-27",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx199",
+  "data": {
+   "id": "tx199",
+   "type": "expense",
+   "amount": 1300.0,
+   "category": "Food",
+   "date": "2026-11-26",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx202",
+  "data": {
+   "id": "tx202",
+   "type": "expense",
+   "amount": 430.0,
+   "category": "Entertainment",
+   "date": "2026-11-21",
+   "description": "Cinema & coffee",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx198",
+  "data": {
+   "id": "tx198",
+   "type": "expense",
+   "amount": 390.0,
+   "category": "Transport",
+   "date": "2026-11-20",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx197",
+  "data": {
+   "id": "tx197",
+   "type": "expense",
+   "amount": 1040.0,
+   "category": "Food",
+   "date": "2026-11-19",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx189",
+  "data": {
+   "id": "tx189",
+   "type": "income",
+   "amount": 1500.0,
+   "category": "Gift",
+   "date": "2026-11-18",
+   "description": "Holiday gift",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx203",
+  "data": {
+   "id": "tx203",
+   "type": "expense",
+   "amount": 850.0,
+   "category": "Shopping",
+   "date": "2026-11-17",
+   "description": "Clothes",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx201",
+  "data": {
+   "id": "tx201",
+   "type": "expense",
+   "amount": 470.0,
+   "category": "Food",
+   "date": "2026-11-15",
+   "description": "Dinner with friends",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx196",
+  "data": {
+   "id": "tx196",
+   "type": "expense",
+   "amount": 360.0,
+   "category": "Transport",
+   "date": "2026-11-13",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx195",
+  "data": {
+   "id": "tx195",
+   "type": "expense",
+   "amount": 1160.0,
+   "category": "Food",
+   "date": "2026-11-12",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx192",
+  "data": {
+   "id": "tx192",
+   "type": "expense",
+   "amount": 450.0,
+   "category": "Utilities",
+   "date": "2026-11-11",
+   "description": "Mobile data bundle",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx191",
+  "data": {
+   "id": "tx191",
+   "type": "expense",
+   "amount": 1160.0,
+   "category": "Utilities",
+   "date": "2026-11-10",
+   "description": "Electricity & water",
+   "note": "Paid via telebirr",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx194",
+  "data": {
+   "id": "tx194",
+   "type": "expense",
+   "amount": 150.0,
+   "category": "Transport",
+   "date": "2026-11-06",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx193",
+  "data": {
+   "id": "tx193",
+   "type": "expense",
+   "amount": 1210.0,
+   "category": "Food",
+   "date": "2026-11-05",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx190",
+  "data": {
+   "id": "tx190",
+   "type": "expense",
+   "amount": 8500.0,
+   "category": "Housing",
+   "date": "2026-11-03",
+   "description": "Rent",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx204",
+  "data": {
+   "id": "tx204",
+   "type": "expense",
+   "amount": 2000.0,
+   "category": "Family",
+   "date": "2026-11-02",
+   "description": "Support for parents",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx188",
+  "data": {
+   "id": "tx188",
+   "type": "income",
+   "amount": 28000.0,
+   "category": "Salary",
+   "date": "2026-11-01",
+   "description": "Monthly salary",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx182",
+  "data": {
+   "id": "tx182",
+   "type": "expense",
+   "amount": 340.0,
+   "category": "Transport",
+   "date": "2026-10-27",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx181",
+  "data": {
+   "id": "tx181",
+   "type": "expense",
+   "amount": 1340.0,
+   "category": "Food",
+   "date": "2026-10-26",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx184",
+  "data": {
+   "id": "tx184",
+   "type": "expense",
+   "amount": 310.0,
+   "category": "Entertainment",
+   "date": "2026-10-21",
+   "description": "Cinema & coffee",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx180",
+  "data": {
+   "id": "tx180",
+   "type": "expense",
+   "amount": 240.0,
+   "category": "Transport",
+   "date": "2026-10-20",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx179",
+  "data": {
+   "id": "tx179",
+   "type": "expense",
+   "amount": 1320.0,
+   "category": "Food",
+   "date": "2026-10-19",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx185",
+  "data": {
+   "id": "tx185",
+   "type": "expense",
+   "amount": 2150.0,
+   "category": "Shopping",
+   "date": "2026-10-17",
+   "description": "Clothes",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx183",
+  "data": {
+   "id": "tx183",
+   "type": "expense",
+   "amount": 560.0,
+   "category": "Food",
+   "date": "2026-10-15",
+   "description": "Dinner with friends",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx178",
+  "data": {
+   "id": "tx178",
+   "type": "expense",
+   "amount": 220.0,
+   "category": "Transport",
+   "date": "2026-10-13",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx177",
+  "data": {
+   "id": "tx177",
+   "type": "expense",
+   "amount": 1290.0,
+   "category": "Food",
+   "date": "2026-10-12",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx174",
+  "data": {
+   "id": "tx174",
+   "type": "expense",
+   "amount": 450.0,
+   "category": "Utilities",
+   "date": "2026-10-11",
+   "description": "Mobile data bundle",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx173",
+  "data": {
+   "id": "tx173",
+   "type": "expense",
+   "amount": 990.0,
+   "category": "Utilities",
+   "date": "2026-10-10",
+   "description": "Electricity & water",
+   "note": "Paid via telebirr",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx186",
+  "data": {
+   "id": "tx186",
+   "type": "expense",
+   "amount": 920.0,
+   "category": "Health",
+   "date": "2026-10-08",
+   "description": "Pharmacy",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx176",
+  "data": {
+   "id": "tx176",
+   "type": "expense",
+   "amount": 340.0,
+   "category": "Transport",
+   "date": "2026-10-06",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx175",
+  "data": {
+   "id": "tx175",
+   "type": "expense",
+   "amount": 1110.0,
+   "category": "Food",
+   "date": "2026-10-05",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx172",
+  "data": {
+   "id": "tx172",
+   "type": "expense",
+   "amount": 8500.0,
+   "category": "Housing",
+   "date": "2026-10-03",
+   "description": "Rent",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx187",
+  "data": {
+   "id": "tx187",
+   "type": "expense",
+   "amount": 2000.0,
+   "category": "Family",
+   "date": "2026-10-02",
+   "description": "Support for parents",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx171",
+  "data": {
+   "id": "tx171",
+   "type": "income",
+   "amount": 28000.0,
+   "category": "Salary",
+   "date": "2026-10-01",
+   "description": "Monthly salary",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx165",
+  "data": {
+   "id": "tx165",
+   "type": "expense",
+   "amount": 290.0,
+   "category": "Transport",
+   "date": "2026-09-27",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx164",
+  "data": {
+   "id": "tx164",
+   "type": "expense",
+   "amount": 1450.0,
+   "category": "Food",
+   "date": "2026-09-26",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx167",
+  "data": {
+   "id": "tx167",
+   "type": "expense",
+   "amount": 500.0,
+   "category": "Entertainment",
+   "date": "2026-09-21",
+   "description": "Cinema & coffee",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx163",
+  "data": {
+   "id": "tx163",
+   "type": "expense",
+   "amount": 220.0,
+   "category": "Transport",
+   "date": "2026-09-20",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx162",
+  "data": {
+   "id": "tx162",
+   "type": "expense",
+   "amount": 1120.0,
+   "category": "Food",
+   "date": "2026-09-19",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx168",
+  "data": {
+   "id": "tx168",
+   "type": "expense",
+   "amount": 1050.0,
+   "category": "Shopping",
+   "date": "2026-09-17",
+   "description": "Clothes",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx166",
+  "data": {
+   "id": "tx166",
+   "type": "expense",
+   "amount": 540.0,
+   "category": "Food",
+   "date": "2026-09-15",
+   "description": "Dinner with friends",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx161",
+  "data": {
+   "id": "tx161",
+   "type": "expense",
+   "amount": 300.0,
+   "category": "Transport",
+   "date": "2026-09-13",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx160",
+  "data": {
+   "id": "tx160",
+   "type": "expense",
+   "amount": 1480.0,
+   "category": "Food",
+   "date": "2026-09-12",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx157",
+  "data": {
+   "id": "tx157",
+   "type": "expense",
+   "amount": 450.0,
+   "category": "Utilities",
+   "date": "2026-09-11",
+   "description": "Mobile data bundle",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx156",
+  "data": {
+   "id": "tx156",
+   "type": "expense",
+   "amount": 1040.0,
+   "category": "Utilities",
+   "date": "2026-09-10",
+   "description": "Electricity & water",
+   "note": "Paid via telebirr",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx169",
+  "data": {
+   "id": "tx169",
+   "type": "expense",
+   "amount": 1200.0,
+   "category": "Education",
+   "date": "2026-09-06",
+   "description": "Online course",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx159",
+  "data": {
+   "id": "tx159",
+   "type": "expense",
+   "amount": 260.0,
+   "category": "Transport",
+   "date": "2026-09-06",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx158",
+  "data": {
+   "id": "tx158",
+   "type": "expense",
+   "amount": 1070.0,
+   "category": "Food",
+   "date": "2026-09-05",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx155",
+  "data": {
+   "id": "tx155",
+   "type": "expense",
+   "amount": 8500.0,
+   "category": "Housing",
+   "date": "2026-09-03",
+   "description": "Rent",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx170",
+  "data": {
+   "id": "tx170",
+   "type": "expense",
+   "amount": 2000.0,
+   "category": "Family",
+   "date": "2026-09-02",
+   "description": "Support for parents",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx154",
+  "data": {
+   "id": "tx154",
+   "type": "income",
+   "amount": 28000.0,
+   "category": "Salary",
+   "date": "2026-09-01",
+   "description": "Monthly salary",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx150",
+  "data": {
+   "id": "tx150",
+   "type": "expense",
+   "amount": 160.0,
+   "category": "Transport",
+   "date": "2026-08-27",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx149",
+  "data": {
+   "id": "tx149",
+   "type": "expense",
+   "amount": 1250.0,
+   "category": "Food",
+   "date": "2026-08-26",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx152",
+  "data": {
+   "id": "tx152",
+   "type": "expense",
+   "amount": 440.0,
+   "category": "Entertainment",
+   "date": "2026-08-21",
+   "description": "Cinema & coffee",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx148",
+  "data": {
+   "id": "tx148",
+   "type": "expense",
+   "amount": 240.0,
+   "category": "Transport",
+   "date": "2026-08-20",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx147",
+  "data": {
+   "id": "tx147",
+   "type": "expense",
+   "amount": 1460.0,
+   "category": "Food",
+   "date": "2026-08-19",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx139",
+  "data": {
+   "id": "tx139",
+   "type": "income",
+   "amount": 6400.0,
+   "category": "Freelance",
+   "date": "2026-08-18",
+   "description": "Design project",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx151",
+  "data": {
+   "id": "tx151",
+   "type": "expense",
+   "amount": 430.0,
+   "category": "Food",
+   "date": "2026-08-15",
+   "description": "Dinner with friends",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx146",
+  "data": {
+   "id": "tx146",
+   "type": "expense",
+   "amount": 160.0,
+   "category": "Transport",
+   "date": "2026-08-13",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx145",
+  "data": {
+   "id": "tx145",
+   "type": "expense",
+   "amount": 1050.0,
+   "category": "Food",
+   "date": "2026-08-12",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx142",
+  "data": {
+   "id": "tx142",
+   "type": "expense",
+   "amount": 450.0,
+   "category": "Utilities",
+   "date": "2026-08-11",
+   "description": "Mobile data bundle",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx141",
+  "data": {
+   "id": "tx141",
+   "type": "expense",
+   "amount": 1220.0,
+   "category": "Utilities",
+   "date": "2026-08-10",
+   "description": "Electricity & water",
+   "note": "Paid via telebirr",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx144",
+  "data": {
+   "id": "tx144",
+   "type": "expense",
+   "amount": 300.0,
+   "category": "Transport",
+   "date": "2026-08-06",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx143",
+  "data": {
+   "id": "tx143",
+   "type": "expense",
+   "amount": 930.0,
+   "category": "Food",
+   "date": "2026-08-05",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx140",
+  "data": {
+   "id": "tx140",
+   "type": "expense",
+   "amount": 8500.0,
+   "category": "Housing",
+   "date": "2026-08-03",
+   "description": "Rent",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx153",
+  "data": {
+   "id": "tx153",
+   "type": "expense",
+   "amount": 2000.0,
+   "category": "Family",
+   "date": "2026-08-02",
+   "description": "Support for parents",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx138",
+  "data": {
+   "id": "tx138",
+   "type": "income",
+   "amount": 28000.0,
+   "category": "Salary",
+   "date": "2026-08-01",
+   "description": "Monthly salary",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx133",
+  "data": {
+   "id": "tx133",
+   "type": "expense",
+   "amount": 160.0,
+   "category": "Transport",
+   "date": "2026-07-27",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx132",
+  "data": {
+   "id": "tx132",
+   "type": "expense",
+   "amount": 1330.0,
+   "category": "Food",
+   "date": "2026-07-26",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx135",
+  "data": {
+   "id": "tx135",
+   "type": "expense",
+   "amount": 490.0,
+   "category": "Entertainment",
+   "date": "2026-07-21",
+   "description": "Cinema & coffee",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx131",
+  "data": {
+   "id": "tx131",
+   "type": "expense",
+   "amount": 210.0,
+   "category": "Transport",
+   "date": "2026-07-20",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx130",
+  "data": {
+   "id": "tx130",
+   "type": "expense",
+   "amount": 1300.0,
+   "category": "Food",
+   "date": "2026-07-19",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx122",
+  "data": {
+   "id": "tx122",
+   "type": "income",
+   "amount": 1500.0,
+   "category": "Gift",
+   "date": "2026-07-18",
+   "description": "Holiday gift",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx136",
+  "data": {
+   "id": "tx136",
+   "type": "expense",
+   "amount": 1800.0,
+   "category": "Shopping",
+   "date": "2026-07-17",
+   "description": "Clothes",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx134",
+  "data": {
+   "id": "tx134",
+   "type": "expense",
+   "amount": 630.0,
+   "category": "Food",
+   "date": "2026-07-15",
+   "description": "Dinner with friends",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx121",
+  "data": {
+   "id": "tx121",
+   "type": "income",
+   "amount": 2700.0,
+   "category": "Freelance",
+   "date": "2026-07-15",
+   "description": "Design project",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx129",
+  "data": {
+   "id": "tx129",
+   "type": "expense",
+   "amount": 310.0,
+   "category": "Transport",
+   "date": "2026-07-13",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx128",
+  "data": {
+   "id": "tx128",
+   "type": "expense",
+   "amount": 1250.0,
+   "category": "Food",
+   "date": "2026-07-12",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx125",
+  "data": {
+   "id": "tx125",
+   "type": "expense",
+   "amount": 450.0,
+   "category": "Utilities",
+   "date": "2026-07-11",
+   "description": "Mobile data bundle",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx124",
+  "data": {
+   "id": "tx124",
+   "type": "expense",
+   "amount": 1110.0,
+   "category": "Utilities",
+   "date": "2026-07-10",
+   "description": "Electricity & water",
+   "note": "Paid via telebirr",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx127",
+  "data": {
+   "id": "tx127",
+   "type": "expense",
+   "amount": 160.0,
+   "category": "Transport",
+   "date": "2026-07-06",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx126",
+  "data": {
+   "id": "tx126",
+   "type": "expense",
+   "amount": 1360.0,
+   "category": "Food",
+   "date": "2026-07-05",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx123",
+  "data": {
+   "id": "tx123",
+   "type": "expense",
+   "amount": 8500.0,
+   "category": "Housing",
+   "date": "2026-07-03",
+   "description": "Rent",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx137",
+  "data": {
+   "id": "tx137",
+   "type": "expense",
+   "amount": 2000.0,
+   "category": "Family",
+   "date": "2026-07-02",
+   "description": "Support for parents",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx120",
+  "data": {
+   "id": "tx120",
+   "type": "income",
+   "amount": 28000.0,
+   "category": "Salary",
+   "date": "2026-07-01",
+   "description": "Monthly salary",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx115",
+  "data": {
+   "id": "tx115",
+   "type": "expense",
+   "amount": 390.0,
+   "category": "Transport",
+   "date": "2026-06-27",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx114",
+  "data": {
+   "id": "tx114",
+   "type": "expense",
+   "amount": 1200.0,
+   "category": "Food",
+   "date": "2026-06-26",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx117",
+  "data": {
+   "id": "tx117",
+   "type": "expense",
+   "amount": 530.0,
+   "category": "Entertainment",
+   "date": "2026-06-21",
+   "description": "Cinema & coffee",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx113",
+  "data": {
+   "id": "tx113",
+   "type": "expense",
+   "amount": 290.0,
+   "category": "Transport",
+   "date": "2026-06-20",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx112",
+  "data": {
+   "id": "tx112",
+   "type": "expense",
+   "amount": 920.0,
+   "category": "Food",
+   "date": "2026-06-19",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx116",
+  "data": {
+   "id": "tx116",
+   "type": "expense",
+   "amount": 570.0,
+   "category": "Food",
+   "date": "2026-06-15",
+   "description": "Dinner with friends",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx111",
+  "data": {
+   "id": "tx111",
+   "type": "expense",
+   "amount": 380.0,
+   "category": "Transport",
+   "date": "2026-06-13",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx110",
+  "data": {
+   "id": "tx110",
+   "type": "expense",
+   "amount": 1470.0,
+   "category": "Food",
+   "date": "2026-06-12",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx107",
+  "data": {
+   "id": "tx107",
+   "type": "expense",
+   "amount": 450.0,
+   "category": "Utilities",
+   "date": "2026-06-11",
+   "description": "Mobile data bundle",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx106",
+  "data": {
+   "id": "tx106",
+   "type": "expense",
+   "amount": 1100.0,
+   "category": "Utilities",
+   "date": "2026-06-10",
+   "description": "Electricity & water",
+   "note": "Paid via telebirr",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx118",
+  "data": {
+   "id": "tx118",
+   "type": "expense",
+   "amount": 1200.0,
+   "category": "Education",
+   "date": "2026-06-06",
+   "description": "Online course",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx109",
+  "data": {
+   "id": "tx109",
+   "type": "expense",
+   "amount": 380.0,
+   "category": "Transport",
+   "date": "2026-06-06",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx108",
+  "data": {
+   "id": "tx108",
+   "type": "expense",
+   "amount": 1460.0,
+   "category": "Food",
+   "date": "2026-06-05",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx105",
+  "data": {
+   "id": "tx105",
+   "type": "expense",
+   "amount": 8500.0,
+   "category": "Housing",
+   "date": "2026-06-03",
+   "description": "Rent",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx119",
+  "data": {
+   "id": "tx119",
+   "type": "expense",
+   "amount": 2000.0,
+   "category": "Family",
+   "date": "2026-06-02",
+   "description": "Support for parents",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx104",
+  "data": {
+   "id": "tx104",
+   "type": "income",
+   "amount": 28000.0,
+   "category": "Salary",
+   "date": "2026-06-01",
+   "description": "Monthly salary",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx98",
+  "data": {
+   "id": "tx98",
+   "type": "expense",
+   "amount": 270.0,
+   "category": "Transport",
+   "date": "2026-05-27",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx97",
+  "data": {
+   "id": "tx97",
+   "type": "expense",
+   "amount": 1290.0,
+   "category": "Food",
+   "date": "2026-05-26",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx100",
+  "data": {
+   "id": "tx100",
+   "type": "expense",
+   "amount": 440.0,
+   "category": "Entertainment",
+   "date": "2026-05-21",
+   "description": "Cinema & coffee",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx96",
+  "data": {
+   "id": "tx96",
+   "type": "expense",
+   "amount": 150.0,
+   "category": "Transport",
+   "date": "2026-05-20",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx95",
+  "data": {
+   "id": "tx95",
+   "type": "expense",
+   "amount": 1060.0,
+   "category": "Food",
+   "date": "2026-05-19",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx101",
+  "data": {
+   "id": "tx101",
+   "type": "expense",
+   "amount": 1500.0,
+   "category": "Shopping",
+   "date": "2026-05-17",
+   "description": "Clothes",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx99",
+  "data": {
+   "id": "tx99",
+   "type": "expense",
+   "amount": 360.0,
+   "category": "Food",
+   "date": "2026-05-15",
+   "description": "Dinner with friends",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx87",
+  "data": {
+   "id": "tx87",
+   "type": "income",
+   "amount": 3200.0,
+   "category": "Freelance",
+   "date": "2026-05-15",
+   "description": "Design project",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx94",
+  "data": {
+   "id": "tx94",
+   "type": "expense",
+   "amount": 280.0,
+   "category": "Transport",
+   "date": "2026-05-13",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx93",
+  "data": {
+   "id": "tx93",
+   "type": "expense",
+   "amount": 1020.0,
+   "category": "Food",
+   "date": "2026-05-12",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx90",
+  "data": {
+   "id": "tx90",
+   "type": "expense",
+   "amount": 450.0,
+   "category": "Utilities",
+   "date": "2026-05-11",
+   "description": "Mobile data bundle",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx89",
+  "data": {
+   "id": "tx89",
+   "type": "expense",
+   "amount": 1050.0,
+   "category": "Utilities",
+   "date": "2026-05-10",
+   "description": "Electricity & water",
+   "note": "Paid via telebirr",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx102",
+  "data": {
+   "id": "tx102",
+   "type": "expense",
+   "amount": 460.0,
+   "category": "Health",
+   "date": "2026-05-08",
+   "description": "Pharmacy",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx92",
+  "data": {
+   "id": "tx92",
+   "type": "expense",
+   "amount": 380.0,
+   "category": "Transport",
+   "date": "2026-05-06",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx91",
+  "data": {
+   "id": "tx91",
+   "type": "expense",
+   "amount": 1190.0,
+   "category": "Food",
+   "date": "2026-05-05",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx88",
+  "data": {
+   "id": "tx88",
+   "type": "expense",
+   "amount": 8500.0,
+   "category": "Housing",
+   "date": "2026-05-03",
+   "description": "Rent",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx103",
+  "data": {
+   "id": "tx103",
+   "type": "expense",
+   "amount": 2000.0,
+   "category": "Family",
+   "date": "2026-05-02",
+   "description": "Support for parents",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx86",
+  "data": {
+   "id": "tx86",
+   "type": "income",
+   "amount": 26000.0,
+   "category": "Salary",
+   "date": "2026-05-01",
+   "description": "Monthly salary",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx81",
+  "data": {
+   "id": "tx81",
+   "type": "expense",
+   "amount": 340.0,
+   "category": "Transport",
+   "date": "2026-04-27",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx80",
+  "data": {
+   "id": "tx80",
+   "type": "expense",
+   "amount": 1490.0,
+   "category": "Food",
+   "date": "2026-04-26",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx83",
+  "data": {
+   "id": "tx83",
+   "type": "expense",
+   "amount": 220.0,
+   "category": "Entertainment",
+   "date": "2026-04-21",
+   "description": "Cinema & coffee",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx79",
+  "data": {
+   "id": "tx79",
+   "type": "expense",
+   "amount": 310.0,
+   "category": "Transport",
+   "date": "2026-04-20",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx78",
+  "data": {
+   "id": "tx78",
+   "type": "expense",
+   "amount": 980.0,
+   "category": "Food",
+   "date": "2026-04-19",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx82",
+  "data": {
+   "id": "tx82",
+   "type": "expense",
+   "amount": 440.0,
+   "category": "Food",
+   "date": "2026-04-15",
+   "description": "Dinner with friends",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx77",
+  "data": {
+   "id": "tx77",
+   "type": "expense",
+   "amount": 190.0,
+   "category": "Transport",
+   "date": "2026-04-13",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx76",
+  "data": {
+   "id": "tx76",
+   "type": "expense",
+   "amount": 1400.0,
+   "category": "Food",
+   "date": "2026-04-12",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx73",
+  "data": {
+   "id": "tx73",
+   "type": "expense",
+   "amount": 450.0,
+   "category": "Utilities",
+   "date": "2026-04-11",
+   "description": "Mobile data bundle",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx72",
+  "data": {
+   "id": "tx72",
+   "type": "expense",
+   "amount": 1190.0,
+   "category": "Utilities",
+   "date": "2026-04-10",
+   "description": "Electricity & water",
+   "note": "Paid via telebirr",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx84",
+  "data": {
+   "id": "tx84",
+   "type": "expense",
+   "amount": 990.0,
+   "category": "Health",
+   "date": "2026-04-08",
+   "description": "Pharmacy",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx75",
+  "data": {
+   "id": "tx75",
+   "type": "expense",
+   "amount": 320.0,
+   "category": "Transport",
+   "date": "2026-04-06",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx74",
+  "data": {
+   "id": "tx74",
+   "type": "expense",
+   "amount": 1430.0,
+   "category": "Food",
+   "date": "2026-04-05",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx71",
+  "data": {
+   "id": "tx71",
+   "type": "expense",
+   "amount": 8500.0,
+   "category": "Housing",
+   "date": "2026-04-03",
+   "description": "Rent",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx85",
+  "data": {
+   "id": "tx85",
+   "type": "expense",
+   "amount": 2000.0,
+   "category": "Family",
+   "date": "2026-04-02",
+   "description": "Support for parents",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx70",
+  "data": {
+   "id": "tx70",
+   "type": "income",
+   "amount": 26000.0,
+   "category": "Salary",
+   "date": "2026-04-01",
+   "description": "Monthly salary",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx65",
+  "data": {
+   "id": "tx65",
+   "type": "expense",
+   "amount": 210.0,
+   "category": "Transport",
+   "date": "2026-03-27",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx64",
+  "data": {
+   "id": "tx64",
+   "type": "expense",
+   "amount": 1210.0,
+   "category": "Food",
+   "date": "2026-03-26",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx67",
+  "data": {
+   "id": "tx67",
+   "type": "expense",
+   "amount": 480.0,
+   "category": "Entertainment",
+   "date": "2026-03-21",
+   "description": "Cinema & coffee",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx63",
+  "data": {
+   "id": "tx63",
+   "type": "expense",
+   "amount": 180.0,
+   "category": "Transport",
+   "date": "2026-03-20",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx62",
+  "data": {
+   "id": "tx62",
+   "type": "expense",
+   "amount": 1330.0,
+   "category": "Food",
+   "date": "2026-03-19",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx54",
+  "data": {
+   "id": "tx54",
+   "type": "income",
+   "amount": 1500.0,
+   "category": "Gift",
+   "date": "2026-03-18",
+   "description": "Holiday gift",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx66",
+  "data": {
+   "id": "tx66",
+   "type": "expense",
+   "amount": 520.0,
+   "category": "Food",
+   "date": "2026-03-15",
+   "description": "Dinner with friends",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx61",
+  "data": {
+   "id": "tx61",
+   "type": "expense",
+   "amount": 260.0,
+   "category": "Transport",
+   "date": "2026-03-13",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx60",
+  "data": {
+   "id": "tx60",
+   "type": "expense",
+   "amount": 1450.0,
+   "category": "Food",
+   "date": "2026-03-12",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx57",
+  "data": {
+   "id": "tx57",
+   "type": "expense",
+   "amount": 450.0,
+   "category": "Utilities",
+   "date": "2026-03-11",
+   "description": "Mobile data bundle",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx56",
+  "data": {
+   "id": "tx56",
+   "type": "expense",
+   "amount": 1060.0,
+   "category": "Utilities",
+   "date": "2026-03-10",
+   "description": "Electricity & water",
+   "note": "Paid via telebirr",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx68",
+  "data": {
+   "id": "tx68",
+   "type": "expense",
+   "amount": 1200.0,
+   "category": "Education",
+   "date": "2026-03-06",
+   "description": "Online course",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx59",
+  "data": {
+   "id": "tx59",
+   "type": "expense",
+   "amount": 180.0,
+   "category": "Transport",
+   "date": "2026-03-06",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx58",
+  "data": {
+   "id": "tx58",
+   "type": "expense",
+   "amount": 980.0,
+   "category": "Food",
+   "date": "2026-03-05",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx55",
+  "data": {
+   "id": "tx55",
+   "type": "expense",
+   "amount": 8500.0,
+   "category": "Housing",
+   "date": "2026-03-03",
+   "description": "Rent",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx69",
+  "data": {
+   "id": "tx69",
+   "type": "expense",
+   "amount": 2000.0,
+   "category": "Family",
+   "date": "2026-03-02",
+   "description": "Support for parents",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx53",
+  "data": {
+   "id": "tx53",
+   "type": "income",
+   "amount": 26000.0,
+   "category": "Salary",
+   "date": "2026-03-01",
+   "description": "Monthly salary",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx48",
+  "data": {
+   "id": "tx48",
+   "type": "expense",
+   "amount": 230.0,
+   "category": "Transport",
+   "date": "2026-02-27",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx47",
+  "data": {
+   "id": "tx47",
+   "type": "expense",
+   "amount": 910.0,
+   "category": "Food",
+   "date": "2026-02-26",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx50",
+  "data": {
+   "id": "tx50",
+   "type": "expense",
+   "amount": 580.0,
+   "category": "Entertainment",
+   "date": "2026-02-21",
+   "description": "Cinema & coffee",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx46",
+  "data": {
+   "id": "tx46",
+   "type": "expense",
+   "amount": 220.0,
+   "category": "Transport",
+   "date": "2026-02-20",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx45",
+  "data": {
+   "id": "tx45",
+   "type": "expense",
+   "amount": 1130.0,
+   "category": "Food",
+   "date": "2026-02-19",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx49",
+  "data": {
+   "id": "tx49",
+   "type": "expense",
+   "amount": 650.0,
+   "category": "Food",
+   "date": "2026-02-15",
+   "description": "Dinner with friends",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx44",
+  "data": {
+   "id": "tx44",
+   "type": "expense",
+   "amount": 350.0,
+   "category": "Transport",
+   "date": "2026-02-13",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx43",
+  "data": {
+   "id": "tx43",
+   "type": "expense",
+   "amount": 1360.0,
+   "category": "Food",
+   "date": "2026-02-12",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx40",
+  "data": {
+   "id": "tx40",
+   "type": "expense",
+   "amount": 450.0,
+   "category": "Utilities",
+   "date": "2026-02-11",
+   "description": "Mobile data bundle",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx39",
+  "data": {
+   "id": "tx39",
+   "type": "expense",
+   "amount": 980.0,
+   "category": "Utilities",
+   "date": "2026-02-10",
+   "description": "Electricity & water",
+   "note": "Paid via telebirr",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx51",
+  "data": {
+   "id": "tx51",
+   "type": "expense",
+   "amount": 710.0,
+   "category": "Health",
+   "date": "2026-02-08",
+   "description": "Pharmacy",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx42",
+  "data": {
+   "id": "tx42",
+   "type": "expense",
+   "amount": 180.0,
+   "category": "Transport",
+   "date": "2026-02-06",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx41",
+  "data": {
+   "id": "tx41",
+   "type": "expense",
+   "amount": 1010.0,
+   "category": "Food",
+   "date": "2026-02-05",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx38",
+  "data": {
+   "id": "tx38",
+   "type": "expense",
+   "amount": 8500.0,
+   "category": "Housing",
+   "date": "2026-02-03",
+   "description": "Rent",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx52",
+  "data": {
+   "id": "tx52",
+   "type": "expense",
+   "amount": 2000.0,
+   "category": "Family",
+   "date": "2026-02-02",
+   "description": "Support for parents",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx37",
+  "data": {
+   "id": "tx37",
+   "type": "income",
+   "amount": 26000.0,
+   "category": "Salary",
+   "date": "2026-02-01",
+   "description": "Monthly salary",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx31",
+  "data": {
+   "id": "tx31",
+   "type": "expense",
+   "amount": 320.0,
+   "category": "Transport",
+   "date": "2026-01-27",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx30",
+  "data": {
+   "id": "tx30",
+   "type": "expense",
+   "amount": 1400.0,
+   "category": "Food",
+   "date": "2026-01-26",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx33",
+  "data": {
+   "id": "tx33",
+   "type": "expense",
+   "amount": 430.0,
+   "category": "Entertainment",
+   "date": "2026-01-21",
+   "description": "Cinema & coffee",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx29",
+  "data": {
+   "id": "tx29",
+   "type": "expense",
+   "amount": 280.0,
+   "category": "Transport",
+   "date": "2026-01-20",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx28",
+  "data": {
+   "id": "tx28",
+   "type": "expense",
+   "amount": 940.0,
+   "category": "Food",
+   "date": "2026-01-19",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx34",
+  "data": {
+   "id": "tx34",
+   "type": "expense",
+   "amount": 1750.0,
+   "category": "Shopping",
+   "date": "2026-01-17",
+   "description": "Clothes",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx32",
+  "data": {
+   "id": "tx32",
+   "type": "expense",
+   "amount": 420.0,
+   "category": "Food",
+   "date": "2026-01-15",
+   "description": "Dinner with friends",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx20",
+  "data": {
+   "id": "tx20",
+   "type": "income",
+   "amount": 4700.0,
+   "category": "Freelance",
+   "date": "2026-01-13",
+   "description": "Design project",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx27",
+  "data": {
+   "id": "tx27",
+   "type": "expense",
+   "amount": 270.0,
+   "category": "Transport",
+   "date": "2026-01-13",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx26",
+  "data": {
+   "id": "tx26",
+   "type": "expense",
+   "amount": 990.0,
+   "category": "Food",
+   "date": "2026-01-12",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx23",
+  "data": {
+   "id": "tx23",
+   "type": "expense",
+   "amount": 450.0,
+   "category": "Utilities",
+   "date": "2026-01-11",
+   "description": "Mobile data bundle",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx22",
+  "data": {
+   "id": "tx22",
+   "type": "expense",
+   "amount": 1140.0,
+   "category": "Utilities",
+   "date": "2026-01-10",
+   "description": "Electricity & water",
+   "note": "Paid via telebirr",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx35",
+  "data": {
+   "id": "tx35",
+   "type": "expense",
+   "amount": 990.0,
+   "category": "Health",
+   "date": "2026-01-08",
+   "description": "Pharmacy",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx25",
+  "data": {
+   "id": "tx25",
+   "type": "expense",
+   "amount": 360.0,
+   "category": "Transport",
+   "date": "2026-01-06",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx24",
+  "data": {
+   "id": "tx24",
+   "type": "expense",
+   "amount": 1060.0,
+   "category": "Food",
+   "date": "2026-01-05",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx21",
+  "data": {
+   "id": "tx21",
+   "type": "expense",
+   "amount": 8500.0,
+   "category": "Housing",
+   "date": "2026-01-03",
+   "description": "Rent",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx36",
+  "data": {
+   "id": "tx36",
+   "type": "expense",
+   "amount": 2000.0,
+   "category": "Family",
+   "date": "2026-01-02",
+   "description": "Support for parents",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx19",
+  "data": {
+   "id": "tx19",
+   "type": "income",
+   "amount": 26000.0,
+   "category": "Salary",
+   "date": "2026-01-01",
+   "description": "Monthly salary",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx13",
+  "data": {
+   "id": "tx13",
+   "type": "expense",
+   "amount": 370.0,
+   "category": "Transport",
+   "date": "2025-12-27",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx12",
+  "data": {
+   "id": "tx12",
+   "type": "expense",
+   "amount": 1200.0,
+   "category": "Food",
+   "date": "2025-12-26",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx15",
+  "data": {
+   "id": "tx15",
+   "type": "expense",
+   "amount": 240.0,
+   "category": "Entertainment",
+   "date": "2025-12-21",
+   "description": "Cinema & coffee",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx11",
+  "data": {
+   "id": "tx11",
+   "type": "expense",
+   "amount": 360.0,
+   "category": "Transport",
+   "date": "2025-12-20",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx10",
+  "data": {
+   "id": "tx10",
+   "type": "expense",
+   "amount": 1420.0,
+   "category": "Food",
+   "date": "2025-12-19",
+   "description": "Weekly groceries",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx14",
+  "data": {
+   "id": "tx14",
+   "type": "expense",
+   "amount": 520.0,
+   "category": "Food",
+   "date": "2025-12-15",
+   "description": "Dinner with friends",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx9",
+  "data": {
+   "id": "tx9",
+   "type": "expense",
+   "amount": 180.0,
+   "category": "Transport",
+   "date": "2025-12-13",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx8",
+  "data": {
+   "id": "tx8",
+   "type": "expense",
+   "amount": 920.0,
+   "category": "Food",
+   "date": "2025-12-12",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx5",
+  "data": {
+   "id": "tx5",
+   "type": "expense",
+   "amount": 450.0,
+   "category": "Utilities",
+   "date": "2025-12-11",
+   "description": "Mobile data bundle",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx4",
+  "data": {
+   "id": "tx4",
+   "type": "expense",
+   "amount": 980.0,
+   "category": "Utilities",
+   "date": "2025-12-10",
+   "description": "Electricity & water",
+   "note": "Paid via telebirr",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx16",
+  "data": {
+   "id": "tx16",
+   "type": "expense",
+   "amount": 950.0,
+   "category": "Health",
+   "date": "2025-12-08",
+   "description": "Pharmacy",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx17",
+  "data": {
+   "id": "tx17",
+   "type": "expense",
+   "amount": 1200.0,
+   "category": "Education",
+   "date": "2025-12-06",
+   "description": "Online course",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx7",
+  "data": {
+   "id": "tx7",
+   "type": "expense",
+   "amount": 240.0,
+   "category": "Transport",
+   "date": "2025-12-06",
+   "description": "Taxi & ride share",
+   "method": "cash"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx6",
+  "data": {
+   "id": "tx6",
+   "type": "expense",
+   "amount": 1250.0,
+   "category": "Food",
+   "date": "2025-12-05",
+   "description": "Weekly groceries",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx3",
+  "data": {
+   "id": "tx3",
+   "type": "expense",
+   "amount": 8500.0,
+   "category": "Housing",
+   "date": "2025-12-03",
+   "description": "Rent",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx18",
+  "data": {
+   "id": "tx18",
+   "type": "expense",
+   "amount": 2000.0,
+   "category": "Family",
+   "date": "2025-12-02",
+   "description": "Support for parents",
+   "method": "mobile"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx1",
+  "data": {
+   "id": "tx1",
+   "type": "income",
+   "amount": 15000.0,
+   "category": "Other",
+   "date": "2025-12-01",
+   "description": "Opening balance",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "transactions",
+  "key": "tx2",
+  "data": {
+   "id": "tx2",
+   "type": "income",
+   "amount": 26000.0,
+   "category": "Salary",
+   "date": "2025-12-01",
+   "description": "Monthly salary",
+   "method": "bank"
+  }
+ },
+ {
+  "collection": "loans",
+  "key": "ln1",
+  "data": {
+   "id": "ln1",
+   "direction": "lent",
+   "person": "Abebe Kebede",
+   "contact": "+251 91 111 2233",
+   "amount": 5000.0,
+   "date": "2026-11-06",
+   "dueDate": "2026-12-22",
+   "method": "mobile",
+   "note": "For his rent deposit",
+   "payments": [
+    {
+     "id": "lp1",
+     "amount": 2000.0,
+     "date": "2026-12-04",
+     "method": "mobile"
+    }
+   ]
+  }
+ },
+ {
+  "collection": "loans",
+  "key": "ln2",
+  "data": {
+   "id": "ln2",
+   "direction": "lent",
+   "person": "Hana Tesfaye",
+   "contact": "hana.t@example.com",
+   "amount": 1500.0,
+   "date": "2026-10-07",
+   "dueDate": "2026-12-01",
+   "method": "cash",
+   "payments": []
+  }
+ },
+ {
+  "collection": "loans",
+  "key": "ln3",
+  "data": {
+   "id": "ln3",
+   "direction": "lent",
+   "person": "Dawit Alemu",
+   "amount": 3000.0,
+   "date": "2026-07-19",
+   "dueDate": "2026-09-17",
+   "method": "bank",
+   "payments": [
+    {
+     "id": "lp2",
+     "amount": 1500.0,
+     "date": "2026-08-18",
+     "method": "bank"
+    },
+    {
+     "id": "lp3",
+     "amount": 1500.0,
+     "date": "2026-09-12",
+     "method": "cash",
+     "note": "Settled in full"
+    }
+   ]
+  }
+ },
+ {
+  "collection": "loans",
+  "key": "ln4",
+  "data": {
+   "id": "ln4",
+   "direction": "borrowed",
+   "person": "Selam Girma",
+   "contact": "+251 92 444 5566",
+   "amount": 10000.0,
+   "date": "2026-10-17",
+   "dueDate": "2027-01-10",
+   "method": "bank",
+   "note": "Laptop repair — pay back in parts",
+   "payments": [
+    {
+     "id": "lp4",
+     "amount": 2500.0,
+     "date": "2026-11-11",
+     "method": "bank"
+    },
+    {
+     "id": "lp5",
+     "amount": 1500.0,
+     "date": "2026-12-08",
+     "method": "mobile"
+    }
+   ]
+  }
+ },
+ {
+  "collection": "loans",
+  "key": "ln5",
+  "data": {
+   "id": "ln5",
+   "direction": "borrowed",
+   "person": "Yonas Bekele",
+   "amount": 2500.0,
+   "date": "2026-11-22",
+   "dueDate": "2026-12-13",
+   "method": "cash",
+   "payments": []
+  }
+ },
+ {
+  "collection": "notes",
+  "key": "n1",
+  "data": {
+   "id": "n1",
+   "title": "Goals for this year",
+   "content": "Read 24 books.\nSave enough for an emergency fund.\nLearn to cook three new dishes.\nWalk every morning.",
+   "category": "Personal",
+   "pinned": true,
+   "checklist": [],
+   "updatedAt": "2026-12-16T07:15:18.650019Z"
+  }
+ },
+ {
+  "collection": "notes",
+  "key": "n2",
+  "data": {
+   "id": "n2",
+   "title": "Weekend errands",
+   "content": "",
+   "category": "Checklist",
+   "pinned": true,
+   "checklist": [
+    {
+     "id": "c1",
+     "text": "Pick up laundry",
+     "done": true
+    },
+    {
+     "id": "c2",
+     "text": "Visit grandparents",
+     "done": false
+    },
+    {
+     "id": "c3",
+     "text": "Fix the kitchen light",
+     "done": false
+    }
+   ],
+   "updatedAt": "2026-12-15T16:15:18.650019Z"
+  }
+ },
+ {
+  "collection": "notes",
+  "key": "n3",
+  "data": {
+   "id": "n3",
+   "title": "Today I felt grateful",
+   "content": "The morning walk was peaceful. I finished most of my tasks and had a long call with Mom. Tomorrow I want to wake up a little earlier.",
+   "category": "Journal",
+   "pinned": false,
+   "checklist": [],
+   "updatedAt": "2026-12-16T10:15:18.650019Z"
+  }
+ },
+ {
+  "collection": "notes",
+  "key": "n4",
+  "data": {
+   "id": "n4",
+   "title": "Business idea: coffee subscription",
+   "content": "Deliver freshly roasted Ethiopian coffee beans every two weeks. Start with friends and office colleagues.",
+   "category": "Ideas",
+   "pinned": false,
+   "checklist": [],
+   "updatedAt": "2026-12-14T12:15:18.650019Z"
+  }
+ },
+ {
+  "collection": "notes",
+  "key": "n5",
+  "data": {
+   "id": "n5",
+   "title": "Meeting notes — project kickoff",
+   "content": "Timeline: 6 weeks.\nDesign review on Friday.\nShare the proposal draft by Wednesday.",
+   "category": "Work",
+   "pinned": false,
+   "checklist": [],
+   "updatedAt": "2026-12-13T12:15:18.650019Z"
+  }
+ },
+ {
+  "collection": "contacts",
+  "key": "8ojyon5h",
+  "data": {
+   "id": "8ojyon5h",
+   "firstName": "Selam",
+   "lastName": "Bekele",
+   "phone": "+251 911 234 567",
+   "email": "selam.bekele@gmail.com",
+   "birthday": "1997-12-22",
+   "address": "Bole, Addis Ababa",
+   "category": "Family",
+   "socials": {
+    "whatsapp": "+251911234567",
+    "telegram": "@selambekele",
+    "instagram": "@selam.b"
+   },
+   "notes": "Older sister. Prefers calls in the evening.",
+   "favorite": true,
+   "createdAt": "2026-09-17T12:15:18.651553Z",
+   "updatedAt": "2026-09-17T12:15:18.651553Z"
+  }
+ },
+ {
+  "collection": "contacts",
+  "key": "h4mnfrzg",
+  "data": {
+   "id": "h4mnfrzg",
+   "firstName": "Dawit",
+   "lastName": "Haile",
+   "phone": "+251 922 456 781",
+   "email": "dawit.h@outlook.com",
+   "birthday": "1995-01-25",
+   "address": "Piassa, Addis Ababa",
+   "category": "Friends",
+   "socials": {
+    "telegram": "@dawith",
+    "facebook": "dawit.haile",
+    "tiktok": "@dawit.h"
+   },
+   "favorite": true,
+   "createdAt": "2026-10-17T12:15:18.651553Z",
+   "updatedAt": "2026-10-17T12:15:18.651553Z"
+  }
+ },
+ {
+  "collection": "contacts",
+  "key": "bxwhfadb",
+  "data": {
+   "id": "bxwhfadb",
+   "firstName": "Hana",
+   "lastName": "Tesfaye",
+   "phone": "+251 913 778 902",
+   "email": "hana.tesfaye@ethiotech.et",
+   "company": "EthioTech Solutions",
+   "jobTitle": "Product Manager",
+   "address": "Kazanchis, Addis Ababa",
+   "category": "Work",
+   "website": "https://ethiotech.et",
+   "socials": {
+    "linkedin": "hana-tesfaye",
+    "telegram": "@hanatesfaye"
+   },
+   "favorite": false,
+   "createdAt": "2026-11-01T12:15:18.651553Z",
+   "updatedAt": "2026-11-01T12:15:18.651553Z"
+  }
+ },
+ {
+  "collection": "contacts",
+  "key": "gncrad19",
+  "data": {
+   "id": "gncrad19",
+   "firstName": "Michael",
+   "lastName": "Getachew",
+   "phone": "+251 930 112 450",
+   "email": "michael@abyssiniacoffee.com",
+   "company": "Abyssinia Coffee Co.",
+   "jobTitle": "Founder & CEO",
+   "address": "Hawassa",
+   "category": "Clients",
+   "website": "https://abyssiniacoffee.com",
+   "socials": {
+    "whatsapp": "+251930112450",
+    "linkedin": "michael-getachew",
+    "x": "@abyssiniacoffee"
+   },
+   "notes": "Interested in a quarterly reporting dashboard. Follow up before month end.",
+   "favorite": false,
+   "createdAt": "2026-11-26T12:15:18.651553Z",
+   "updatedAt": "2026-11-26T12:15:18.651553Z"
+  }
+ },
+ {
+  "collection": "contacts",
+  "key": "b2gue3d9",
+  "data": {
+   "id": "b2gue3d9",
+   "firstName": "Liya",
+   "lastName": "Mengistu",
+   "phone": "+251 944 230 118",
+   "email": "liya@mengistuconsulting.com",
+   "company": "Mengistu Consulting",
+   "jobTitle": "Partner",
+   "address": "Bahir Dar",
+   "category": "Business",
+   "favorite": false,
+   "createdAt": "2026-12-04T12:15:18.651553Z",
+   "updatedAt": "2026-12-04T12:15:18.651553Z"
+  }
+ },
+ {
+  "collection": "contacts",
+  "key": "7ay6xlum",
+  "data": {
+   "id": "7ay6xlum",
+   "firstName": "Yonas",
+   "lastName": "Alemu",
+   "phone": "+251 915 667 003",
+   "birthday": "1999-04-15",
+   "address": "CMC, Addis Ababa",
+   "category": "Personal",
+   "favorite": false,
+   "createdAt": "2026-12-11T12:15:18.651553Z",
+   "updatedAt": "2026-12-11T12:15:18.651553Z"
+  }
+ },
+ {
+  "collection": "contacts",
+  "key": "y6yomt9s",
+  "data": {
+   "id": "y6yomt9s",
+   "firstName": "Sara",
+   "lastName": "Kebede",
+   "phone": "+251 921 909 545",
+   "email": "sara.kebede@ethiotech.et",
+   "company": "EthioTech Solutions",
+   "jobTitle": "Senior Designer",
+   "address": "Sarbet, Addis Ababa",
+   "category": "Work",
+   "favorite": false,
+   "createdAt": "2026-12-13T12:15:18.651553Z",
+   "updatedAt": "2026-12-13T12:15:18.651553Z"
+  }
+ },
+ {
+  "collection": "contacts",
+  "key": "t3ovj5q4",
+  "data": {
+   "id": "t3ovj5q4",
+   "firstName": "Abel",
+   "lastName": "Tadesse",
+   "phone": "+251 960 404 212",
+   "category": "Other",
+   "notes": "Plumber — reliable, weekends only.",
+   "favorite": false,
+   "createdAt": "2026-12-15T12:15:18.651553Z",
+   "updatedAt": "2026-12-15T12:15:18.651553Z"
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-firfir",
+  "data": {
+   "id": "f-firfir",
+   "name": "Firfir with egg",
+   "description": "Shredded injera sautéed in berbere sauce, topped with a fried egg.",
+   "calories": 420,
+   "protein": 16,
+   "carbs": 52,
+   "fat": 15,
+   "prepMinutes": 15,
+   "slots": [
+    "breakfast"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-chechebsa",
+  "data": {
+   "id": "f-chechebsa",
+   "name": "Chechebsa",
+   "description": "Torn flatbread tossed in spiced butter and berbere, served with honey.",
+   "calories": 480,
+   "protein": 10,
+   "carbs": 62,
+   "fat": 20,
+   "prepMinutes": 20,
+   "slots": [
+    "breakfast"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-oats",
+  "data": {
+   "id": "f-oats",
+   "name": "Oatmeal with banana",
+   "description": "Rolled oats cooked in milk, topped with banana and a little honey.",
+   "calories": 360,
+   "protein": 12,
+   "carbs": 60,
+   "fat": 8,
+   "prepMinutes": 10,
+   "slots": [
+    "breakfast"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-eggs",
+  "data": {
+   "id": "f-eggs",
+   "name": "Scrambled eggs & toast",
+   "description": "Soft scrambled eggs with tomato and onion on whole-grain toast.",
+   "calories": 390,
+   "protein": 22,
+   "carbs": 30,
+   "fat": 19,
+   "prepMinutes": 10,
+   "slots": [
+    "breakfast"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-ful",
+  "data": {
+   "id": "f-ful",
+   "name": "Ful medames",
+   "description": "Mashed fava beans with olive oil, tomato, chilli and fresh bread.",
+   "calories": 450,
+   "protein": 20,
+   "carbs": 58,
+   "fat": 14,
+   "prepMinutes": 15,
+   "slots": [
+    "breakfast",
+    "dinner"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-shiro",
+  "data": {
+   "id": "f-shiro",
+   "name": "Shiro with injera",
+   "description": "Creamy chickpea stew simmered with garlic, onion and spices.",
+   "calories": 540,
+   "protein": 22,
+   "carbs": 78,
+   "fat": 14,
+   "prepMinutes": 30,
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-misir",
+  "data": {
+   "id": "f-misir",
+   "name": "Misir wot",
+   "description": "Red lentils slow-cooked in berbere sauce. Rich in protein and fibre.",
+   "calories": 480,
+   "protein": 24,
+   "carbs": 70,
+   "fat": 10,
+   "prepMinutes": 35,
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-salad",
+  "data": {
+   "id": "f-salad",
+   "name": "Grilled chicken salad",
+   "description": "Grilled chicken breast with greens, tomato, cucumber and lemon dressing.",
+   "calories": 430,
+   "protein": 38,
+   "carbs": 18,
+   "fat": 22,
+   "prepMinutes": 20,
+   "slots": [
+    "lunch"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-rice",
+  "data": {
+   "id": "f-rice",
+   "name": "Rice & vegetable stir-fry",
+   "description": "Jasmine rice with carrots, peppers, cabbage and a light soy glaze.",
+   "calories": 510,
+   "protein": 12,
+   "carbs": 88,
+   "fat": 11,
+   "prepMinutes": 25,
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-pasta",
+  "data": {
+   "id": "f-pasta",
+   "name": "Tomato pasta",
+   "description": "Spaghetti in a garlic and tomato sauce with fresh basil.",
+   "calories": 560,
+   "protein": 18,
+   "carbs": 92,
+   "fat": 13,
+   "prepMinutes": 20,
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-tibs",
+  "data": {
+   "id": "f-tibs",
+   "name": "Beef tibs",
+   "description": "Pan-seared beef cubes with onion, rosemary and green chilli.",
+   "calories": 620,
+   "protein": 42,
+   "carbs": 12,
+   "fat": 44,
+   "prepMinutes": 25,
+   "slots": [
+    "dinner"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-gomen",
+  "data": {
+   "id": "f-gomen",
+   "name": "Gomen & potatoes",
+   "description": "Collard greens and potatoes braised with garlic and ginger.",
+   "calories": 380,
+   "protein": 9,
+   "carbs": 54,
+   "fat": 14,
+   "prepMinutes": 30,
+   "slots": [
+    "dinner",
+    "lunch"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-fish",
+  "data": {
+   "id": "f-fish",
+   "name": "Baked fish & vegetables",
+   "description": "Tilapia fillet baked with lemon, served with roasted vegetables.",
+   "calories": 470,
+   "protein": 40,
+   "carbs": 28,
+   "fat": 20,
+   "prepMinutes": 35,
+   "slots": [
+    "dinner"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-fruit",
+  "data": {
+   "id": "f-fruit",
+   "name": "Fresh fruit bowl",
+   "description": "Mango, papaya, banana and orange, cut fresh.",
+   "calories": 180,
+   "protein": 2,
+   "carbs": 44,
+   "fat": 1,
+   "prepMinutes": 5,
+   "slots": [
+    "snack",
+    "breakfast"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-yogurt",
+  "data": {
+   "id": "f-yogurt",
+   "name": "Yogurt & nuts",
+   "description": "Plain yogurt with a handful of roasted peanuts and honey.",
+   "calories": 240,
+   "protein": 12,
+   "carbs": 20,
+   "fat": 13,
+   "prepMinutes": 3,
+   "slots": [
+    "snack"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-kolo",
+  "data": {
+   "id": "f-kolo",
+   "name": "Kolo",
+   "description": "Roasted barley and chickpea mix. Crunchy and filling.",
+   "calories": 210,
+   "protein": 8,
+   "carbs": 34,
+   "fat": 5,
+   "prepMinutes": 2,
+   "slots": [
+    "snack"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-avocado",
+  "data": {
+   "id": "f-avocado",
+   "name": "Avocado juice",
+   "description": "Thick blended avocado with a splash of milk and lime.",
+   "calories": 260,
+   "protein": 4,
+   "carbs": 22,
+   "fat": 18,
+   "prepMinutes": 5,
+   "slots": [
+    "drink",
+    "snack"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-water",
+  "data": {
+   "id": "f-water",
+   "name": "Water",
+   "description": "A tall glass of water. Aim for 8 glasses through the day.",
+   "calories": 0,
+   "protein": 0,
+   "carbs": 0,
+   "fat": 0,
+   "prepMinutes": 0,
+   "slots": [
+    "drink"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-buna",
+  "data": {
+   "id": "f-buna",
+   "name": "Ethiopian coffee (buna)",
+   "description": "Freshly roasted coffee, brewed in a jebena.",
+   "calories": 5,
+   "protein": 0,
+   "carbs": 1,
+   "fat": 0,
+   "prepMinutes": 20,
+   "slots": [
+    "drink"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-shai",
+  "data": {
+   "id": "f-shai",
+   "name": "Spiced tea (shai)",
+   "description": "Black tea with cinnamon, cloves and a little sugar.",
+   "calories": 40,
+   "protein": 0,
+   "carbs": 10,
+   "fat": 0,
+   "prepMinutes": 5,
+   "slots": [
+    "drink"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-orange",
+  "data": {
+   "id": "f-orange",
+   "name": "Fresh orange juice",
+   "description": "Freshly squeezed oranges, no added sugar.",
+   "calories": 110,
+   "protein": 2,
+   "carbs": 26,
+   "fat": 0,
+   "prepMinutes": 5,
+   "slots": [
+    "drink"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-milk",
+  "data": {
+   "id": "f-milk",
+   "name": "Warm milk",
+   "description": "A glass of warm milk, optionally with honey.",
+   "calories": 150,
+   "protein": 8,
+   "carbs": 12,
+   "fat": 8,
+   "prepMinutes": 3,
+   "slots": [
+    "drink"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-smoothie",
+  "data": {
+   "id": "f-smoothie",
+   "name": "Banana smoothie",
+   "description": "Banana blended with yogurt, oats and milk.",
+   "calories": 280,
+   "protein": 10,
+   "carbs": 48,
+   "fat": 6,
+   "prepMinutes": 5,
+   "slots": [
+    "drink",
+    "breakfast"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "foods",
+  "key": "f-sambusa",
+  "data": {
+   "id": "f-sambusa",
+   "name": "Lentil sambusa",
+   "description": "Crisp pastry filled with spiced lentils, onion and green chilli.",
+   "calories": 280,
+   "protein": 9,
+   "carbs": 30,
+   "fat": 14,
+   "prepMinutes": 30,
+   "slots": [
+    "snack"
+   ],
+   "favorite": false,
+   "custom": false
+  }
+ },
+ {
+  "collection": "notifications",
+  "key": "no1",
+  "data": {
+   "id": "no1",
+   "title": "Reading reminder",
+   "body": "Your reading habit is waiting. 8 pages to go.",
+   "time": "1h ago",
+   "read": false,
+   "type": "habit"
+  }
+ },
+ {
+  "collection": "notifications",
+  "key": "no2",
+  "data": {
+   "id": "no2",
+   "title": "Repayment overdue",
+   "body": "Hana Tesfaye still owes you 1,500 Br.",
+   "time": "5h ago",
+   "read": false,
+   "type": "subscription"
+  }
+ },
+ {
+  "collection": "notifications",
+  "key": "no3",
+  "data": {
+   "id": "no3",
+   "title": "Great streak!",
+   "body": "You meditated 7 days in a row.",
+   "time": "Yesterday",
+   "read": true,
+   "type": "task"
+  }
+ },
+ {
+  "collection": "notifications",
+  "key": "no4",
+  "data": {
+   "id": "no4",
+   "title": "Weekly meal plan reminder",
+   "body": "Your grocery list and meal prep plan are ready for the week.",
+   "time": "2 days ago",
+   "read": true,
+   "type": "food"
+  }
+ },
+ {
+  "collection": "notifications",
+  "key": "no5",
+  "data": {
+   "id": "no5",
+   "title": "System update",
+   "body": "HabitTracker has a new daily review layout and improved task reminders.",
+   "time": "3 days ago",
+   "read": true,
+   "type": "system"
+  }
+ },
+ {
+  "collection": "memories",
+  "key": "m1",
+  "data": {
+   "id": "m1",
+   "text": "Works as a nurse",
+   "category": "work",
+   "source": "meri",
+   "createdAt": "2026-12-01T00:00:00Z",
+   "updatedAt": "2026-12-01T00:00:00Z"
+  }
+ },
+ {
+  "collection": "water",
+  "key": "2026-12-16",
+  "data": 5
+ },
+ {
+  "collection": "mealPlan",
+  "key": "2026-12-14",
+  "data": {
+   "breakfast": {
+    "foodId": "f-firfir",
+    "time": "07:30",
+    "eaten": false
+   },
+   "lunch": {
+    "foodId": "f-gomen",
+    "time": "12:30",
+    "eaten": false
+   },
+   "dinner": {
+    "foodId": "f-misir",
+    "time": "19:00",
+    "eaten": false
+   },
+   "snack": {
+    "foodId": "f-yogurt",
+    "time": "16:00",
+    "eaten": false
+   },
+   "drink": {
+    "foodId": "f-milk",
+    "time": "10:00",
+    "eaten": false
+   }
+  }
+ },
+ {
+  "collection": "mealPlan",
+  "key": "2026-12-15",
+  "data": {
+   "breakfast": {
+    "foodId": "f-eggs",
+    "time": "07:30",
+    "eaten": false
+   },
+   "lunch": {
+    "foodId": "f-misir",
+    "time": "12:30",
+    "eaten": false
+   },
+   "dinner": {
+    "foodId": "f-gomen",
+    "time": "19:00",
+    "eaten": false
+   },
+   "snack": {
+    "foodId": "f-avocado",
+    "time": "16:00",
+    "eaten": false
+   },
+   "drink": {
+    "foodId": "f-shai",
+    "time": "10:00",
+    "eaten": false
+   }
+  }
+ },
+ {
+  "collection": "mealPlan",
+  "key": "2026-12-16",
+  "data": {
+   "breakfast": {
+    "foodId": "f-ful",
+    "time": "07:30",
+    "eaten": false
+   },
+   "lunch": {
+    "foodId": "f-rice",
+    "time": "12:30",
+    "eaten": false
+   },
+   "dinner": {
+    "foodId": "f-ful",
+    "time": "19:00",
+    "eaten": false
+   },
+   "snack": {
+    "foodId": "f-yogurt",
+    "time": "16:00",
+    "eaten": false
+   },
+   "drink": {
+    "foodId": "f-buna",
+    "time": "10:00",
+    "eaten": false
+   }
+  }
+ },
+ {
+  "collection": "mealPlan",
+  "key": "2026-12-17",
+  "data": {
+   "breakfast": {
+    "foodId": "f-firfir",
+    "time": "07:30",
+    "eaten": false
+   },
+   "lunch": {
+    "foodId": "f-pasta",
+    "time": "12:30",
+    "eaten": false
+   },
+   "dinner": {
+    "foodId": "f-shiro",
+    "time": "19:00",
+    "eaten": false
+   },
+   "snack": {
+    "foodId": "f-avocado",
+    "time": "16:00",
+    "eaten": false
+   },
+   "drink": {
+    "foodId": "f-shai",
+    "time": "10:00",
+    "eaten": false
+   }
+  }
+ },
+ {
+  "collection": "mealPlan",
+  "key": "2026-12-18",
+  "data": {
+   "breakfast": {
+    "foodId": "f-smoothie",
+    "time": "07:30",
+    "eaten": false
+   },
+   "lunch": {
+    "foodId": "f-shiro",
+    "time": "12:30",
+    "eaten": false
+   },
+   "dinner": {
+    "foodId": "f-ful",
+    "time": "19:00",
+    "eaten": false
+   },
+   "snack": {
+    "foodId": "f-kolo",
+    "time": "16:00",
+    "eaten": false
+   },
+   "drink": {
+    "foodId": "f-smoothie",
+    "time": "10:00",
+    "eaten": false
+   }
+  }
+ },
+ {
+  "collection": "mealPlan",
+  "key": "2026-12-19",
+  "data": {
+   "breakfast": {
+    "foodId": "f-ful",
+    "time": "07:30",
+    "eaten": false
+   },
+   "lunch": {
+    "foodId": "f-rice",
+    "time": "12:30",
+    "eaten": false
+   },
+   "dinner": {
+    "foodId": "f-pasta",
+    "time": "19:00",
+    "eaten": false
+   },
+   "snack": {
+    "foodId": "f-sambusa",
+    "time": "16:00",
+    "eaten": false
+   },
+   "drink": {
+    "foodId": "f-avocado",
+    "time": "10:00",
+    "eaten": false
+   }
+  }
+ },
+ {
+  "collection": "mealPlan",
+  "key": "2026-12-20",
+  "data": {
+   "breakfast": {
+    "foodId": "f-oats",
+    "time": "07:30",
+    "eaten": false
+   },
+   "lunch": {
+    "foodId": "f-salad",
+    "time": "12:30",
+    "eaten": false
+   },
+   "dinner": {
+    "foodId": "f-gomen",
+    "time": "19:00",
+    "eaten": false
+   },
+   "snack": {
+    "foodId": "f-yogurt",
+    "time": "16:00",
+    "eaten": false
+   },
+   "drink": {
+    "foodId": "f-water",
+    "time": "10:00",
+    "eaten": false
+   }
+  }
+ },
+ {
+  "collection": "meta",
+  "key": "settings",
+  "data": {
+   "profile": {
+    "name": "David Gobena",
+    "email": "temesgen@example.com",
+    "phone": "+251 91 234 5678",
+    "city": "Addis Ababa"
+   },
+   "reminders": {
+    "habits": {
+     "enabled": true,
+     "time": "08:00",
+     "repeat": "daily"
+    },
+    "tasks": {
+     "enabled": true,
+     "time": "09:00",
+     "repeat": "weekdays"
+    },
+    "challenges": {
+     "enabled": true,
+     "time": "20:00",
+     "repeat": "daily"
+    },
+    "planning": {
+     "enabled": true,
+     "time": "07:00",
+     "repeat": "daily"
+    },
+    "review": {
+     "enabled": false,
+     "time": "21:30",
+     "repeat": "daily"
+    }
+   },
+   "quietHours": {
+    "enabled": true,
+    "start": "22:30",
+    "end": "06:00"
+   },
+   "notificationCategories": {
+    "habits": true,
+    "tasks": true,
+    "finance": true,
+    "files": false,
+    "tips": true
+   },
+   "language": "en",
+   "currency": "ETB",
+   "timezone": "Africa/Addis_Ababa",
+   "appearance": {
+    "accent": "caramel",
+    "density": "comfortable",
+    "fontSize": "medium",
+    "sidebar": "auto",
+    "theme": "light"
+   },
+   "region": {
+    "dateFormat": "DD/MM/YYYY",
+    "calendarSystem": "ethiopian",
+    "timeFormat": "12h",
+    "weekStartsOn": 1
+   },
+   "notifications": {
+    "enabled": true,
+    "push": false,
+    "inApp": true,
+    "habitReminders": true,
+    "taskReminders": true,
+    "mealReminders": true,
+    "dailySummary": false,
+    "weeklySummary": false,
+    "summaryTime": "20:00"
+   },
+   "privacy": {
+    "analytics": true
+   },
+   "personalization": {
+    "navItems": [
+     "home",
+     "habits",
+     "plan",
+     "finance",
+     "notes",
+     "files"
+    ],
+    "hiddenWidgets": []
+   }
+  }
+ },
+ {
+  "collection": "meta",
+  "key": "categories",
+  "data": {
+   "income": [
+    "Salary",
+    "Gift",
+    "Business",
+    "Freelance",
+    "Other"
+   ],
+   "expense": [
+    "Rent",
+    "Taxi",
+    "Food",
+    "Internet",
+    "Card",
+    "Transport",
+    "Housing",
+    "Utilities",
+    "Shopping",
+    "Education",
+    "Health",
+    "Entertainment",
+    "Family",
+    "Other"
+   ]
+  }
+ },
+ {
+  "collection": "meta",
+  "key": "vault",
+  "data": {
+   "v": 1,
+   "kdf": "PBKDF2-SHA256",
+   "iterations": 310000,
+   "salt": "c2FsdA==",
+   "iv": "aXY=",
+   "data": "Y2lwaGVy"
+  }
+ },
+ {
+  "collection": "meta",
+  "key": "favoriteQuotes",
+  "data": []
+ },
+ {
+  "collection": "meta",
+  "key": "accountCreatedAt",
+  "data": "2026-12-16T12:15:18.604683Z"
+ }
+]

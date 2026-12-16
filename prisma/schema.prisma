@@ -22,39 +22,8 @@ enum UserStatus {
   SUSPENDED
 }
 
-enum Platform {
-  YOUTUBE
-  INSTAGRAM
-  TIKTOK
-  TELEGRAM
-}
-
-enum OrderType {
-  YOUTUBE_SUBSCRIBERS
-  INSTAGRAM_FOLLOWERS
-  CHANNEL_PROMOTION
-  ACCOUNT_PURCHASE
-  ACCOUNT_SALE
-}
-
-enum OrderStatus {
-  PENDING
-  ACCEPTED
-  IN_PROGRESS
-  COMPLETED
-  REJECTED
-}
-
-enum ListingStatus {
-  IN_REVIEW
-  PUBLISHED
-  SOLD
-  ARCHIVED
-}
-
 enum NotificationKind {
   MANUAL
-  ORDER_UPDATE
   SUBSCRIPTION_UPDATE
 }
 
@@ -91,11 +60,8 @@ model User {
 
   sessions      Session[]
   passwordResets PasswordReset[]
-  orders        Order[]
   notifications Notification[]
   files         File[]
-  listings      Listing[]
-  boostReports  BoostReport[]
   syncState     SyncState?
   syncRecords   SyncRecord[]
   syncBlobs     SyncBlob[]
@@ -119,134 +85,7 @@ model Session {
   @@index([userId])
 }
 
-model Package {
-  id       String    @id @default(cuid())
-  type     OrderType
-  /// Subscribers / followers, or days for channel promotion.
-  quantity Int
-  priceEtb Int
-  /// Free YouTube watch hours included with the package (0 = none).
-  watchHours Int     @default(0)
-  popular  Boolean   @default(false)
-  active   Boolean   @default(true)
-
-  orders Order[]
-
-  @@unique([type, quantity])
-}
-
-model Listing {
-  id         String        @id @default(cuid())
-  platform   Platform
-  name       String
-  profileUrl String
-  audience   String
-  includes   String
-  priceEtb   Int
-  status     ListingStatus @default(IN_REVIEW)
-  sellerId   String
-  createdAt  DateTime      @default(now())
-
-  seller User    @relation(fields: [sellerId], references: [id])
-  orders Order[]
-
-  @@index([status, platform])
-}
-
-/// Creators showcased on the home and channel promotion pages.
-model FeaturedChannel {
-  id          String   @id @default(cuid())
-  name        String
-  handle      String
-  url         String
-  platform    Platform
-  category    String
-  description String
-  sortOrder   Int      @default(0)
-  active      Boolean  @default(true)
-  createdAt   DateTime @default(now())
-
-  @@index([active, sortOrder])
-}
-
-model Order {
-  id               String      @id @default(cuid())
-  ref              String      @unique
-  type             OrderType
-  status           OrderStatus @default(PENDING)
-  userId           String
-  /// Channel URL / @handle / account profile.
-  target           String
-  targetNormalized String
-  quantity         Int?
-  /// Free watch hours that came with the package, copied at order time.
-  watchHours       Int         @default(0)
-  amountEtb        Int
-  paymentMethod    String?
-  /// Free-form details (account sale: name, audience, phone …).
-  details          Json?
-  rejectionReason  String?
-  packageId        String?
-  listingId        String?
-  receiptFileId    String?     @unique
-  createdAt        DateTime    @default(now())
-  updatedAt        DateTime    @updatedAt
-
-  user       User         @relation(fields: [userId], references: [id])
-  package    Package?     @relation(fields: [packageId], references: [id])
-  listing    Listing?     @relation(fields: [listingId], references: [id])
-  receipt    File?        @relation(fields: [receiptFileId], references: [id])
-  deliveries Delivery[]
-  events     OrderEvent[]
-
-  @@index([type, status, createdAt])
-  @@index([userId, createdAt])
-}
-
-model OrderEvent {
-  id        String       @id @default(cuid())
-  orderId   String
-  from      OrderStatus?
-  to        OrderStatus
-  actorId   String
-  note      String?
-  createdAt DateTime     @default(now())
-
-  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
-
-  @@index([orderId, createdAt])
-}
-
-/// Accounts used to subscribe / follow when delivering orders. Never store their passwords here.
-model DeliveryEmail {
-  id        String     @id @default(cuid())
-  address   String     @unique
-  platforms Platform[]
-  active    Boolean    @default(true)
-  createdAt DateTime   @default(now())
-
-  deliveries Delivery[]
-}
-
-/// "Which email subscribed / followed for which order".
-model Delivery {
-  id               String   @id @default(cuid())
-  orderId          String
-  deliveryEmailId  String
-  platform         Platform
-  targetNormalized String
-  createdById      String
-  createdAt        DateTime @default(now())
-
-  order Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  email DeliveryEmail @relation(fields: [deliveryEmailId], references: [id])
-
-  @@unique([orderId, deliveryEmailId])
-  /// One email can never subscribe to / follow the same target twice.
-  @@unique([platform, targetNormalized, deliveryEmailId])
-}
-
-/// One send action (broadcast, direct message or automatic order update) — the admin history.
+/// One send action (broadcast, direct message or automatic subscription update) — the admin history.
 model NotificationBatch {
   id         String           @id @default(cuid())
   kind       NotificationKind
@@ -254,7 +93,6 @@ model NotificationBatch {
   audience   String
   title      String
   body       String
-  orderId    String?
   recipients Int
   createdById String?
   createdAt  DateTime         @default(now())
@@ -287,7 +125,6 @@ model File {
   createdAt DateTime @default(now())
 
   owner User   @relation(fields: [ownerId], references: [id])
-  order Order?
   subscription Subscription?
 }
 
@@ -303,11 +140,6 @@ model AuditLog {
   @@index([entity, entityId])
 }
 
-model Counter {
-  key   String @id
-  value Int    @default(0)
-}
-
 /// One emailed 6-digit code for resetting a password. Only a hash of the code is stored.
 model PasswordReset {
   id        String    @id @default(cuid())
@@ -321,48 +153,6 @@ model PasswordReset {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
-}
-
-/// One account check sent from the Meri Boost phone app (one channel, many YouTube accounts).
-model BoostReport {
-  id            String   @id @default(cuid())
-  userId        String
-  /// The task id generated on the phone; re-sending the same task updates this row.
-  clientTaskId  String
-  channelUrl    String
-  /// normalizeTarget(channelUrl) — the same key orders use, so reports group per channel and match YouTube orders.
-  channelKey    String
-  status        String
-  subscribeGoal Int      @default(0)
-  newCount      Int      @default(0)
-  checkedCount  Int      @default(0)
-  errorMessage  String?
-  startedAt     DateTime
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  user     User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
-  accounts BoostReportAccount[]
-
-  @@unique([userId, clientTaskId])
-  @@index([userId, createdAt])
-  @@index([channelKey, startedAt])
-}
-
-/// One YouTube account (email) checked in a report.
-model BoostReportAccount {
-  id                String   @id @default(cuid())
-  reportId          String
-  email             String
-  label             String
-  subscriptionState String
-  newlySubscribed   Boolean  @default(false)
-  checkedAt         DateTime
-
-  report BoostReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
-
-  @@unique([reportId, email])
-  @@index([email])
 }
 
 // ── Meri app sync (offline-first mobile) ──

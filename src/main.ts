@@ -4,10 +4,10 @@ import type { NestExpressApplication } from '@nestjs/platform-express'
 import cookieParser from 'cookie-parser'
 import helmet from 'helmet'
 import { json, raw } from 'express'
-import { env } from './config/env'
+import { env } from './core/config/env'
 import { Logger } from '@nestjs/common'
 import { AppModule } from './app.module'
-import { requestContext } from './common/request-context.middleware'
+import { requestContext } from './common/middleware/request-context.middleware'
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule)
@@ -44,7 +44,7 @@ async function bootstrap() {
   server.keepAliveTimeout = 65_000
   server.headersTimeout = 66_000
   server.requestTimeout = 120_000
-  console.log(`MeriBoost API ready on http://localhost:${env.PORT}/api/v1`)
+  console.log(`Meri API ready on http://localhost:${env.PORT}/api/v1`)
 }
 
 const log = new Logger('Process')

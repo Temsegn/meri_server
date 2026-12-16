@@ -1,14 +1,21 @@
 import { Controller, Get, HttpStatus } from '@nestjs/common'
 import { SkipThrottle } from '@nestjs/throttler'
-import { Public } from '../common/auth.decorators'
-import { fail } from '../common/errors'
-import { PrismaService } from '../prisma/prisma.service'
+import { Public } from '../common/decorators/auth.decorators'
+import { fail } from '../common/utils/errors'
+import { PrismaService } from '../core/database/prisma.service'
 
 /** Liveness lives at GET /health (ShopController). Readiness also checks the database, for load balancers. */
 @SkipThrottle()
 @Controller('health')
 export class HealthController {
   constructor(private readonly prisma: PrismaService) {}
+
+  /** Liveness: the process is up (Render and Docker health checks). */
+  @Public()
+  @Get()
+  live() {
+    return { ok: true }
+  }
 
   @Public()
   @Get('ready')
