@@ -78,11 +78,12 @@ No module writes another module's tables, and there are no import cycles.
 | Endpoint | Body | Answer |
 |---|---|---|
 | `POST /auth/phone/code` | `phone` | `expiresInSeconds`, `resendAfterSeconds` (+ `devCode` in development); one a minute, 3 an hour per number |
-| `POST /auth/phone/verify` | `phone`, `code` | `proof` (15 min, works once), `registered`, `firstName`, `pinLocked` |
+| `POST /auth/phone/verify` | `phone`, `code` | `proof` (15 min, works once), `registered`, `firstName`, `pinLocked`; `deleted` for a deleted account |
 | `POST /auth/register` | `proof`, `name`, `pin`, `device` | `user`, `accessToken`, `refreshToken`, `accessTokenExpiresIn` |
 | `POST /auth/sign-in` | `proof`, `pin`, `device` | same as register |
 | `POST /auth/refresh` | `refreshToken` | `accessToken`, `refreshToken`, `accessTokenExpiresIn` |
 | `POST /auth/pin/reset` | `proof`, `pin`, `device` | same as register; every other device is signed out |
+| `POST /auth/restore` | `proof`, `pin`, `device` | a deleted account comes back with its data and a new PIN; same answer as register |
 | `POST /auth/sign-out` | (signed in) | 204 |
 | `GET /auth/sessions` | (signed in) | `items`: `id`, `device`, `createdAt`, `lastUsedAt`, `current` |
 | `POST /auth/sessions/:id/sign-out` | (signed in) | 204 |
@@ -99,6 +100,14 @@ No module writes another module's tables, and there are no import cycles.
 The first super admin is created by `npm run db:seed` (production: on container start) from `FIRST_ADMIN_*`.
 
 Every other route needs `Authorization: Bearer <accessToken>`.
+
+### Users
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `GET /me` | (signed in) | the profile: `id`, `name`, `phone`, `role`, `email`, `language`, `calendar`, `createdAt` |
+| `PATCH /me` | any of `name`, `language` (`en` default, `am`), `calendar` (`gregorian` default, `ethiopian`) | the profile |
+| `POST /me/delete` | `confirmToken` (app users) | 204; the account is marked deleted and every device signed out at once; the data stays, and signing up again with the number restores it |
 
 ## Errors
 

@@ -37,6 +37,17 @@ enum Role {
 }
 
 /// Owned by the users module. App users sign in with phone and PIN; super admins with email, password and SMS.
+/// The app's language for this user; English unless they choose Amharic.
+enum Language {
+  en
+  am
+}
+
+enum Calendar {
+  gregorian
+  ethiopian
+}
+
 model User {
   id         String      @id @default(uuid()) @db.Uuid
   /// +251 and 9 digits, proven by an SMS code.
@@ -45,7 +56,11 @@ model User {
   role       Role        @default(USER)
   /// Super admins only.
   email      String?     @unique
+  language   Language    @default(en)
+  calendar   Calendar    @default(gregorian)
   createdAt  DateTime    @default(now())
+  /// Set when the user deletes the account. The data is kept; signing up again with the number restores it.
+  deletedAt  DateTime?
   sessions   Session[]
   credential Credential?
 }

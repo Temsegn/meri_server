@@ -11,6 +11,8 @@ import {
   registerSchema,
   type ResetPinDto,
   resetPinSchema,
+  type RestoreDto,
+  restoreSchema,
   type SendCodeDto,
   sendCodeSchema,
   type SignInDto,
@@ -22,7 +24,7 @@ import { AuthService } from '../services/auth.service'
 import { PhoneVerificationService } from '../services/phone-verification.service'
 import { SessionService } from '../services/session.service'
 
-/** App sign-up and sign-in: phone/code → phone/verify → register, sign-in or pin/reset; then refresh. */
+/** App sign-up and sign-in: phone/code → phone/verify → register, sign-in, pin/reset or restore; then refresh. */
 @ApiTags('App: sign up and sign in')
 @Public()
 @Throttle(AUTH_RATE_LIMIT)
@@ -61,6 +63,13 @@ export class AuthController {
   @Post('pin/reset')
   resetPin(@ZodBody(resetPinSchema) body: ResetPinDto) {
     return this.auth.resetPin(body)
+  }
+
+  /** After phone/verify answered `deleted: true`. */
+  @HttpCode(HttpStatus.OK)
+  @Post('restore')
+  restore(@ZodBody(restoreSchema) body: RestoreDto) {
+    return this.auth.restore(body)
   }
 
   @HttpCode(HttpStatus.OK)

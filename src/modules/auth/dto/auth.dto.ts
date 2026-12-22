@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { nameSchema } from '../../../common/validation/name'
 import { phoneSchema } from '../../../common/validation/phone'
 import { newPinSchema, pinSchema } from '../../../common/validation/pin'
 
@@ -17,11 +18,14 @@ export const codeSchema = z
 
 export const verifyCodeSchema = z.object({ phone: phoneSchema, code: codeSchema })
 
-export const registerSchema = z.object({ proof: proofSchema, name: z.string().trim().min(2, 'Enter your name.').max(80), pin: newPinSchema, device: deviceSchema })
+export const registerSchema = z.object({ proof: proofSchema, name: nameSchema, pin: newPinSchema, device: deviceSchema })
 
 export const signInSchema = z.object({ proof: proofSchema, pin: pinSchema, device: deviceSchema })
 
 export const resetPinSchema = z.object({ proof: proofSchema, pin: newPinSchema, device: deviceSchema })
+
+/** A deleted account comes back with a new PIN. */
+export const restoreSchema = resetPinSchema
 
 export const changePinSchema = z
   .object({ currentPin: pinSchema, newPin: newPinSchema })
@@ -44,6 +48,7 @@ export type RegisterDto = z.infer<typeof registerSchema>
 export type SignInDto = z.infer<typeof signInSchema>
 export type RefreshDto = z.infer<typeof refreshSchema>
 export type ResetPinDto = z.infer<typeof resetPinSchema>
+export type RestoreDto = z.infer<typeof restoreSchema>
 export type ChangePinDto = z.infer<typeof changePinSchema>
 export type ConfirmDto = z.infer<typeof confirmSchema>
 export type ChangePhoneDto = z.infer<typeof changePhoneSchema>

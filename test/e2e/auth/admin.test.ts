@@ -54,7 +54,10 @@ test('sign-in: password, then an SMS code to the admin’s phone, then a 12-hour
 
   const signedIn = await call('POST', '/auth/admin/sign-in/verify', { challenge: first.data.challenge, code: first.data.devCode, device: 'Admin laptop' })
   assert.equal(signedIn.status, 200)
-  assert.deepEqual({ ...signedIn.data.user, id: undefined }, { id: undefined, name: 'Selam Admin', phone: admin.phone, role: 'SUPER_ADMIN', email: admin.email })
+  assert.deepEqual(
+    { ...signedIn.data.user, id: undefined, createdAt: undefined },
+    { id: undefined, createdAt: undefined, name: 'Selam Admin', phone: admin.phone, role: 'SUPER_ADMIN', email: admin.email, language: 'en', calendar: 'gregorian' },
+  )
   const session = await prisma.session.findFirstOrThrow({ where: { userId: admin.id } })
   const hours = (session.expiresAt!.getTime() - Date.now()) / 3_600_000
   assert.ok(hours > 11.9 && hours <= 12, `${hours} hours`)
@@ -188,6 +191,7 @@ test('confirm: a signed-in admin confirms with the password, not a PIN', async (
   const right = await call('POST', '/auth/confirm', { password: PASSWORD }, admin.accessToken)
   assert.equal(right.status, 200, JSON.stringify(right.data))
   assert.equal(right.data.expiresInSeconds, 300)
+  assert.equal(errorCode(await call('POST', '/me/delete', { confirmToken: right.data.confirmToken }, admin.accessToken)), 'USE_ADMIN_TEAM', 'admins are removed by another admin')
 })
 
 test('cleanup removes old codes and long-ended sessions, and keeps live ones', async () => {

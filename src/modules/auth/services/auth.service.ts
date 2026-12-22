@@ -22,17 +22,25 @@ export class AuthService {
     private readonly events: EventBus,
   ) {}
 
-  /** Only the person holding the phone learns whether it has an account, so the app shows "create account" or "enter PIN". */
+  /**
+   * Only the person holding the phone learns whether it has an account, so the app shows "create account",
+   * "enter PIN" or, for a deleted account, "restore".
+   */
   async verifyCode(phone: string, code: string) {
     const proof = await this.phone.issueProof(await this.phone.confirm(phone, code))
     const user = await this.users.find({ phone })
-    if (user?.role !== 'USER') return { ...proof, registered: Boolean(user) }
+    if (!user) {
+      const deleted = await this.users.findDeleted(phone)
+      return deleted ? { ...proof, registered: true, deleted: true, firstName: deleted.name.split(' ')[0] } : { ...proof, registered: false }
+    }
+    if (user.role !== 'USER') return { ...proof, registered: true }
     return { ...proof, registered: true, firstName: user.name.split(' ')[0], pinLocked: await this.credentials.isLocked(user.id, PIN_MAX_TRIES) }
   }
 
   async register(input: { proof: string; name: string; pin: string; device: string }) {
     const proof = await this.phone.readProof(input.proof)
     await this.phone.assertUnused(proof)
+    if (await this.users.findDeleted(proof.phone)) throw AuthErrors.accountDeleted()
     const pin = await this.credentials.hash('pin', input.pin)
     return this.prisma.$transaction(async (tx) => {
       await this.phone.use(tx, proof)
@@ -73,6 +81,23 @@ export class AuthService {
     })
   }
 
+  /** A deleted account, back with a new PIN: users restores its record, auth sets the PIN and signs this device in. */
+  async restore(input: { proof: string; pin: string; device: string }) {
+    const proof = await this.phone.readProof(input.proof)
+    await this.phone.assertUnused(proof)
+    const deleted = await this.users.findDeleted(proof.phone)
+    if (!deleted) throw AuthErrors.nothingToRestore()
+    const pin = await this.credentials.hash('pin', input.pin)
+    return this.prisma.$transaction(async (tx) => {
+      await this.phone.use(tx, proof)
+      const user = await this.users.restore(tx, deleted.id)
+      await this.credentials.save(tx, user.id, pin)
+      const { sessionId, tokens } = await this.sessions.start(tx, user.id, input.device)
+      await this.events.publish(tx, SignedIn, { userId: user.id, sessionId, device: input.device })
+      return { user, ...tokens }
+    })
+  }
+
   /** Signed in: the current PIN counts as a try, like sign-in. Other devices are signed out; this one stays. */
   async changePin(userId: string, sessionId: string, currentPin: string, newPin: string) {
     const user = await this.users.find({ id: userId })
@@ -89,7 +114,7 @@ export class AuthService {
   /** The app account for this number. Super admins use the admin sign-in. */
   private async appUser(phone: string) {
     const user = await this.users.find({ phone })
-    if (!user) throw AuthErrors.notRegistered()
+    if (!user) throw (await this.users.findDeleted(phone)) ? AuthErrors.accountDeleted() : AuthErrors.notRegistered()
     if (user.role !== 'USER') throw AuthErrors.useAdminSignIn()
     return user
   }
