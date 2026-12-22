@@ -9,7 +9,8 @@ import { SessionRepository } from '../repositories/session.repository'
 
 /**
  * Signed-in devices. A short-lived access token (15 minutes) plus a refresh token that rotates on every use.
- * A user's session never ends on its own: only signing out, a PIN reset or theft detection ends it.
+ * An app user's session never ends on its own: only signing out, a PIN reset or theft detection ends it.
+ * Super admin sessions also end after ADMIN_SESSION_HOURS.
  */
 @Injectable()
 export class SessionService extends SessionValidator {
@@ -22,9 +23,10 @@ export class SessionService extends SessionValidator {
     super()
   }
 
-  async start(db: Db, userId: string, device: string) {
+  /** `expiresAt` for super admins; app users' sessions never end on their own. */
+  async start(db: Db, userId: string, device: string, expiresAt?: Date) {
     const refreshToken = randomToken()
-    const { id } = await this.sessions.create(db, { userId, device, refreshHash: sha256(refreshToken) })
+    const { id } = await this.sessions.create(db, { userId, device, refreshHash: sha256(refreshToken), expiresAt })
     return { sessionId: id, tokens: await this.issue(userId, id, refreshToken) }
   }
 
@@ -34,9 +36,10 @@ export class SessionService extends SessionValidator {
     let session = await this.sessions.rotate(hash, sha256(next))
     if (!session) {
       const previous = await this.sessions.findByPreviousHash(hash)
-      if (previous && !previous.revokedAt && previous.rotatedAt && Date.now() - previous.rotatedAt.getTime() < REFRESH_GRACE_MS) {
+      const ended = !previous || previous.revokedAt || (previous.expiresAt && previous.expiresAt < new Date())
+      if (previous && !ended && previous.rotatedAt && Date.now() - previous.rotatedAt.getTime() < REFRESH_GRACE_MS) {
         session = await this.sessions.replaceCurrent(previous.id, sha256(next))
-      } else if (previous && !previous.revokedAt) {
+      } else if (previous && !ended) {
         // An old token came back after it was replaced: someone else may hold a copy. End the session for everyone.
         this.logger.warn(`Old refresh token reused; session ${previous.id} revoked.`)
         await this.sessions.revoke(previous.id)

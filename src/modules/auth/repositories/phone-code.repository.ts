@@ -38,6 +38,12 @@ export class PhoneCodeRepository {
     return (await this.prisma.phoneCode.count({ where: { id, phone, verifiedAt: { not: null }, usedAt: null } })) === 1
   }
 
+  /** Older than a day: past every limit window and every proof's life. */
+  async deleteOlderThanADay() {
+    const { count } = await this.prisma.phoneCode.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 86_400_000) } } })
+    return count
+  }
+
   /** Marks a proof used inside the caller's transaction. False when it was already used. */
   async use(db: Db, id: string, phone: string) {
     const { count } = await db.phoneCode.updateMany({ where: { id, phone, verifiedAt: { not: null }, usedAt: null }, data: { usedAt: new Date() } })

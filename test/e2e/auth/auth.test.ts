@@ -63,7 +63,7 @@ test('register: a proof makes one account, once', async () => {
   assert.equal(made.length, 1)
   assert.ok(results.filter((res) => res.status !== 201).every((res) => code(res) === 'VERIFY_AGAIN'))
   assert.deepEqual(Object.keys(made[0].data).sort(), ['accessToken', 'accessTokenExpiresIn', 'refreshToken', 'user'])
-  assert.deepEqual({ ...made[0].data.user, id: undefined }, { id: undefined, name: 'Abebe Kebede', phone, role: 'USER' })
+  assert.deepEqual({ ...made[0].data.user, id: undefined }, { id: undefined, name: 'Abebe Kebede', phone, role: 'USER', email: null })
   assert.equal(await prisma.user.count({ where: { phone } }), 1)
 
   const again = await proveNumber(phone)

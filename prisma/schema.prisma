@@ -36,18 +36,22 @@ enum Role {
   SUPER_ADMIN
 }
 
-/// Owned by the users module.
+/// Owned by the users module. App users sign in with phone and PIN; super admins with email, password and SMS.
 model User {
-  id          String    @id @default(uuid()) @db.Uuid
+  id            String    @id @default(uuid()) @db.Uuid
   /// +251 and 9 digits, proven by an SMS code.
-  phone       String    @unique
-  name        String
-  role        Role      @default(USER)
-  pinHash     String
-  /// Wrong PINs in a row; at the limit the PIN is locked until it is reset by SMS.
-  pinFailures Int       @default(0)
-  createdAt   DateTime  @default(now())
-  sessions    Session[]
+  phone         String    @unique
+  name          String
+  role          Role      @default(USER)
+  /// App users only.
+  pinHash       String?
+  /// Super admins only.
+  email         String?   @unique
+  passwordHash  String?
+  /// Wrong PINs or passwords in a row; at the limit sign-in is locked until a reset.
+  failedSignIns Int       @default(0)
+  createdAt     DateTime  @default(now())
+  sessions      Session[]
 }
 
 /// Owned by the auth module. One row per SMS code sent.
@@ -80,6 +84,23 @@ model Session {
   createdAt           DateTime  @default(now())
   /// Updated on each refresh (every 15 minutes while the app is in use), shown in the devices list.
   lastUsedAt          DateTime  @default(now())
+  /// Super admin sessions end; app users' sessions don't (null).
+  expiresAt           DateTime?
 
   @@index([userId])
+}
+
+/// Owned by the auth module. A pending invite to become a super admin; a new invite to an existing admin resets their password.
+model AdminInvite {
+  id          String    @id @default(uuid()) @db.Uuid
+  email       String
+  name        String
+  phone       String
+  tokenHash   String    @unique
+  invitedById String    @db.Uuid
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([email])
 }

@@ -15,4 +15,18 @@ export const REFRESH_GRACE_MS = 2 * 60_000
 /** Many phones share one carrier IP, so up to 1,000 a second per IP; per-number limits stop abuse. */
 export const AUTH_RATE_LIMIT = { default: { limit: 1_000, ttl: 1_000 } }
 
-export const TOKEN_PURPOSE = { access: 'access', phoneProof: 'phone-proof' } as const
+export const TOKEN_PURPOSE = { access: 'access', phoneProof: 'phone-proof', adminChallenge: 'admin-challenge' } as const
+
+/** Super admin sessions end after this; they sign in again with password and SMS. */
+export const ADMIN_SESSION_HOURS = 12
+
+/** Wrong passwords in a row before an admin is locked out. Another super admin unlocks them by inviting them again. */
+export const PASSWORD_MAX_TRIES = 5
+
+/** Time between a correct password and entering the SMS code. */
+export const ADMIN_CHALLENGE_TTL_SECONDS = 10 * 60
+
+export const INVITE_TTL_HOURS = 48
+
+/** Admin sign-in is rare; 20 a minute per IP is plenty and slows password guessing. */
+export const ADMIN_RATE_LIMIT = { default: { limit: 20, ttl: 60_000 } }

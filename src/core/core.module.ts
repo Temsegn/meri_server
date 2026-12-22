@@ -5,17 +5,18 @@ import { DatabaseModule } from './database/database.module'
 import { HealthController } from './health/health.controller'
 import { ErrorFilter } from './http/error.filter'
 import { RequestLogMiddleware } from './http/request-log.middleware'
+import { MailModule } from './mail/mail.module'
 import { QueueModule } from './queue/queue.module'
 import { SecurityModule } from './security/security.module'
 import { SmsModule } from './sms/sms.module'
 
 /**
- * What every module stands on: database, security, job queue, SMS, error shape, request log, rate limit, health.
+ * What every module stands on: database, security, job queue, SMS, mail, error shape, request log, rate limit, health.
  * The rate limit is per IP and generous, because many phones share one carrier IP. Security limits (codes per number,
  * PIN tries) are kept in the database by the modules that own them, so they hold across servers.
  */
 @Module({
-  imports: [DatabaseModule, SecurityModule, QueueModule, SmsModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 600 }])],
+  imports: [DatabaseModule, SecurityModule, QueueModule, SmsModule, MailModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 600 }])],
   controllers: [HealthController],
   providers: [
     { provide: APP_FILTER, useClass: ErrorFilter },

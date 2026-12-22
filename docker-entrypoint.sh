@@ -12,4 +12,6 @@ if [ -z "${DIRECT_URL:-}" ]; then
 fi
 
 npx prisma migrate deploy
+# Creates the first super admin from FIRST_ADMIN_* when none exists; does nothing afterwards.
+node dist/seed.js
 exec node dist/main.js

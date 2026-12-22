@@ -4,6 +4,9 @@ import { z } from 'zod'
 const secret = z.string().min(32, 'Use at least 32 characters: openssl rand -base64 48')
 const flag = z.enum(['true', 'false']).transform((value) => value === 'true')
 
+/** An unset or empty value means "not configured". */
+const optionalUrl = z.preprocess((value) => (value === '' ? undefined : value), z.string().url().optional())
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -23,6 +26,11 @@ const schema = z.object({
   SMS_PROVIDER: z.enum(['console']).default('console'),
   /** Most SMS per day (Addis Ababa time). Protects the SMS budget from abuse. */
   SMS_DAILY_LIMIT: z.coerce.number().int().positive().default(20_000),
+  /** smtp(s)://user:pass@host:port. Unset: emails are printed (development only; production refuses to send). */
+  SMTP_URL: optionalUrl,
+  MAIL_FROM: z.string().min(3).default('Meri <no-reply@meri.et>'),
+  /** The admin website, for links in admin emails (invites). */
+  ADMIN_SITE_URL: z.string().url().default('http://localhost:3000'),
 })
 
 const parsed = schema.safeParse(process.env)

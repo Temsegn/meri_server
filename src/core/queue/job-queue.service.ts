@@ -2,6 +2,7 @@ import { type BeforeApplicationShutdown, Injectable, Logger, type OnApplicationB
 import { type Job, Prisma } from '@prisma/client'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { env } from '../config/env'
+import { lock } from '../database/locks'
 import { PrismaService } from '../database/prisma.service'
 
 type Handler = { run: (payload: unknown) => Promise<void>; maxAttempts: number }
@@ -23,6 +24,7 @@ const LEASE = "interval '5 minutes'"
 export class JobQueue implements OnApplicationBootstrap, BeforeApplicationShutdown {
   private readonly logger = new Logger(JobQueue.name)
   private readonly handlers = new Map<string, Handler>()
+  private readonly recurring: string[] = []
   private readonly running = new Set<Promise<void>>()
   private loop?: Promise<void>
   private stopping = false
@@ -35,13 +37,34 @@ export class JobQueue implements OnApplicationBootstrap, BeforeApplicationShutdo
     this.handlers.set(type, { run: run as Handler['run'], maxAttempts: options.maxAttempts ?? 8 })
   }
 
+  /** Runs `run` about every `intervalMs`, once across all workers. Each run schedules the next one when it succeeds. */
+  every(type: string, intervalMs: number, run: () => Promise<void>) {
+    this.handle(type, async () => {
+      await run()
+      await this.add(type, {}, { runAt: new Date(Date.now() + intervalMs) })
+    })
+    this.recurring.push(type)
+  }
+
   /** Pass the caller's transaction so the job exists only if the change it belongs to was saved. */
   async add(type: string, payload: Prisma.InputJsonValue, options: AddOptions = {}) {
     await (options.tx ?? this.prisma).job.create({ data: { type, payload, runAt: options.runAt } })
   }
 
-  onApplicationBootstrap() {
-    if (env.RUN_JOBS) this.loop = this.work()
+  async onApplicationBootstrap() {
+    if (!env.RUN_JOBS) return
+    await this.startRecurring()
+    this.loop = this.work()
+  }
+
+  /** Makes sure each recurring job has one waiting run; a lock keeps two starting workers from adding it twice. */
+  private async startRecurring() {
+    for (const type of this.recurring) {
+      await this.prisma.$transaction(async (tx) => {
+        await lock(tx, `recurring-job:${type}`)
+        if (!(await tx.job.count({ where: { type, failedAt: null } }))) await tx.job.create({ data: { type, payload: {} } })
+      })
+    }
   }
 
   async beforeApplicationShutdown() {

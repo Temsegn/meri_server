@@ -1,27 +1,34 @@
 import { Injectable } from '@nestjs/common'
+import type { Prisma } from '@prisma/client'
 import type { Db } from '../../../core/database/db'
 import { PrismaService } from '../../../core/database/prisma.service'
+
+/** Not signed out, and not past its end (app users' sessions have none). */
+const live = (): Prisma.SessionWhereInput => ({ revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] })
 
 /** The only code that touches the Session table. */
 @Injectable()
 export class SessionRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(db: Db, data: { userId: string; device: string; refreshHash: string }) {
+  create(db: Db, data: { userId: string; device: string; refreshHash: string; expiresAt?: Date }) {
     return db.session.create({ data, select: { id: true } })
   }
 
   /** Swaps the current refresh token for a new one in one statement; null when the token isn't current. */
   async rotate(currentHash: string, nextHash: string) {
     const { count } = await this.prisma.session.updateMany({
-      where: { refreshHash: currentHash, revokedAt: null },
+      where: { refreshHash: currentHash, ...live() },
       data: { refreshHash: nextHash, previousRefreshHash: currentHash, rotatedAt: new Date(), lastUsedAt: new Date() },
     })
     return count === 1 ? this.prisma.session.findUnique({ where: { refreshHash: nextHash }, select: { id: true, userId: true } }) : null
   }
 
   findByPreviousHash(previousHash: string) {
-    return this.prisma.session.findUnique({ where: { previousRefreshHash: previousHash }, select: { id: true, userId: true, rotatedAt: true, revokedAt: true } })
+    return this.prisma.session.findUnique({
+      where: { previousRefreshHash: previousHash },
+      select: { id: true, userId: true, rotatedAt: true, revokedAt: true, expiresAt: true },
+    })
   }
 
   /** A retry with the previous token: a new current token; the grace window stays where it was. */
@@ -31,7 +38,7 @@ export class SessionRepository {
 
   listLive(userId: string) {
     return this.prisma.session.findMany({
-      where: { userId, revokedAt: null },
+      where: { userId, ...live() },
       orderBy: { lastUsedAt: 'desc' },
       take: 50,
       select: { id: true, device: true, createdAt: true, lastUsedAt: true },
@@ -49,12 +56,19 @@ export class SessionRepository {
     await db.session.updateMany({ where: { userId, revokedAt: null, ...(keepId ? { id: { not: keepId } } : {}) }, data: { revokedAt: new Date() } })
   }
 
+  /** Signed out or ended more than `days` ago: nothing will ever read them again. */
+  async deleteEndedBefore(days: number) {
+    const before = new Date(Date.now() - days * 86_400_000)
+    const { count } = await this.prisma.session.deleteMany({ where: { OR: [{ revokedAt: { lt: before } }, { expiresAt: { lt: before } }] } })
+    return count
+  }
+
   async revoke(id: string) {
     await this.prisma.session.updateMany({ where: { id, revokedAt: null }, data: { revokedAt: new Date() } })
   }
 
   async roleIfLive(id: string, userId: string) {
-    const session = await this.prisma.session.findFirst({ where: { id, userId, revokedAt: null }, select: { user: { select: { role: true } } } })
+    const session = await this.prisma.session.findFirst({ where: { id, userId, ...live() }, select: { user: { select: { role: true } } } })
     return session ? { role: session.user.role } : null
   }
 }

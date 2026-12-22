@@ -6,6 +6,7 @@ NestJS + Prisma + Postgres. Built step by step: each step adds at most five endp
 cp .env.example .env
 npm install
 npm run db:migrate     # apply migrations to the local database
+npm run db:seed        # the first super admin, from FIRST_ADMIN_* in .env
 npm run dev            # http://localhost:4000/api/v1
 npm run typecheck
 npm test               # unit tests
@@ -79,6 +80,13 @@ No module writes another module's tables, and there are no import cycles.
 | `GET /auth/sessions` | (signed in) | `items`: `id`, `device`, `createdAt`, `lastUsedAt`, `current` |
 | `POST /auth/sessions/:id/sign-out` | (signed in) | 204 |
 | `POST /auth/pin/change` | `currentPin`, `newPin` (signed in) | 204; other devices are signed out |
+| `POST /auth/admin/sign-in` | `email`, `password` | `challenge`, `maskedPhone`; an SMS code goes to the admin's phone |
+| `POST /auth/admin/sign-in/verify` | `challenge`, `code`, `device` | `user`, tokens; the session ends after 12 hours |
+| `POST /auth/admin/invite` | `name`, `email`, `phone` (super admin) | 201; emails a link (48 hours); inviting an existing admin resets their password |
+| `POST /auth/admin/invite/accept` | `token`, `proof`, `password`, `device` | `user`, tokens |
+| `POST /auth/admin/password/change` | `currentPassword`, `newPassword` (super admin) | 204; other sessions are signed out |
+
+The first super admin is created by `npm run db:seed` (production: on container start) from `FIRST_ADMIN_*`.
 
 Every other route needs `Authorization: Bearer <accessToken>`.
 

@@ -15,7 +15,7 @@ export type PhoneProof = { phone: string; codeId: string }
 const codeDigest = (phone: string, code: string) => digest('sms-code', `${phone}:${code}`)
 const verifyAgain = () => new AppError(HttpStatus.UNAUTHORIZED, 'VERIFY_AGAIN', 'Please confirm your phone number again.')
 
-/** SMS codes and the one-time proofs they give. Used by registration, sign-in and PIN reset. */
+/** SMS codes and the one-time proofs they give. Used by registration, sign-in, PIN reset and admin sign-in. */
 @Injectable()
 export class PhoneVerificationService {
   constructor(
@@ -52,7 +52,8 @@ export class PhoneVerificationService {
     }
   }
 
-  async verifyCode(phone: string, code: string) {
+  /** Checks the code and returns the proof. */
+  async confirm(phone: string, code: string): Promise<PhoneProof> {
     const row = await this.codes.latestUnverified(phone)
     if (!row || row.expiresAt < new Date()) {
       throw new AppError(HttpStatus.BAD_REQUEST, 'CODE_EXPIRED', 'This code has expired. Ask for a new one.', { code: 'Expired.' })
@@ -63,8 +64,13 @@ export class PhoneVerificationService {
     if (!sameDigest(row.codeHash, codeDigest(phone, code)) || !(await this.codes.markVerified(row.id))) {
       throw new AppError(HttpStatus.BAD_REQUEST, 'WRONG_CODE', 'That code is not right. Check the text message.', { code: 'Wrong code.' })
     }
-    const proof = await this.tokens.sign(TOKEN_PURPOSE.phoneProof, { phone, cid: row.id }, PROOF_TTL_SECONDS)
-    return { proof, expiresInSeconds: PROOF_TTL_SECONDS }
+    return { phone, codeId: row.id }
+  }
+
+  /** The proof as a token the app holds until it registers, signs in or resets the PIN. */
+  async issueProof(proof: PhoneProof) {
+    const token = await this.tokens.sign(TOKEN_PURPOSE.phoneProof, { phone: proof.phone, cid: proof.codeId }, PROOF_TTL_SECONDS)
+    return { proof: token, expiresInSeconds: PROOF_TTL_SECONDS }
   }
 
   async readProof(token: string): Promise<PhoneProof> {
