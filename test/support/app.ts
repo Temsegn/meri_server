@@ -9,6 +9,7 @@ process.env.NODE_ENV = 'test'
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL
 // Emails are printed, so invite tests get the link from the answer instead of a mail server.
 process.env.SMTP_URL = ''
+process.env.SMS_PROVIDER = 'console'
 // Nest's dependency injection needs decorator metadata, which tsx doesn't emit, so tests start the compiled app.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { createApp } = require('../../dist/app') as { createApp: typeof CreateApp }

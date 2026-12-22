@@ -3,6 +3,7 @@ import { env } from '../config/env'
 import { PrismaService } from '../database/prisma.service'
 import { AppError } from '../http/app-error'
 import { JobQueue } from '../queue/job-queue.service'
+import { sendWithAfroMessage } from './afromessage'
 
 type Sms = { phone: string; text: string }
 
@@ -53,7 +54,10 @@ export class SmsService implements OnModuleInit {
     }
   }
 
-  private async deliver({ phone, text }: Sms) {
-    this.logger.log(`[console sms] to ${phone}: ${text}`)
+  private async deliver(sms: Sms) {
+    if (env.SMS_PROVIDER === 'console') return this.logger.log(`[console sms] to ${sms.phone}: ${sms.text}`)
+    const token = env.AFROMESSAGE_TOKEN
+    if (!token) throw new Error('AFROMESSAGE_TOKEN is not set.') // env.ts already refuses to start without it
+    await sendWithAfroMessage(sms, { token, identifierId: env.AFROMESSAGE_IDENTIFIER_ID, sender: env.AFROMESSAGE_SENDER })
   }
 }
