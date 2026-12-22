@@ -35,9 +35,11 @@ export class UserRepository {
   /** App users, newest first, 50 at a time. `after` is the last id of the previous page. */
   list(filter: { search?: string; after?: string }, take: number) {
     const where: Prisma.UserWhereInput = { role: 'USER' }
-    if (filter.search) {
-      const digits = filter.search.replace(/\D/g, '').replace(/^(251|0)/, '')
-      where.OR = [{ name: { contains: filter.search, mode: 'insensitive' } }, ...(digits.length >= 3 ? [{ phone: { contains: digits } }] : [])]
+    // Text that looks like a phone number (0911…, +251 911…) searches numbers; anything else searches names.
+    if (filter.search && /^[\d\s+()-]+$/.test(filter.search)) {
+      where.phone = { contains: filter.search.replace(/\D/g, '').replace(/^(251|0)/, '') }
+    } else if (filter.search) {
+      where.name = { contains: filter.search, mode: 'insensitive' }
     }
     return this.prisma.user.findMany({
       where,
