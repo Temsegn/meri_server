@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { startApi, type TestApi } from '../support/app'
+import { startApi, type TestApi } from '../../support/app'
 
 let api: TestApi
 before(async () => (api = await startApi()))

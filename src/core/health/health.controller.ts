@@ -1,7 +1,7 @@
 import { Controller, Get, HttpStatus } from '@nestjs/common'
 import { SkipThrottle } from '@nestjs/throttler'
-import { PrismaService } from '../../core/database/prisma.service'
-import { AppError } from '../../core/http/app-error'
+import { PrismaService } from '../database/prisma.service'
+import { AppError } from '../http/app-error'
 
 @Controller('health')
 export class HealthController {

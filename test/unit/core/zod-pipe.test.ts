@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { z } from 'zod'
-import { AppError } from '../../src/core/http/app-error'
-import { ZodPipe } from '../../src/core/http/zod.pipe'
+import { AppError } from '../../../src/core/http/app-error'
+import { ZodPipe } from '../../../src/core/http/zod.pipe'
 
 const pipe = new ZodPipe(z.object({ name: z.string().trim().min(2, 'Too short.'), age: z.number().int('Whole years.').min(0) }))
 

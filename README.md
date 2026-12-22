@@ -14,10 +14,35 @@ npm run test:e2e       # builds, then runs the API in-process against the local 
 
 ## Layout
 
-- `src/core/`: what every request needs (config, database, error shape, validation, request log, rate limit)
-- `src/modules/`: one folder per feature: controller (HTTP), service (rules), schemas, module
-- `prisma/`: schema and migrations
-- `test/unit`, `test/e2e`
+```
+src/
+  main.ts · app.module.ts
+  core/        infrastructure, no business rules, never imports modules
+               config · database · http · security · queue · sms · mail · storage · audit · metrics · health
+  common/      small tools used by 2+ modules, no business rules
+               access · validation · time · money
+  modules/     each owns its tables and its business rules
+               identity · notifications · sync · payments · premium · wallet · earn · assistant · admin
+prisma/        schema · migrations · seed
+deploy/        monitoring (Prometheus, Grafana)
+test/          unit/<area> · e2e/<area> · support · load
+```
+
+Inside a module (only the folders it needs):
+
+```
+<name>.module.ts   wiring; exports only what other modules may use
+controllers/       HTTP only
+services/          business rules
+repositories/      the only code that touches the module's tables
+dto/               request and response shapes (Zod)
+events/            events it publishes and handlers for events it listens to
+jobs/              scheduled and queued work
+constants/         limits and fixed values
+```
+
+Modules read from each other through exported services and react to each other through events.
+No module writes another module's tables, and there are no import cycles.
 
 ## Errors
 
