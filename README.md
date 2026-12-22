@@ -77,7 +77,7 @@ No module writes another module's tables, and there are no import cycles.
 
 | Endpoint | Body | Answer |
 |---|---|---|
-| `POST /auth/phone/code` | `phone` | `expiresInSeconds`, `resendAfterSeconds` (+ `devCode` in development) |
+| `POST /auth/phone/code` | `phone` | `expiresInSeconds`, `resendAfterSeconds` (+ `devCode` in development); one a minute, 3 an hour per number |
 | `POST /auth/phone/verify` | `phone`, `code` | `proof` (15 min, works once), `registered`, `firstName`, `pinLocked` |
 | `POST /auth/register` | `proof`, `name`, `pin`, `device` | `user`, `accessToken`, `refreshToken`, `accessTokenExpiresIn` |
 | `POST /auth/sign-in` | `proof`, `pin`, `device` | same as register |

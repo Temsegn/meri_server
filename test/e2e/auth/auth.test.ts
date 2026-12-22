@@ -31,8 +31,8 @@ test('phone/code: limits per number, and the same answer for every number', asyn
   assert.match(sent.data.devCode, /^\d{6}$/)
   assert.equal(code(await api.call('POST', '/auth/phone/code', { phone })), 'TOO_SOON')
 
-  // Five codes an hour: older codes are moved back one minute at a time.
-  for (let i = 0; i < 4; i++) {
+  // Three codes an hour: older codes are moved back one minute at a time.
+  for (let i = 0; i < 2; i++) {
     await prisma.phoneCode.updateMany({ where: { phone }, data: { createdAt: new Date(Date.now() - 2 * 60_000) } })
     assert.equal((await api.call('POST', '/auth/phone/code', { phone })).status, 200)
   }

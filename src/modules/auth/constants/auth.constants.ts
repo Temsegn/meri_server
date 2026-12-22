@@ -1,5 +1,5 @@
-/** SMS codes: 6 digits, 5 minutes, 5 tries; one per minute and 5 per hour per number. */
-export const CODE = { length: 6, ttlSeconds: 5 * 60, maxAttempts: 5, resendSeconds: 60, perHour: 5 } as const
+/** SMS codes: 6 digits, 5 minutes, 5 tries; one per minute and 3 per hour per number. */
+export const CODE = { length: 6, ttlSeconds: 5 * 60, maxAttempts: 5, resendSeconds: 60, perHour: 3 } as const
 
 /** How long a proven phone number may be used to register or sign in. */
 export const PROOF_TTL_SECONDS = 15 * 60
