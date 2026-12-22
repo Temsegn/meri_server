@@ -135,6 +135,13 @@ Pushes are sent in the background with retries; a signed-out device or uninstall
 `PUSH_PROVIDER=console` (default) prints them; `PUSH_PROVIDER=fcm` sends them with Firebase and needs
 `FIREBASE_SERVICE_ACCOUNT_FILE`, the path to the service-account JSON (a secret: never commit it).
 
+Super admins (audited):
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `POST /admin/messages` | `title` (1–80), `body` (1–500), `language` (`en`, `am`; leave out for everyone) | 202, the message. App users get it as a `message` notification, 500 at a time in the background; `finishedAt` is set when all have it |
+| `GET /admin/messages` | query `cursor` | `items` (30, newest first: `id`, `senderId`, `title`, `body`, `language`, `recipients`, `createdAt`, `finishedAt`), `nextCursor` |
+
 ## Errors
 
 Every error is `{ "error": { "code", "message", "fields"?, "requestId" } }`. Apps branch on `code`;

@@ -197,3 +197,22 @@ model NotificationSettings {
   reward     Boolean  @default(true)
   updatedAt  DateTime @updatedAt
 }
+
+/// Owned by the notifications module: a message a super admin sent to every app user, or to those using one language.
+/// It reaches users in batches in the background; each user gets it as a "message" notification.
+model Broadcast {
+  id         String    @id @default(uuid()) @db.Uuid
+  senderId   String    @db.Uuid
+  title      String
+  body       String
+  /// Only users with this app language; null means everyone.
+  language   Language?
+  recipients Int       @default(0)
+  /// The last user reached; the next batch starts after it. Moving it is what marks a batch done, so a retried
+  /// batch never sends twice.
+  cursor     String?   @db.Uuid
+  createdAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([createdAt])
+}

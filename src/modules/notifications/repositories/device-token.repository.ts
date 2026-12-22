@@ -17,10 +17,9 @@ export class DeviceTokenRepository {
     await db.deviceToken.upsert({ where: { sessionId: data.sessionId }, create: data, update: { token: data.token, platform: data.platform } })
   }
 
-  /** The sign-ins of a user that have a device to push to. */
-  async sessionsOf(db: Db, userId: string, exceptSessionId?: string) {
-    const rows = await db.deviceToken.findMany({ where: { userId, sessionId: { not: exceptSessionId } }, select: { sessionId: true } })
-    return rows.map((row) => row.sessionId)
+  /** The sign-ins of these users that have a device to push to. */
+  sessionsOf(db: Db, userIds: string[], exceptSessionId?: string) {
+    return db.deviceToken.findMany({ where: { userId: { in: userIds }, sessionId: { not: exceptSessionId } }, select: { sessionId: true, userId: true } })
   }
 
   find(sessionId: string) {

@@ -13,6 +13,8 @@ import { NotificationSettingsRepository } from '../repositories/notification-set
 
 const PAGE_SIZE = 30
 
+type Message = { type: NotificationType; title: string; body: string }
+
 /** The in-app list, the devices that receive push messages, and which kinds of push a user wants. */
 @Injectable()
 export class NotificationsService {
@@ -59,13 +61,25 @@ export class NotificationsService {
    * Adds an item to the user's in-app list and, unless the user turned that kind off, queues a push to each of their
    * signed-in devices: all inside the caller's transaction, so nothing is sent for a change that wasn't saved.
    */
-  async notify(db: Db, userId: string, message: { type: NotificationType; title: string; body: string }, options: { exceptSessionId?: string } = {}) {
+  async notify(db: Db, userId: string, message: Message, options: { exceptSessionId?: string } = {}) {
     const item = await this.notifications.create(db, { userId, ...message })
-    if (message.type !== 'security' && !(await this.settings.find(db, userId))[message.type]) return item
-    for (const sessionId of await this.devices.sessionsOf(db, userId, options.exceptSessionId)) {
-      const job: PushJob = { sessionId, notificationId: item.id, ...message }
-      await this.jobs.add(PUSH_JOB, job, { tx: db })
-    }
+    await this.queuePushes(db, [{ id: item.id, userId }], message, options.exceptSessionId)
     return item
+  }
+
+  /** The same message to many users at once (a batch of a broadcast), with the same rules as `notify`. */
+  async notifyMany(db: Db, userIds: string[], message: Message) {
+    if (!userIds.length) return
+    const items = await this.notifications.createMany(db, userIds.map((userId) => ({ userId, ...message })))
+    await this.queuePushes(db, items, message)
+  }
+
+  private async queuePushes(db: Db, items: { id: string; userId: string }[], message: Message, exceptSessionId?: string) {
+    const muted = message.type === 'security' ? new Set<string>() : await this.settings.mutedAmong(db, items.map((item) => item.userId), message.type)
+    const itemOf = new Map(items.filter((item) => !muted.has(item.userId)).map((item) => [item.userId, item.id]))
+    if (!itemOf.size) return
+    const devices = await this.devices.sessionsOf(db, [...itemOf.keys()], exceptSessionId)
+    const jobs = devices.map((device): PushJob => ({ sessionId: device.sessionId, notificationId: itemOf.get(device.userId) as string, ...message }))
+    await this.jobs.addMany(PUSH_JOB, jobs, { tx: db })
   }
 }

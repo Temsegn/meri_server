@@ -32,6 +32,17 @@ export class UserRepository {
     return this.prisma.user.findUnique({ where: { id }, select: account })
   }
 
+  /** Usable app users (no admins) in id order, for walking every account in batches. */
+  async appUserIds(filter: { language?: Language; after?: string }, take: number) {
+    const rows = await this.prisma.user.findMany({
+      where: { ...usable, role: 'USER', language: filter.language, id: filter.after ? { gt: filter.after } : undefined },
+      orderBy: { id: 'asc' },
+      take,
+      select: { id: true },
+    })
+    return rows.map((row) => row.id)
+  }
+
   /** App users, newest first, 50 at a time. `after` is the last id of the previous page. */
   list(filter: { search?: string; after?: string }, take: number) {
     const where: Prisma.UserWhereInput = { role: 'USER' }

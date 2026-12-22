@@ -14,6 +14,11 @@ export class NotificationRepository {
     return db.notification.create({ data, select: item })
   }
 
+  /** One item per user, in one write. */
+  createMany(db: Db, data: { userId: string; type: NotificationType; title: string; body: string }[]) {
+    return db.notification.createManyAndReturn({ data, select: { id: true, userId: true } })
+  }
+
   /** Newest first. `after` is the last id of the previous page. */
   list(userId: string, after: string | undefined, take: number) {
     return this.prisma.notification.findMany({

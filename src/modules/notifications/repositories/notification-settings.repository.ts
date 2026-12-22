@@ -18,6 +18,12 @@ export class NotificationSettingsRepository {
     return (await db.notificationSettings.findUnique({ where: { userId }, select: columns })) ?? allOn
   }
 
+  /** Those among `userIds` who turned this kind off. */
+  async mutedAmong(db: Db, userIds: string[], type: MutableType) {
+    const rows = await db.notificationSettings.findMany({ where: { userId: { in: userIds }, [type]: false }, select: { userId: true } })
+    return new Set(rows.map((row) => row.userId))
+  }
+
   /** One upsert with only the changed kinds, so two changes at once never undo each other. */
   update(userId: string, changes: Partial<PushSettings>): Promise<PushSettings> {
     return this.prisma.notificationSettings.upsert({ where: { userId }, create: { userId, ...changes }, update: changes, select: columns })

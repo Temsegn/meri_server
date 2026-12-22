@@ -51,6 +51,11 @@ export class JobQueue implements OnApplicationBootstrap, BeforeApplicationShutdo
     await (options.tx ?? this.prisma).job.create({ data: { type, payload, runAt: options.runAt } })
   }
 
+  /** Many jobs of one type in one write, for fan-out work such as a push to each device. */
+  async addMany(type: string, payloads: Prisma.InputJsonValue[], options: AddOptions = {}) {
+    if (payloads.length) await (options.tx ?? this.prisma).job.createMany({ data: payloads.map((payload) => ({ type, payload, runAt: options.runAt })) })
+  }
+
   async onApplicationBootstrap() {
     if (!env.RUN_JOBS) return
     await this.startRecurring()

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { Prisma } from '@prisma/client'
+import { type Language, Prisma } from '@prisma/client'
 import type { AccessUser } from '../../../core/access/access'
 import type { Db } from '../../../core/database/db'
 import { PrismaService } from '../../../core/database/prisma.service'
@@ -84,5 +84,10 @@ export class UsersService {
   /** The caller proved the number and set a new PIN; the account and all its data come back. */
   restore(db: Db, id: string) {
     return this.users.restore(db, id)
+  }
+
+  /** For messages to everyone: usable app users in batches, optionally only those using one language. */
+  appUserIds(filter: { language?: Language; after?: string }, take: number) {
+    return this.users.appUserIds(filter, take)
   }
 }
