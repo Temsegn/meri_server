@@ -14,6 +14,13 @@ npm run test:e2e       # builds, migrates TEST_DATABASE_URL, runs the API in-pro
 npm run test:load      # 1,000 sign-ups at once against a local API (API_URL)
 ```
 
+Swagger (development only, never in production): http://localhost:4000/api/docs. Request bodies are drawn from the
+same Zod schemas that validate them (`@ZodBody(schema)`), so the docs always match.
+
+In Docker, from the repository root: `docker compose up -d --build api` runs the API (container `meriserver`) in
+development mode against the compose Postgres, with secrets from `server/.env`. Texts are printed in
+`docker logs meriserver`; emails land in Mailpit at http://localhost:8025.
+
 ## Layout
 
 ```

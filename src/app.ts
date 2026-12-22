@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core'
 import type { NestExpressApplication } from '@nestjs/platform-express'
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import helmet from 'helmet'
 import { AppModule } from './app.module'
 import { env } from './core/config/env'
@@ -17,5 +18,10 @@ export async function createApp() {
   app.enableCors({ origin: env.CORS_ORIGINS, credentials: false })
   app.setGlobalPrefix('api/v1')
   app.enableShutdownHooks()
+  // API docs for development only: production doesn't show its map to the public.
+  if (env.NODE_ENV === 'development') {
+    const config = new DocumentBuilder().setTitle('Meri API').setVersion('1').addBearerAuth().build()
+    SwaggerModule.setup('api/docs', app, () => SwaggerModule.createDocument(app, config))
+  }
   return app
 }

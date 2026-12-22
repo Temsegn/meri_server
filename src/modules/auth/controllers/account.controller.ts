@@ -1,11 +1,15 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common'
+import { Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common'
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger'
 import { type AccessUser, CurrentUser } from '../../../core/access/access'
+import { ZodBody } from '../../../core/http/zod-body'
 import { ZodPipe } from '../../../core/http/zod.pipe'
 import { type ChangePinDto, changePinSchema, sessionIdSchema } from '../dto/auth.dto'
 import { AuthService } from '../services/auth.service'
 import { SessionService } from '../services/session.service'
 
 /** Signed-in users: their devices, signing out, changing the PIN. */
+@ApiTags('App: signed in')
+@ApiBearerAuth()
 @Controller('auth')
 export class AccountController {
   constructor(
@@ -32,7 +36,7 @@ export class AccountController {
 
   @HttpCode(HttpStatus.NO_CONTENT)
   @Post('pin/change')
-  changePin(@CurrentUser() user: AccessUser, @Body(new ZodPipe(changePinSchema)) body: ChangePinDto) {
+  changePin(@CurrentUser() user: AccessUser, @ZodBody(changePinSchema) body: ChangePinDto) {
     return this.auth.changePin(user.userId, user.sessionId, body.currentPin, body.newPin)
   }
 }

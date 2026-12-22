@@ -1,7 +1,8 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common'
+import { Controller, HttpCode, HttpStatus, Post } from '@nestjs/common'
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger'
 import { Throttle } from '@nestjs/throttler'
 import { type AccessUser, CurrentUser, Public, SuperAdmin } from '../../../core/access/access'
-import { ZodPipe } from '../../../core/http/zod.pipe'
+import { ZodBody } from '../../../core/http/zod-body'
 import { ADMIN_RATE_LIMIT } from '../constants/auth.constants'
 import {
   type AcceptInviteDto,
@@ -20,6 +21,7 @@ import {
 import { AdminAuthService } from '../services/admin-auth.service'
 
 /** Admin website: sign-in (password, then SMS), invites, forgotten and changed passwords. */
+@ApiTags('Admin')
 @Throttle(ADMIN_RATE_LIMIT)
 @Controller('auth/admin')
 export class AdminController {
@@ -28,27 +30,28 @@ export class AdminController {
   @Public()
   @HttpCode(HttpStatus.OK)
   @Post('sign-in')
-  signIn(@Body(new ZodPipe(adminSignInSchema)) body: AdminSignInDto) {
+  signIn(@ZodBody(adminSignInSchema) body: AdminSignInDto) {
     return this.admins.signIn(body.email, body.password)
   }
 
   @Public()
   @HttpCode(HttpStatus.OK)
   @Post('sign-in/verify')
-  verify(@Body(new ZodPipe(adminVerifySchema)) body: AdminVerifyDto) {
+  verify(@ZodBody(adminVerifySchema) body: AdminVerifyDto) {
     return this.admins.verify(body.challenge, body.code, body.device)
   }
 
+  @ApiBearerAuth()
   @SuperAdmin()
   @Post('invite')
-  invite(@CurrentUser() user: AccessUser, @Body(new ZodPipe(inviteAdminSchema)) body: InviteAdminDto) {
+  invite(@CurrentUser() user: AccessUser, @ZodBody(inviteAdminSchema) body: InviteAdminDto) {
     return this.admins.invite(user.userId, body)
   }
 
   @Public()
   @HttpCode(HttpStatus.OK)
   @Post('invite/accept')
-  acceptInvite(@Body(new ZodPipe(acceptInviteSchema)) body: AcceptInviteDto) {
+  acceptInvite(@ZodBody(acceptInviteSchema) body: AcceptInviteDto) {
     return this.admins.acceptInvite(body)
   }
 
@@ -56,14 +59,15 @@ export class AdminController {
   @Public()
   @HttpCode(HttpStatus.ACCEPTED)
   @Post('password/forgot')
-  forgotPassword(@Body(new ZodPipe(forgotPasswordSchema)) body: ForgotPasswordDto) {
+  forgotPassword(@ZodBody(forgotPasswordSchema) body: ForgotPasswordDto) {
     return this.admins.forgotPassword(body.email)
   }
 
+  @ApiBearerAuth()
   @SuperAdmin()
   @HttpCode(HttpStatus.NO_CONTENT)
   @Post('password/change')
-  changePassword(@CurrentUser() user: AccessUser, @Body(new ZodPipe(changePasswordSchema)) body: ChangePasswordDto) {
+  changePassword(@CurrentUser() user: AccessUser, @ZodBody(changePasswordSchema) body: ChangePasswordDto) {
     return this.admins.changePassword(user.userId, user.sessionId, body.currentPassword, body.newPassword)
   }
 }
