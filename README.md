@@ -25,7 +25,17 @@ src/
                auth           phone codes, PIN sign-in, sessions and devices, admin sign-in
                users          users table, profile (/me), account deletion, admin team
                notifications  in-app, sign-in alerts, push tokens, broadcasts
-               sync           offline-first records and blobs
+               sync           the sync engine: pull, push, blobs; data modules register their records
+               habits         habits and habit logs
+               tasks          tasks and daily reviews
+               reminders      alarms and reminders
+               notes          notes and checklists
+               files          user files: upload, download, storage quota
+               vault          passwords and secrets, encrypted on the phone; the server never reads them
+               memory         things the user asks the assistant to remember
+               finance        categories, transactions, budgets, loans and loan payments
+               food           foods, meals, water
+               courses        courses, steps, progress
                payments       receipts and the review queue
                subscriptions  Premium plans, periods, limits (AI, storage)
                wallet         ETB ledger and withdrawals
