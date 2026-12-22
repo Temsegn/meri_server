@@ -216,3 +216,82 @@ model Broadcast {
 
   @@index([createdAt])
 }
+
+/// Owned by core/sync: per module, the highest revision of deleted records already removed. A phone whose cursor is
+/// below it has missed deletions and must download everything again.
+model SyncWatermark {
+  scope    String @id
+  revision BigInt
+}
+
+enum HabitKind {
+  good
+  reduce
+}
+
+enum HabitTarget {
+  check
+  quantity
+  duration
+}
+
+/// Owned by the habits module. The id is made on the phone; the phone sends the whole record on every change.
+/// Synced: `revision` is set from the shared `sync_revision` sequence by a trigger on every insert and update, `deletedAt` keeps a deletion visible to
+/// the user's other phones until it is removed after 90 days.
+model Habit {
+  id          String      @id @db.Uuid
+  userId      String      @db.Uuid
+  name        String
+  description String?
+  kind        HabitKind
+  category    String
+  icon        String
+  /// Weekdays it's due, 0 = Sunday.
+  days        Int[]
+  targetType  HabitTarget
+  target      Int
+  unit        String?
+  /// Reminder time on the phone's clock, "HH:mm".
+  reminder    String?
+  startDate   DateTime    @db.Date
+  /// When the change was made on the phone (never later than the server's clock); the newer change wins.
+  updatedAt   DateTime
+  revision    BigInt      @default(0)
+  deletedAt   DateTime?
+  logs        HabitLog[]
+
+  @@index([userId, revision])
+}
+
+/// Owned by the habits module: a habit's value on one day (1 = done for a check habit). One row per day, so check-ins
+/// made on two phones on different days never overwrite each other.
+model HabitLog {
+  habitId   String    @db.Uuid
+  habit     Habit     @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  date      DateTime  @db.Date
+  userId    String    @db.Uuid
+  value     Int
+  updatedAt DateTime
+  revision  BigInt    @default(0)
+  deletedAt DateTime?
+
+  @@id([habitId, date])
+  @@index([userId, revision])
+}
+
+/// Owned by the habits module: a run of days the user commits to, optionally tied to one of their habits.
+model Challenge {
+  id             String     @id @db.Uuid
+  userId         String     @db.Uuid
+  title          String
+  /// Length in days.
+  duration       Int
+  startDate      DateTime   @db.Date
+  habitId        String?    @db.Uuid
+  completedDates DateTime[] @db.Date
+  updatedAt      DateTime
+  revision       BigInt     @default(0)
+  deletedAt      DateTime?
+
+  @@index([userId, revision])
+}

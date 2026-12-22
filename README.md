@@ -142,6 +142,19 @@ Super admins (audited):
 | `POST /admin/messages` | `title` (1–80), `body` (1–500), `language` (`en`, `am`; leave out for everyone) | 202, the message. App users get it as a `message` notification, 500 at a time in the background; `finishedAt` is set when all have it |
 | `GET /admin/messages` | query `cursor` | `items` (30, newest first: `id`, `senderId`, `title`, `body`, `language`, `recipients`, `createdAt`, `finishedAt`), `nextCursor` |
 
+### Habits (synced)
+
+The app works offline; it pulls what changed since its last sync, pushes what it changed, then pulls again.
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `GET /habits/changes` | query `since` (from the last pull; leave out the first time) | `habits`, `logs`, `challenges` changed since then (500 at most, deleted ones as `{ id, deleted: true }`), `since` for next time, `more`; 409 `RESYNC_REQUIRED` after 90+ days away: pull again with no `since` and replace what the phone has |
+| `POST /habits/changes` | `habits`, `logs`, `challenges`: whole records with `deleted: false`, or `{ id, deleted: true }` (logs: `habitId` + `date`), each with the phone's `updatedAt`; 100 changes at most | 204; 413 `TOO_MANY_CHANGES` above 100 |
+
+Rules (core/sync, shared by every synced module): the newer `updatedAt` wins, capped at the server's clock;
+a deleted habit or challenge stays deleted (its check-ins go with it), while a day can be checked again;
+another user's ids are ignored and never shown; deleted records are removed after 90 days.
+
 ## Errors
 
 Every error is `{ "error": { "code", "message", "fields"?, "requestId" } }`. Apps branch on `code`;
