@@ -146,3 +146,43 @@ model AuditLog {
   @@index([targetId])
   @@index([createdAt])
 }
+
+enum Platform {
+  android
+  ios
+}
+
+/// What a notification is about. Users can turn each type off except security, which always reaches them.
+enum NotificationType {
+  security
+  message
+  payment
+  withdrawal
+  reward
+}
+
+/// Owned by the notifications module: where to send push messages for one signed-in device. Before sending, the
+/// session is checked through core's session check, so a signed-out phone never gets a push.
+model DeviceToken {
+  sessionId String   @id @db.Uuid
+  userId    String   @db.Uuid
+  /// The push service's address for the app on this phone; it moves with the phone to whoever signs in on it.
+  token     String   @unique
+  platform  Platform
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+/// Owned by the notifications module: one item in a user's in-app list.
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @db.Uuid
+  type      NotificationType
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, createdAt])
+}

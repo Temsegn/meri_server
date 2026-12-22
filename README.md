@@ -113,11 +113,20 @@ Super admins only; every call is written to the audit log:
 
 | Endpoint | Body | Answer |
 |---|---|---|
-| `GET /admin/users` | query `search` (name or phone, any form), `cursor` | `items` (50, newest first: `id`, `name`, `phone`, `createdAt`, `status`), `nextCursor` |
+| `GET /admin/users` | query `search` (a name, or a phone number in any form), `cursor` | `items` (50, newest first: `id`, `name`, `phone`, `createdAt`, `status`), `nextCursor` |
 | `GET /admin/users/:id` | | account details and `status` (`active`, `suspended`, `deleted`); never notes, money, files or secrets |
 | `POST /admin/users/:id/status` | `status: "suspended"` with `reason`, or `status: "active"` | the account; suspending refuses it at once and ends every session; sign-in shows the reason |
 | `GET /admin/team` | | `items`: the super admins |
 | `POST /admin/team/:id/remove` | | 204; never yourself or the last one; inviting the same email again brings them back |
+
+### Notifications
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `PUT /notifications/device` | `token`, `platform` (`android`, `ios`), signed in | 204; this sign-in's push token. A phone's token moves to whoever signs in on it last |
+| `GET /notifications` | query `cursor` | `items` (30, newest first: `id`, `type`, `title`, `body`, `readAt`, `createdAt`), `nextCursor`, `unreadCount` |
+| `POST /notifications/:id/read` | | 204 |
+| `POST /notifications/read-all` | | 204 |
 
 ## Errors
 
