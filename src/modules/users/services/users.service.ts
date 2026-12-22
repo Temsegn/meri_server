@@ -13,6 +13,10 @@ export class UsersService {
     return this.users.findByPhone(phone)
   }
 
+  findById(id: string) {
+    return this.users.findById(id)
+  }
+
   /** One account per phone number, even when two registrations race. */
   async create(db: Db, data: { phone: string; name: string; pinHash: string }) {
     try {
@@ -27,6 +31,10 @@ export class UsersService {
 
   takePinTry(userId: string, max: number) {
     return this.users.takePinTry(userId, max)
+  }
+
+  setPin(db: Db, userId: string, pinHash: string) {
+    return this.users.setPin(db, userId, pinHash)
   }
 
   clearPinTries(userId: string) {

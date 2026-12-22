@@ -3,6 +3,7 @@ import { APP_GUARD } from '@nestjs/core'
 import { SessionValidator } from '../../core/access/access'
 import { AccessGuard } from '../../core/access/access.guard'
 import { UsersModule } from '../users/users.module'
+import { AccountController } from './controllers/account.controller'
 import { AuthController } from './controllers/auth.controller'
 import { PhoneCodeRepository } from './repositories/phone-code.repository'
 import { SessionRepository } from './repositories/session.repository'
@@ -12,7 +13,7 @@ import { SessionService } from './services/session.service'
 
 @Module({
   imports: [UsersModule],
-  controllers: [AuthController],
+  controllers: [AuthController, AccountController],
   providers: [
     AuthService,
     PhoneVerificationService,

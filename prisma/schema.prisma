@@ -78,6 +78,8 @@ model Session {
   rotatedAt           DateTime?
   revokedAt           DateTime?
   createdAt           DateTime  @default(now())
+  /// Updated on each refresh (every 15 minutes while the app is in use), shown in the devices list.
+  lastUsedAt          DateTime  @default(now())
 
   @@index([userId])
 }

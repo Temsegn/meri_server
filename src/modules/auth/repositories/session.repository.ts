@@ -15,7 +15,7 @@ export class SessionRepository {
   async rotate(currentHash: string, nextHash: string) {
     const { count } = await this.prisma.session.updateMany({
       where: { refreshHash: currentHash, revokedAt: null },
-      data: { refreshHash: nextHash, previousRefreshHash: currentHash, rotatedAt: new Date() },
+      data: { refreshHash: nextHash, previousRefreshHash: currentHash, rotatedAt: new Date(), lastUsedAt: new Date() },
     })
     return count === 1 ? this.prisma.session.findUnique({ where: { refreshHash: nextHash }, select: { id: true, userId: true } }) : null
   }
@@ -26,7 +26,27 @@ export class SessionRepository {
 
   /** A retry with the previous token: a new current token; the grace window stays where it was. */
   replaceCurrent(id: string, nextHash: string) {
-    return this.prisma.session.update({ where: { id }, data: { refreshHash: nextHash }, select: { id: true, userId: true } })
+    return this.prisma.session.update({ where: { id }, data: { refreshHash: nextHash, lastUsedAt: new Date() }, select: { id: true, userId: true } })
+  }
+
+  listLive(userId: string) {
+    return this.prisma.session.findMany({
+      where: { userId, revokedAt: null },
+      orderBy: { lastUsedAt: 'desc' },
+      take: 50,
+      select: { id: true, device: true, createdAt: true, lastUsedAt: true },
+    })
+  }
+
+  /** Only the user's own session. False when there is none to end. */
+  async revokeOwned(id: string, userId: string) {
+    const { count } = await this.prisma.session.updateMany({ where: { id, userId, revokedAt: null }, data: { revokedAt: new Date() } })
+    return count === 1
+  }
+
+  /** Every live session of the user, except `keepId` when given. */
+  async revokeAll(db: Db, userId: string, keepId?: string) {
+    await db.session.updateMany({ where: { userId, revokedAt: null, ...(keepId ? { id: { not: keepId } } : {}) }, data: { revokedAt: new Date() } })
   }
 
   async revoke(id: string) {

@@ -13,6 +13,10 @@ export class UserRepository {
     return this.prisma.user.findUnique({ where: { phone }, select: { ...publicUserFields, pinHash: true, pinFailures: true } })
   }
 
+  findById(id: string) {
+    return this.prisma.user.findUnique({ where: { id }, select: { ...publicUserFields, pinHash: true } })
+  }
+
   create(db: Db, data: { phone: string; name: string; pinHash: string }) {
     return db.user.create({ data, select: publicUserFields })
   }
@@ -24,6 +28,11 @@ export class UserRepository {
       WHERE "id" = ${id}::uuid AND "pinFailures" < ${max}
       RETURNING "pinFailures"`
     return rows[0]?.pinFailures ?? null
+  }
+
+  /** A new PIN also unlocks a locked one. */
+  async setPin(db: Db, id: string, pinHash: string) {
+    await db.user.update({ where: { id }, data: { pinHash, pinFailures: 0 } })
   }
 
   async clearPinTries(id: string) {

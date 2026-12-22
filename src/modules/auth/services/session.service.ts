@@ -46,6 +46,27 @@ export class SessionService extends SessionValidator {
     return this.issue(session.userId, session.id, next)
   }
 
+  /** The user's signed-in devices, most recently used first. */
+  async list(userId: string, currentSessionId: string) {
+    const sessions = await this.sessions.listLive(userId)
+    return { items: sessions.map((session) => ({ ...session, current: session.id === currentSessionId })) }
+  }
+
+  async signOut(sessionId: string) {
+    await this.sessions.revoke(sessionId)
+  }
+
+  async signOutDevice(userId: string, sessionId: string) {
+    if (!(await this.sessions.revokeOwned(sessionId, userId))) {
+      throw new AppError(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'This device is already signed out.')
+    }
+  }
+
+  /** After a PIN change or reset: every other device must sign in again. */
+  signOutOthers(db: Db, userId: string, keepSessionId?: string) {
+    return this.sessions.revokeAll(db, userId, keepSessionId)
+  }
+
   /** For the access guard, on every request. */
   check(sessionId: string, userId: string) {
     return this.sessions.roleIfLive(sessionId, userId)

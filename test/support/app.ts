@@ -13,7 +13,8 @@ const { createApp } = require('../../dist/app') as { createApp: typeof CreateApp
 
 export type TestApi = {
   app: INestApplication
-  call: (method: string, path: string, body?: unknown) => Promise<{ status: number; headers: Headers; data: any }>
+  /** `token`: an access token, sent as `Authorization: Bearer`. */
+  call: (method: string, path: string, body?: unknown, token?: string) => Promise<{ status: number; headers: Headers; data: any }>
 }
 
 /** Starts the API on a free port against the local database. Refuses any other database. */
@@ -26,10 +27,13 @@ export async function startApi(): Promise<TestApi> {
   const base = `http://127.0.0.1:${port}/api/v1`
   return {
     app,
-    async call(method, path, body) {
+    async call(method, path, body, token) {
       const res = await fetch(`${base}${path}`, {
         method,
-        headers: body === undefined ? {} : { 'content-type': 'application/json' },
+        headers: {
+          ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
         body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
       })
       const text = await res.text()

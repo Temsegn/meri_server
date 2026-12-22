@@ -21,6 +21,14 @@ export const registerSchema = z.object({ proof, name: z.string().trim().min(2, '
 
 export const signInSchema = z.object({ proof, pin: pinSchema, device })
 
+export const resetPinSchema = z.object({ proof, pin: newPinSchema, device })
+
+export const changePinSchema = z
+  .object({ currentPin: pinSchema, newPin: newPinSchema })
+  .refine((body) => body.currentPin !== body.newPin, { message: 'Choose a PIN different from the current one.', path: ['newPin'] })
+
+export const sessionIdSchema = z.string().uuid('Unknown device.')
+
 export const refreshSchema = z.object({ refreshToken: z.string().min(20).max(200) })
 
 export type SendCodeDto = z.infer<typeof sendCodeSchema>
@@ -28,3 +36,5 @@ export type VerifyCodeDto = z.infer<typeof verifyCodeSchema>
 export type RegisterDto = z.infer<typeof registerSchema>
 export type SignInDto = z.infer<typeof signInSchema>
 export type RefreshDto = z.infer<typeof refreshSchema>
+export type ResetPinDto = z.infer<typeof resetPinSchema>
+export type ChangePinDto = z.infer<typeof changePinSchema>

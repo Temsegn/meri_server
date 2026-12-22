@@ -74,6 +74,11 @@ No module writes another module's tables, and there are no import cycles.
 | `POST /auth/register` | `proof`, `name`, `pin`, `device` | `user`, `accessToken`, `refreshToken`, `accessTokenExpiresIn` |
 | `POST /auth/sign-in` | `proof`, `pin`, `device` | same as register |
 | `POST /auth/refresh` | `refreshToken` | `accessToken`, `refreshToken`, `accessTokenExpiresIn` |
+| `POST /auth/pin/reset` | `proof`, `pin`, `device` | same as register; every other device is signed out |
+| `POST /auth/sign-out` | (signed in) | 204 |
+| `GET /auth/sessions` | (signed in) | `items`: `id`, `device`, `createdAt`, `lastUsedAt`, `current` |
+| `POST /auth/sessions/:id/sign-out` | (signed in) | 204 |
+| `POST /auth/pin/change` | `currentPin`, `newPin` (signed in) | 204; other devices are signed out |
 
 Every other route needs `Authorization: Bearer <accessToken>`.
 

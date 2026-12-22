@@ -8,6 +8,8 @@ import {
   refreshSchema,
   type RegisterDto,
   registerSchema,
+  type ResetPinDto,
+  resetPinSchema,
   type SendCodeDto,
   sendCodeSchema,
   type SignInDto,
@@ -19,7 +21,7 @@ import { AuthService } from '../services/auth.service'
 import { PhoneVerificationService } from '../services/phone-verification.service'
 import { SessionService } from '../services/session.service'
 
-/** App sign-up and sign-in: phone/code → phone/verify → register or sign-in; then refresh. */
+/** App sign-up and sign-in: phone/code → phone/verify → register, sign-in or pin/reset; then refresh. */
 @Public()
 @Throttle(AUTH_RATE_LIMIT)
 @Controller('auth')
@@ -51,6 +53,12 @@ export class AuthController {
   @Post('sign-in')
   signIn(@Body(new ZodPipe(signInSchema)) body: SignInDto) {
     return this.auth.signIn(body)
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('pin/reset')
+  resetPin(@Body(new ZodPipe(resetPinSchema)) body: ResetPinDto) {
+    return this.auth.resetPin(body)
   }
 
   @HttpCode(HttpStatus.OK)

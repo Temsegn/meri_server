@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
-import { randomInt } from 'node:crypto'
 import { after, before, test } from 'node:test'
 import { PrismaService } from '../../../src/core/database/prisma.service'
 import { EventBus } from '../../../src/core/queue/event-bus.service'
 import { SignedIn } from '../../../src/modules/auth/events/signed-in.event'
 import { SessionService } from '../../../src/modules/auth/services/session.service'
 import { provider, startApi, type TestApi } from '../../support/app'
+import { authHelpers, errorCode, newPhone } from '../../support/auth'
 import { waitFor } from '../../support/wait'
 
 let api: TestApi
@@ -13,29 +13,14 @@ let prisma: PrismaService
 before(async () => {
   api = await startApi()
   prisma = provider(api, 'core/database/prisma.service', PrismaService)
+  ;({ forgetCodes, proveNumber, register } = authHelpers(api, prisma))
 })
 after(() => api.app.close())
 
-const newPhone = () => `+2519${String(randomInt(0, 100_000_000)).padStart(8, '0')}`
-const code = (res: { data: { error?: { code: string } } }) => res.data.error?.code
-/** Lets a test ask the same number for another code at once (moves its earlier codes two hours back). */
-const forgetCodes = (phone: string) => prisma.phoneCode.updateMany({ where: { phone }, data: { createdAt: new Date(Date.now() - 2 * 3_600_000) } })
-
-async function proveNumber(phone: string) {
-  await forgetCodes(phone)
-  const sent = await api.call('POST', '/auth/phone/code', { phone })
-  assert.equal(sent.status, 200, JSON.stringify(sent.data))
-  const verified = await api.call('POST', '/auth/phone/verify', { phone, code: sent.data.devCode })
-  assert.equal(verified.status, 200, JSON.stringify(verified.data))
-  return verified.data as { proof: string; registered: boolean; firstName?: string; pinLocked?: boolean }
-}
-
-async function register(phone = newPhone(), pin = '2580') {
-  const { proof } = await proveNumber(phone)
-  const res = await api.call('POST', '/auth/register', { proof, name: 'Abebe Kebede', pin, device: 'Test phone' })
-  assert.equal(res.status, 201, JSON.stringify(res.data))
-  return { phone, pin, ...(res.data as { user: { id: string }; accessToken: string; refreshToken: string }) }
-}
+let forgetCodes: ReturnType<typeof authHelpers>['forgetCodes']
+let proveNumber: ReturnType<typeof authHelpers>['proveNumber']
+let register: ReturnType<typeof authHelpers>['register']
+const code = errorCode
 
 test('phone/code: limits per number, and the same answer for every number', async () => {
   const phone = newPhone()
