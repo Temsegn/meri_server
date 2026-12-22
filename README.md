@@ -9,7 +9,7 @@ npm run db:migrate     # apply migrations to the local database
 npm run dev            # http://localhost:4000/api/v1
 npm run typecheck
 npm test               # unit tests
-npm run test:e2e       # builds, then runs the API in-process against the local database
+npm run test:e2e       # builds, migrates TEST_DATABASE_URL, runs the API in-process against it
 ```
 
 ## Layout
@@ -18,10 +18,10 @@ npm run test:e2e       # builds, then runs the API in-process against the local 
 src/
   main.ts · app.module.ts
   core/        infrastructure, no business rules, never imports modules
-               config · database · http · security · queue · sms · mail · storage · audit · metrics · health
+               config · database · http · access · security · queue · sms · mail · storage · audit · metrics · health
                sync (shared pull/push mechanics: revisions, last change wins, deletions; no business rules)
   common/      small tools used by 2+ modules, no business rules
-               access · validation · time · money
+               validation · time · money
   modules/     each owns its tables and its business rules
                auth           phone codes, PIN sign-in, sessions and devices, admin sign-in
                users          users table, profile (/me), account deletion, admin team

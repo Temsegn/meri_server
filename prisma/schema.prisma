@@ -8,3 +8,25 @@ datasource db {
   // Migrations can't run through a connection pooler (Neon's "-pooler" host), so they use this one.
   directUrl = env("DIRECT_URL")
 }
+
+/// Background work (core/queue). Deleted when done; kept with its last error when it keeps failing.
+model Job {
+  id          String    @id @default(uuid()) @db.Uuid
+  type        String
+  payload     Json
+  runAt       DateTime  @default(now())
+  attempts    Int       @default(0)
+  /// Set while a worker runs the job; a job still locked after this time is picked up again.
+  lockedUntil DateTime?
+  lastError   String?
+  failedAt    DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([failedAt, runAt])
+}
+
+/// Text messages sent per day, Addis Ababa time (core/sms daily cap).
+model SmsDay {
+  day  DateTime @id @db.Date
+  sent Int
+}

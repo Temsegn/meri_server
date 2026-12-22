@@ -2,7 +2,11 @@ import type { INestApplication } from '@nestjs/common'
 import type { AddressInfo } from 'node:net'
 import type { createApp as CreateApp } from '../../src/app'
 
+import 'dotenv/config'
+
 process.env.NODE_ENV = 'test'
+// Tests use their own database (TEST_DATABASE_URL), migrated before each run by test/support/prepare-db.ts.
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL
 // Nest's dependency injection needs decorator metadata, which tsx doesn't emit, so tests start the compiled app.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { createApp } = require('../../dist/app') as { createApp: typeof CreateApp }
@@ -14,7 +18,7 @@ export type TestApi = {
 
 /** Starts the API on a free port against the local database. Refuses any other database. */
 export async function startApi(): Promise<TestApi> {
-  const host = new URL(process.env.DATABASE_URL ?? 'postgresql://unset').hostname
+  const host = new URL(process.env.DATABASE_URL ?? 'postgresql://unset').hostname // TEST_DATABASE_URL, see above
   if (!['localhost', '127.0.0.1'].includes(host)) throw new Error(`Tests only run against a local database, not "${host}".`)
   const app = await createApp()
   await app.listen(0, '127.0.0.1')
@@ -32,4 +36,13 @@ export async function startApi(): Promise<TestApi> {
       return { status: res.status, headers: res.headers, data: text ? JSON.parse(text) : null }
     },
   }
+}
+
+/**
+ * A provider from the running (compiled) app. `type` is the class from src, used for its name and its type;
+ * `file` is its path under src/ without the extension.
+ */
+export function provider<T>(api: TestApi, file: string, type: abstract new (...args: never[]) => T): T {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return api.app.get((require(`../../dist/${file}`) as Record<string, unknown>)[type.name] as never)
 }

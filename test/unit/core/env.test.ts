@@ -13,10 +13,12 @@ test('a bad environment stops the start with a readable list', () => {
   assert.notEqual(result.status, 0)
   assert.match(result.stderr, /DATABASE_URL: Required/)
   assert.match(result.stderr, /PORT: Expected number/)
+  assert.match(result.stderr, /APP_SECRET: Required/)
+  assert.match(result.stderr, /HASH_PEPPER: Required/)
 })
 
 test('CORS origins are split and trimmed', () => {
-  const result = load({ DATABASE_URL: 'postgresql://u:p@localhost:5432/db', CORS_ORIGINS: 'https://a.example, https://b.example,' })
+  const result = load({ DATABASE_URL: 'postgresql://u:p@localhost:5432/db', APP_SECRET: 'a'.repeat(32), HASH_PEPPER: 'b'.repeat(32), CORS_ORIGINS: 'https://a.example, https://b.example,' })
   assert.equal(result.status, 0, result.stderr)
   assert.deepEqual(JSON.parse(result.stdout).CORS_ORIGINS, ['https://a.example', 'https://b.example'])
 })

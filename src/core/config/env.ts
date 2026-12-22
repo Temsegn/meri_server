@@ -1,6 +1,9 @@
 import 'dotenv/config'
 import { z } from 'zod'
 
+const secret = z.string().min(32, 'Use at least 32 characters: openssl rand -base64 48')
+const flag = z.enum(['true', 'false']).transform((value) => value === 'true')
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -10,6 +13,16 @@ const schema = z.object({
     .string()
     .default('')
     .transform((value) => value.split(',').map((origin) => origin.trim()).filter(Boolean)),
+  /** Signs tokens and keys code digests. Changing it signs everyone out. */
+  APP_SECRET: secret,
+  /** Mixed into every PIN and password hash. Never change it: every PIN and password would stop working. */
+  HASH_PEPPER: secret,
+  /** Runs background jobs in this process. Turn off on API servers once a separate worker runs them. */
+  RUN_JOBS: flag.default('true'),
+  /** "console" prints messages instead of sending them; production refuses to use it. */
+  SMS_PROVIDER: z.enum(['console']).default('console'),
+  /** Most SMS per day (Addis Ababa time). Protects the SMS budget from abuse. */
+  SMS_DAILY_LIMIT: z.coerce.number().int().positive().default(20_000),
 })
 
 const parsed = schema.safeParse(process.env)

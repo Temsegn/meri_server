@@ -10,7 +10,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "test": "node --test --import tsx 'test/unit/**/*.test.ts'",
-    "test:e2e": "nest build && node --test --test-concurrency=1 --import tsx 'test/e2e/**/*.test.ts'"
+    "test:e2e": "nest build && tsx test/support/prepare-db.ts && node --test --test-concurrency=1 --import tsx 'test/e2e/**/*.test.ts'"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.10",

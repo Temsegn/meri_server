@@ -1,7 +1,9 @@
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common'
 import { ThrottlerException } from '@nestjs/throttler'
+import { Prisma } from '@prisma/client'
 import type { Request, Response } from 'express'
 import { AppError, type FieldErrors } from './app-error'
+import { busy } from './busy'
 
 type Body = { error: { code: string; message: string; fields?: FieldErrors; requestId: string } }
 
@@ -23,6 +25,10 @@ export class ErrorFilter implements ExceptionFilter {
   private describe(exception: unknown, requestId: string) {
     if (exception instanceof AppError) {
       return { status: exception.getStatus(), code: exception.code, message: exception.message, fields: exception.fields }
+    }
+    if (isDatabaseOverloaded(exception)) {
+      this.logger.warn(`id=${requestId} database busy: ${(exception as Error).message.split('\n')[0]}`)
+      return { status: HttpStatus.SERVICE_UNAVAILABLE, code: busy().code, message: busy().message }
     }
     if (exception instanceof ThrottlerException) {
       return { status: HttpStatus.TOO_MANY_REQUESTS, code: 'TOO_MANY_REQUESTS', message: 'Too many requests. Please wait a moment.' }
@@ -46,4 +52,12 @@ function clientErrorStatus(exception: unknown) {
         ? (exception as { status: unknown }).status
         : undefined
   return typeof status === 'number' && status >= 400 && status < 500 ? status : undefined
+}
+
+/** No free database connection in time (P2024), a transaction couldn't start (P2028), or the database is unreachable. */
+function isDatabaseOverloaded(exception: unknown) {
+  return (
+    (exception instanceof Prisma.PrismaClientKnownRequestError && ['P2024', 'P2028'].includes(exception.code)) ||
+    exception instanceof Prisma.PrismaClientInitializationError
+  )
 }
