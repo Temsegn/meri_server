@@ -1,0 +1,10 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Migrations can't run through a connection pooler (Neon's "-pooler" host), so they use this one.
+  directUrl = env("DIRECT_URL")
+}
