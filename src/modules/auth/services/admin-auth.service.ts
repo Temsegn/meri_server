@@ -1,14 +1,17 @@
-import { Injectable } from '@nestjs/common'
+import { Injectable, type OnModuleInit } from '@nestjs/common'
 import { env } from '../../../core/config/env'
+import type { Db } from '../../../core/database/db'
+import { lock } from '../../../core/database/locks'
 import { PrismaService } from '../../../core/database/prisma.service'
 import { MailService } from '../../../core/mail/mail.service'
 import { EventBus } from '../../../core/queue/event-bus.service'
+import { JobQueue } from '../../../core/queue/job-queue.service'
 import { HashingService } from '../../../core/security/hashing.service'
 import { randomToken, sha256 } from '../../../core/security/secrets'
 import { TokenService } from '../../../core/security/token.service'
 import { toPublicUser } from '../../users/dto/public-user'
 import { UsersService } from '../../users/services/users.service'
-import { ADMIN_CHALLENGE_TTL_SECONDS, ADMIN_SESSION_HOURS, INVITE_TTL_HOURS, PASSWORD_MAX_TRIES, TOKEN_PURPOSE } from '../constants/auth.constants'
+import { ADMIN_CHALLENGE_TTL_SECONDS, ADMIN_SESSION_HOURS, INVITE_TTL_HOURS, PASSWORD_MAX_TRIES, RESET_LINK, TOKEN_PURPOSE } from '../constants/auth.constants'
 import { AuthErrors } from '../constants/auth.errors'
 import { SignedIn } from '../events/signed-in.event'
 import { AdminInviteRepository } from '../repositories/admin-invite.repository'
@@ -18,14 +21,17 @@ import { SessionService } from './session.service'
 /** "+251911223344" → "+2519••••••44": enough to recognise one's own number. */
 const maskPhone = (phone: string) => `${phone.slice(0, 5)}${'•'.repeat(phone.length - 7)}${phone.slice(-2)}`
 
+const RESET_JOB = 'auth.admin-password-reset'
+
 const adminSessionEnd = () => new Date(Date.now() + ADMIN_SESSION_HOURS * 3_600_000)
 
 /**
  * Super admins: email and password, then an SMS code, on every sign-in. New admins are invited by email and prove their
- * phone before they can sign in; inviting an existing admin again resets their password and unlocks them.
+ * phone before they can sign in. A forgotten password, or a new invite for an existing admin, sends a reset link that
+ * works the same way: email link, then SMS code, then the new password. It also unlocks the account.
  */
 @Injectable()
-export class AdminAuthService {
+export class AdminAuthService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly users: UsersService,
@@ -36,7 +42,12 @@ export class AdminAuthService {
     private readonly tokens: TokenService,
     private readonly mail: MailService,
     private readonly events: EventBus,
+    private readonly jobs: JobQueue,
   ) {}
+
+  onModuleInit() {
+    this.jobs.handle(RESET_JOB, (payload: { email: string }) => this.sendResetLink(payload), { maxAttempts: 3 })
+  }
 
   /** Step 1: the password. Unknown emails and wrong passwords get the same answer. */
   async signIn(email: string, password: string) {
@@ -64,27 +75,60 @@ export class AdminAuthService {
     const existing = await this.users.findCredentials({ email: input.email })
     const phoneOwner = await this.users.findCredentials({ phone: input.phone })
     if (phoneOwner && phoneOwner.id !== existing?.id) throw AuthErrors.phoneBelongsToOther()
+    const invite = { ...input, invitedById }
+    const link = await this.prisma.$transaction((tx) => this.createLink(tx, invite, INVITE_TTL_HOURS))
+    await this.mailLink(existing ? 'reset' : 'invite', invite, link)
+    return { email: input.email, expiresAt: link.expiresAt, ...(this.mail.printsOnly ? { devToken: link.token } : {}) }
+  }
 
+  /** Answers at once and the same for every email; a job mails the link only if the email is an admin's. */
+  async forgotPassword(email: string) {
+    await this.jobs.add(RESET_JOB, { email })
+  }
+
+  /**
+   * The forgotten-password link is a self-invite: the same accept page then asks for an SMS code to the admin's own phone
+   * before the new password is set, so a reset needs both the email inbox and the phone.
+   */
+  private async sendResetLink({ email }: { email: string }) {
+    const admin = await this.users.findCredentials({ email })
+    if (admin?.role !== 'SUPER_ADMIN') return
+    const invite = { name: admin.name, email, phone: admin.phone, invitedById: admin.id }
+    // Locked, so requests at the same moment can't each send a link.
+    const link = await this.prisma.$transaction(async (tx) => {
+      await lock(tx, `admin-reset:${email}`)
+      if (await this.invites.sentSince(tx, email, new Date(Date.now() - RESET_LINK.resendSeconds * 1_000))) return null
+      return this.createLink(tx, invite, RESET_LINK.ttlHours)
+    })
+    if (link) await this.mailLink('reset', invite, link)
+  }
+
+  /** A one-time link; only its hash is stored, and it replaces any earlier unused link for the email. */
+  private async createLink(db: Db, invite: { name: string; email: string; phone: string; invitedById: string }, ttlHours: number) {
     const token = randomToken()
-    const expiresAt = new Date(Date.now() + INVITE_TTL_HOURS * 3_600_000)
-    const { id } = await this.prisma.$transaction((tx) => this.invites.replace(tx, { ...input, tokenHash: sha256(token), invitedById, expiresAt }))
+    const expiresAt = new Date(Date.now() + ttlHours * 3_600_000)
+    const { id } = await this.invites.replace(db, { ...invite, tokenHash: sha256(token), expiresAt })
+    return { id, token, ttlHours, expiresAt }
+  }
+
+  /** A link that was never sent must not replace one that was. */
+  private async mailLink(kind: 'invite' | 'reset', invite: { name: string; email: string }, link: { id: string; token: string; ttlHours: number }) {
+    const expires = `${link.ttlHours} hour${link.ttlHours === 1 ? '' : 's'}`
     try {
       await this.mail.send({
-        to: input.email,
-        subject: existing ? 'Reset your Meri admin password' : 'You’re invited to the Meri admin',
+        to: invite.email,
+        subject: kind === 'reset' ? 'Reset your Meri admin password' : 'You’re invited to the Meri admin',
         text: [
-          `Hello ${input.name},`,
-          `Open this link to ${existing ? 'set a new password' : 'set up your admin account'}. It works once and expires in ${INVITE_TTL_HOURS} hours:`,
-          `${env.ADMIN_SITE_URL}/accept-invite?token=${token}`,
-          'If you didn’t expect this, ignore this email.',
+          `Hello ${invite.name},`,
+          `Open this link to ${kind === 'reset' ? 'set a new password' : 'set up your admin account'}. It works once and expires in ${expires}. You’ll also confirm your phone with an SMS code:`,
+          `${env.ADMIN_SITE_URL}/accept-invite?token=${link.token}`,
+          'If you didn’t ask for this, ignore this email. Nothing changes until the link is used.',
         ].join('\n\n'),
       })
     } catch (error) {
-      // An invite that was never sent must not replace one that was.
-      await this.invites.delete(id)
+      await this.invites.delete(link.id)
       throw error
     }
-    return { email: input.email, expiresAt, ...(this.mail.printsOnly ? { devToken: token } : {}) }
   }
 
   /** The link proves the email and the SMS proof the phone. Then the admin exists (or is reset) and is signed in. */

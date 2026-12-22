@@ -2,10 +2,12 @@ import assert from 'node:assert/strict'
 import { randomInt, randomUUID } from 'node:crypto'
 import { after, before, test } from 'node:test'
 import { PrismaService } from '../../../src/core/database/prisma.service'
+import { MailService } from '../../../src/core/mail/mail.service'
 import { HashingService } from '../../../src/core/security/hashing.service'
 import { AuthCleanupJob } from '../../../src/modules/auth/jobs/auth-cleanup.job'
 import { provider, startApi, type TestApi } from '../../support/app'
 import { authHelpers, errorCode, newPhone } from '../../support/auth'
+import { waitFor } from '../../support/wait'
 
 let api: TestApi
 let prisma: PrismaService
@@ -119,6 +121,48 @@ test('invite again: resets a forgotten password, unlocks, and signs out the old 
   assert.equal(accepted.data.user.id, admin.id)
   assert.equal(errorCode(await call('GET', '/auth/sessions', undefined, old.accessToken)), 'UNAUTHENTICATED')
   await adminSignIn(admin.email, 'a brand new password')
+})
+
+/** The background job that mails a reset link has run for this email. */
+const resetJobDone = (email: string) =>
+  waitFor(async () => (await prisma.job.count({ where: { type: 'auth.admin-password-reset', payload: { path: ['email'], equals: email } } })) === 0)
+
+test('forgot password: same answer for every email; the emailed link plus an SMS code set a new password', async () => {
+  const mail = provider(api, 'core/mail/mail.service', MailService)
+  const sent: { to: string; text: string }[] = []
+  const send = mail.send.bind(mail)
+  mail.send = async (message) => {
+    sent.push(message)
+    return send(message)
+  }
+  try {
+    const admin = await createAdmin()
+    const old = await adminSignIn(admin.email)
+    for (let i = 0; i < 5; i++) await call('POST', '/auth/admin/sign-in', { email: admin.email, password: 'wrong password!' })
+    const appUser = await helpers.register()
+    const appUserEmail = newEmail()
+    await prisma.user.update({ where: { id: appUser.user.id }, data: { email: appUserEmail } })
+    const stranger = newEmail()
+
+    const answers = await Promise.all([admin.email, admin.email, stranger, appUserEmail].map((email) => call('POST', '/auth/admin/password/forgot', { email })))
+    assert.deepEqual(answers.map((res) => [res.status, res.data]), Array(4).fill([202, null]), 'nobody learns who is an admin')
+    await Promise.all([admin.email, stranger, appUserEmail].map(resetJobDone))
+    assert.deepEqual(sent.map((message) => message.to), [admin.email], 'one email, only to the admin, even when asked twice')
+
+    const token = /token=([\w-]+)/.exec(sent[0].text)?.[1]
+    assert.ok(token)
+    const otherNumber = (await helpers.proveNumber(newPhone())).proof
+    assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token, proof: otherNumber, password: 'a brand new password' })), 'PHONE_MISMATCH', 'the link alone is not enough')
+    const { proof } = await helpers.proveNumber(admin.phone)
+    const reset = await call('POST', '/auth/admin/invite/accept', { token, proof, password: 'a brand new password', device: 'Admin laptop' })
+    assert.equal(reset.status, 200, JSON.stringify(reset.data))
+    assert.equal(reset.data.user.id, admin.id)
+    assert.equal(errorCode(await call('GET', '/auth/sessions', undefined, old.accessToken)), 'UNAUTHENTICATED', 'old sessions end')
+    assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token, proof, password: 'another new password' })), 'INVITE_INVALID', 'a link works once')
+    await adminSignIn(admin.email, 'a brand new password')
+  } finally {
+    mail.send = MailService.prototype.send.bind(mail)
+  }
 })
 
 test('password change: needs the current password; other sessions are signed out', async () => {

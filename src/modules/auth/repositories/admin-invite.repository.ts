@@ -13,6 +13,11 @@ export class AdminInviteRepository {
     return db.adminInvite.create({ data, select: { id: true } })
   }
 
+  /** True when a link for this email was sent after `since` and is still unused. */
+  async sentSince(db: Db, email: string, since: Date) {
+    return (await db.adminInvite.count({ where: { email, acceptedAt: null, createdAt: { gt: since } } })) > 0
+  }
+
   async delete(id: string) {
     await this.prisma.adminInvite.deleteMany({ where: { id } })
   }

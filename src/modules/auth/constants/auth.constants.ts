@@ -27,6 +27,8 @@ export const PASSWORD_MAX_TRIES = 5
 export const ADMIN_CHALLENGE_TTL_SECONDS = 10 * 60
 
 export const INVITE_TTL_HOURS = 48
+/** A forgotten-password link: short-lived, and at most one email a minute per address. */
+export const RESET_LINK = { ttlHours: 1, resendSeconds: 60 } as const
 
 /** Admin sign-in is rare; 20 a minute per IP is plenty and slows password guessing. */
 export const ADMIN_RATE_LIMIT = { default: { limit: 20, ttl: 60_000 } }

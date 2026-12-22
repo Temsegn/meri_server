@@ -12,12 +12,14 @@ import {
   adminVerifySchema,
   type ChangePasswordDto,
   changePasswordSchema,
+  type ForgotPasswordDto,
+  forgotPasswordSchema,
   type InviteAdminDto,
   inviteAdminSchema,
 } from '../dto/admin.dto'
 import { AdminAuthService } from '../services/admin-auth.service'
 
-/** Admin website: sign-in (password, then SMS), invites, password change. */
+/** Admin website: sign-in (password, then SMS), invites, forgotten and changed passwords. */
 @Throttle(ADMIN_RATE_LIMIT)
 @Controller('auth/admin')
 export class AdminController {
@@ -48,6 +50,14 @@ export class AdminController {
   @Post('invite/accept')
   acceptInvite(@Body(new ZodPipe(acceptInviteSchema)) body: AcceptInviteDto) {
     return this.admins.acceptInvite(body)
+  }
+
+  /** Always 202, so the answer never tells whether the email belongs to an admin. */
+  @Public()
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Post('password/forgot')
+  forgotPassword(@Body(new ZodPipe(forgotPasswordSchema)) body: ForgotPasswordDto) {
+    return this.admins.forgotPassword(body.email)
   }
 
   @SuperAdmin()
