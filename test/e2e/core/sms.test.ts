@@ -19,9 +19,9 @@ const today = () => new Date(new Date(Date.now() + 3 * 3_600_000).toISOString().
 const sentToday = async () => (await prisma.smsDay.findUnique({ where: { day: today() } }))?.sent ?? 0
 const queued = () => prisma.job.count({ where: { type: 'sms.send', failedAt: null } })
 
-test('a text is queued in the caller’s transaction, sent, and counted for the day', async () => {
+test('a text is counted for the day, queued and sent', async () => {
   const before = await sentToday()
-  await prisma.$transaction((tx) => sms.send(tx, { phone: '+251911223344', text: 'hello' }))
+  await sms.send({ phone: '+251911223344', text: 'hello' })
   assert.equal(await sentToday(), before + 1)
   await waitFor(async () => (await queued()) === 0)
 })
@@ -31,7 +31,7 @@ test('past the daily cap texts are refused with 503 SMS_UNAVAILABLE', async () =
   await prisma.smsDay.upsert({ where: { day: today() }, create: { day: today(), sent: 20_000 }, update: { sent: 20_000 } })
   try {
     await assert.rejects(
-      prisma.$transaction((tx) => sms.send(tx, { phone: '+251911223344', text: 'over' })),
+      sms.send({ phone: '+251911223344', text: 'over' }),
       (error: { code: string; getStatus: () => number }) => error.code === 'SMS_UNAVAILABLE' && error.getStatus() === 503,
     )
     assert.equal(await queued(), 0)

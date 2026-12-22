@@ -1,0 +1,40 @@
+import { Injectable } from '@nestjs/common'
+import type { Db } from '../../../core/database/db'
+import { PrismaService } from '../../../core/database/prisma.service'
+
+/** The only code that touches the Session table. */
+@Injectable()
+export class SessionRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  create(db: Db, data: { userId: string; device: string; refreshHash: string }) {
+    return db.session.create({ data, select: { id: true } })
+  }
+
+  /** Swaps the current refresh token for a new one in one statement; null when the token isn't current. */
+  async rotate(currentHash: string, nextHash: string) {
+    const { count } = await this.prisma.session.updateMany({
+      where: { refreshHash: currentHash, revokedAt: null },
+      data: { refreshHash: nextHash, previousRefreshHash: currentHash, rotatedAt: new Date() },
+    })
+    return count === 1 ? this.prisma.session.findUnique({ where: { refreshHash: nextHash }, select: { id: true, userId: true } }) : null
+  }
+
+  findByPreviousHash(previousHash: string) {
+    return this.prisma.session.findUnique({ where: { previousRefreshHash: previousHash }, select: { id: true, userId: true, rotatedAt: true, revokedAt: true } })
+  }
+
+  /** A retry with the previous token: a new current token; the grace window stays where it was. */
+  replaceCurrent(id: string, nextHash: string) {
+    return this.prisma.session.update({ where: { id }, data: { refreshHash: nextHash }, select: { id: true, userId: true } })
+  }
+
+  async revoke(id: string) {
+    await this.prisma.session.updateMany({ where: { id, revokedAt: null }, data: { revokedAt: new Date() } })
+  }
+
+  async roleIfLive(id: string, userId: string) {
+    const session = await this.prisma.session.findFirst({ where: { id, userId, revokedAt: null }, select: { user: { select: { role: true } } } })
+    return session ? { role: session.user.role } : null
+  }
+}

@@ -1,5 +1,4 @@
 import { HttpStatus, Injectable, Logger, type OnModuleInit } from '@nestjs/common'
-import type { Prisma } from '@prisma/client'
 import { env } from '../config/env'
 import { PrismaService } from '../database/prisma.service'
 import { AppError } from '../http/app-error'
@@ -27,17 +26,22 @@ export class SmsService implements OnModuleInit {
     this.jobs.handle<Sms>('sms.send', (sms) => this.deliver(sms), { maxAttempts: 3 })
   }
 
-  /** Queues a text inside the caller's transaction. Throws 503 SMS_UNAVAILABLE when no provider is set or the cap is reached. */
-  async send(tx: Prisma.TransactionClient, sms: Sms) {
-    if (env.SMS_PROVIDER === 'console' && env.NODE_ENV === 'production') throw unavailable()
-    await this.countToday()
-    await this.jobs.add('sms.send', sms, { tx })
+  /** True when texts are only printed (development), so a caller may show the code to the developer. */
+  get printsOnly() {
+    return env.SMS_PROVIDER === 'console'
   }
 
   /**
-   * Counted outside the caller's transaction, so a rush doesn't queue behind one locked counter row.
-   * If the caller's change is later rolled back, the count is one too high, which is fine for a budget cap.
+   * Counts the text against today's cap and queues it. Call it with no transaction open: the counter is a single
+   * statement, so a rush never waits behind a locked row or a second connection.
+   * Throws 503 SMS_UNAVAILABLE when no real provider is set in production or the cap is reached.
    */
+  async send(sms: Sms) {
+    if (this.printsOnly && env.NODE_ENV === 'production') throw unavailable()
+    await this.countToday()
+    await this.jobs.add('sms.send', sms)
+  }
+
   private async countToday() {
     const today = new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10) // Addis Ababa is UTC+3
     const counted = await this.prisma.$executeRaw`

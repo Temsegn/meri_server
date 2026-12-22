@@ -10,6 +10,7 @@ npm run dev            # http://localhost:4000/api/v1
 npm run typecheck
 npm test               # unit tests
 npm run test:e2e       # builds, migrates TEST_DATABASE_URL, runs the API in-process against it
+npm run test:load      # 1,000 sign-ups at once against a local API (API_URL)
 ```
 
 ## Layout
@@ -63,6 +64,18 @@ constants/         limits and fixed values
 Each data module syncs its own records: its own pull and push endpoints and its own tables, built on `core/sync`.
 Modules read from each other through exported services and react to each other through events.
 No module writes another module's tables, and there are no import cycles.
+
+## Endpoints
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `POST /auth/phone/code` | `phone` | `expiresInSeconds`, `resendAfterSeconds` (+ `devCode` in development) |
+| `POST /auth/phone/verify` | `phone`, `code` | `proof` (15 min, works once), `registered`, `firstName`, `pinLocked` |
+| `POST /auth/register` | `proof`, `name`, `pin`, `device` | `user`, `accessToken`, `refreshToken`, `accessTokenExpiresIn` |
+| `POST /auth/sign-in` | `proof`, `pin`, `device` | same as register |
+| `POST /auth/refresh` | `refreshToken` | `accessToken`, `refreshToken`, `accessTokenExpiresIn` |
+
+Every other route needs `Authorization: Bearer <accessToken>`.
 
 ## Errors
 

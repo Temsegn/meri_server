@@ -30,3 +30,54 @@ model SmsDay {
   day  DateTime @id @db.Date
   sent Int
 }
+
+enum Role {
+  USER
+  SUPER_ADMIN
+}
+
+/// Owned by the users module.
+model User {
+  id          String    @id @default(uuid()) @db.Uuid
+  /// +251 and 9 digits, proven by an SMS code.
+  phone       String    @unique
+  name        String
+  role        Role      @default(USER)
+  pinHash     String
+  /// Wrong PINs in a row; at the limit the PIN is locked until it is reset by SMS.
+  pinFailures Int       @default(0)
+  createdAt   DateTime  @default(now())
+  sessions    Session[]
+}
+
+/// Owned by the auth module. One row per SMS code sent.
+model PhoneCode {
+  id         String    @id @default(uuid()) @db.Uuid
+  phone      String
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  /// Set when the right code was entered; the app then holds a proof token for this row.
+  verifiedAt DateTime?
+  /// Set when that proof was used; each proof works once.
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, createdAt])
+}
+
+/// Owned by the auth module. One row per signed-in device; users stay signed in until it is revoked.
+model Session {
+  id                  String    @id @default(uuid()) @db.Uuid
+  userId              String    @db.Uuid
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device              String
+  refreshHash         String    @unique
+  /// The token before the last rotation, accepted briefly for a phone that lost the answer.
+  previousRefreshHash String?   @unique
+  rotatedAt           DateTime?
+  revokedAt           DateTime?
+  createdAt           DateTime  @default(now())
+
+  @@index([userId])
+}
