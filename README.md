@@ -90,7 +90,7 @@ No module writes another module's tables, and there are no import cycles.
 | `POST /auth/admin/sign-in` | `email`, `password` | `challenge`, `maskedPhone`; an SMS code goes to the admin's phone |
 | `POST /auth/admin/sign-in/verify` | `challenge`, `code`, `device` | `user`, tokens; the session ends after 12 hours |
 | `POST /auth/admin/invite` | `name`, `email`, `phone` (super admin) | 201; emails a link (48 hours); inviting an existing admin resets their password |
-| `POST /auth/admin/password/forgot` | `email` | 202 always; an admin's email gets a reset link (1 hour), used on the accept page with an SMS code |
+| `POST /auth/admin/password/forgot` | `email` | 202 always; an admin's email gets a reset link (1 hour, at most 3 an hour), used on the accept page with an SMS code |
 | `POST /auth/admin/invite/accept` | `token`, `proof`, `password`, `device` | `user`, tokens |
 | `POST /auth/admin/password/change` | `currentPassword`, `newPassword` (super admin) | 204; other sessions are signed out |
 

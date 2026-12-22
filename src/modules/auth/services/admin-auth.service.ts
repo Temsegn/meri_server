@@ -94,10 +94,10 @@ export class AdminAuthService implements OnModuleInit {
     const admin = await this.users.findCredentials({ email })
     if (admin?.role !== 'SUPER_ADMIN') return
     const invite = { name: admin.name, email, phone: admin.phone, invitedById: admin.id }
-    // Locked, so requests at the same moment can't each send a link.
+    // Locked, so requests at the same moment can't get past the hourly limit together.
     const link = await this.prisma.$transaction(async (tx) => {
-      await lock(tx, `admin-reset:${email}`)
-      if (await this.invites.sentSince(tx, email, new Date(Date.now() - RESET_LINK.resendSeconds * 1_000))) return null
+      await lock(tx, `admin-reset:${admin.id}`)
+      if ((await this.invites.countSelfResetsSince(tx, admin.id, new Date(Date.now() - 3_600_000))) >= RESET_LINK.perHour) return null
       return this.createLink(tx, invite, RESET_LINK.ttlHours)
     })
     if (link) await this.mailLink('reset', invite, link)

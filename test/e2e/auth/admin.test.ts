@@ -144,13 +144,16 @@ test('forgot password: same answer for every email; the emailed link plus an SMS
     await prisma.user.update({ where: { id: appUser.user.id }, data: { email: appUserEmail } })
     const stranger = newEmail()
 
-    const answers = await Promise.all([admin.email, admin.email, stranger, appUserEmail].map((email) => call('POST', '/auth/admin/password/forgot', { email })))
-    assert.deepEqual(answers.map((res) => [res.status, res.data]), Array(4).fill([202, null]), 'nobody learns who is an admin')
+    const emails = [...Array(5).fill(admin.email), stranger, appUserEmail]
+    const answers = await Promise.all(emails.map((email) => call('POST', '/auth/admin/password/forgot', { email })))
+    assert.deepEqual(answers.map((res) => [res.status, res.data]), Array(7).fill([202, null]), 'nobody learns who is an admin, or about the limit')
     await Promise.all([admin.email, stranger, appUserEmail].map(resetJobDone))
-    assert.deepEqual(sent.map((message) => message.to), [admin.email], 'one email, only to the admin, even when asked twice')
+    assert.deepEqual(sent.map((message) => message.to), Array(3).fill(admin.email), '3 emails an hour, only to the admin, even when asked 5 times at once')
 
-    const token = /token=([\w-]+)/.exec(sent[0].text)?.[1]
-    assert.ok(token)
+    const [first, , token] = sent.map((message) => /token=([\w-]+)/.exec(message.text)?.[1])
+    assert.ok(first && token)
+    const proofForOld = (await helpers.proveNumber(admin.phone)).proof
+    assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token: first, proof: proofForOld, password: 'a brand new password' })), 'INVITE_INVALID', 'only the latest link works')
     const otherNumber = (await helpers.proveNumber(newPhone())).proof
     assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token, proof: otherNumber, password: 'a brand new password' })), 'PHONE_MISMATCH', 'the link alone is not enough')
     const { proof } = await helpers.proveNumber(admin.phone)
