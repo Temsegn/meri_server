@@ -186,3 +186,14 @@ model Notification {
 
   @@index([userId, createdAt])
 }
+
+/// Owned by the notifications module: which kinds of push message a user turned off. No row means all are on;
+/// security alerts can't be turned off, so they have no column. The in-app list keeps every item either way.
+model NotificationSettings {
+  userId     String   @id @db.Uuid
+  message    Boolean  @default(true)
+  payment    Boolean  @default(true)
+  withdrawal Boolean  @default(true)
+  reward     Boolean  @default(true)
+  updatedAt  DateTime @updatedAt
+}

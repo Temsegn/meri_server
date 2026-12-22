@@ -33,6 +33,10 @@ const schema = z.object({
   AFROMESSAGE_SENDER: optionalText,
   /** Most SMS per day (Addis Ababa time). Protects the SMS budget from abuse. */
   SMS_DAILY_LIMIT: z.coerce.number().int().positive().default(20_000),
+  /** "console" prints push messages instead of sending them; "fcm" sends them with Firebase Cloud Messaging. */
+  PUSH_PROVIDER: z.enum(['console', 'fcm']).default('console'),
+  /** Path to the Firebase service-account JSON file (secret). Required when PUSH_PROVIDER=fcm. */
+  FIREBASE_SERVICE_ACCOUNT_FILE: optionalText,
   /** smtp(s)://user:pass@host:port. Unset: emails are printed (development only; production refuses to send). */
   SMTP_URL: optionalUrl,
   MAIL_FROM: z.string().min(3).default('Meri <no-reply@meri.et>'),
@@ -41,6 +45,10 @@ const schema = z.object({
 }).refine((env) => env.SMS_PROVIDER !== 'afromessage' || env.AFROMESSAGE_TOKEN, {
   message: 'Set AFROMESSAGE_TOKEN to send texts with AfroMessage.',
   path: ['AFROMESSAGE_TOKEN'],
+})
+.refine((env) => env.PUSH_PROVIDER !== 'fcm' || env.FIREBASE_SERVICE_ACCOUNT_FILE, {
+  message: 'Set FIREBASE_SERVICE_ACCOUNT_FILE to send push messages with Firebase.',
+  path: ['FIREBASE_SERVICE_ACCOUNT_FILE'],
 })
 
 const parsed = schema.safeParse(process.env)

@@ -7,6 +7,7 @@ import { HealthController } from './health/health.controller'
 import { ErrorFilter } from './http/error.filter'
 import { RequestLogMiddleware } from './http/request-log.middleware'
 import { MailModule } from './mail/mail.module'
+import { PushModule } from './push/push.module'
 import { QueueModule } from './queue/queue.module'
 import { SecurityModule } from './security/security.module'
 import { SmsModule } from './sms/sms.module'
@@ -17,7 +18,7 @@ import { SmsModule } from './sms/sms.module'
  * PIN tries) are kept in the database by the modules that own them, so they hold across servers.
  */
 @Module({
-  imports: [DatabaseModule, AuditModule, SecurityModule, QueueModule, SmsModule, MailModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 600 }])],
+  imports: [DatabaseModule, AuditModule, SecurityModule, QueueModule, SmsModule, MailModule, PushModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 600 }])],
   controllers: [HealthController],
   providers: [
     { provide: APP_FILTER, useClass: ErrorFilter },

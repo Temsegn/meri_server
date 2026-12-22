@@ -3,20 +3,25 @@ import type { NotificationType } from '@prisma/client'
 import type { AccessUser } from '../../../core/access/access'
 import type { Db } from '../../../core/database/db'
 import { PrismaService } from '../../../core/database/prisma.service'
+import { JobQueue } from '../../../core/queue/job-queue.service'
 import { NotificationsErrors } from '../constants/notifications.errors'
-import type { RegisterDeviceDto } from '../dto/notifications.dto'
+import type { RegisterDeviceDto, UpdateSettingsDto } from '../dto/notifications.dto'
+import { PUSH_JOB, type PushJob } from '../jobs/push-delivery.job'
 import { DeviceTokenRepository } from '../repositories/device-token.repository'
 import { NotificationRepository } from '../repositories/notification.repository'
+import { NotificationSettingsRepository } from '../repositories/notification-settings.repository'
 
 const PAGE_SIZE = 30
 
-/** The in-app list and the devices that receive push messages. */
+/** The in-app list, the devices that receive push messages, and which kinds of push a user wants. */
 @Injectable()
 export class NotificationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationRepository,
     private readonly devices: DeviceTokenRepository,
+    private readonly settings: NotificationSettingsRepository,
+    private readonly jobs: JobQueue,
   ) {}
 
   /** Called by the app after sign-in and whenever the push service gives the phone a new token. */
@@ -41,8 +46,26 @@ export class NotificationsService {
     return this.notifications.markAllRead(userId)
   }
 
-  /** Adds an item to the user's in-app list, inside the caller's transaction. Push delivery comes in the next step. */
-  notify(db: Db, userId: string, message: { type: NotificationType; title: string; body: string }) {
-    return this.notifications.create(db, { userId, ...message })
+  /** Security alerts are always on, so they aren't listed. */
+  getSettings(userId: string) {
+    return this.settings.find(this.prisma, userId)
+  }
+
+  updateSettings(userId: string, changes: UpdateSettingsDto) {
+    return this.settings.update(userId, changes)
+  }
+
+  /**
+   * Adds an item to the user's in-app list and, unless the user turned that kind off, queues a push to each of their
+   * signed-in devices: all inside the caller's transaction, so nothing is sent for a change that wasn't saved.
+   */
+  async notify(db: Db, userId: string, message: { type: NotificationType; title: string; body: string }, options: { exceptSessionId?: string } = {}) {
+    const item = await this.notifications.create(db, { userId, ...message })
+    if (message.type !== 'security' && !(await this.settings.find(db, userId))[message.type]) return item
+    for (const sessionId of await this.devices.sessionsOf(db, userId, options.exceptSessionId)) {
+      const job: PushJob = { sessionId, notificationId: item.id, ...message }
+      await this.jobs.add(PUSH_JOB, job, { tx: db })
+    }
+    return item
   }
 }

@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common'
+import { Global, Module } from '@nestjs/common'
 import { APP_GUARD } from '@nestjs/core'
 import { SessionValidator } from '../../core/access/access'
 import { AccessGuard } from '../../core/access/access.guard'
@@ -19,6 +19,8 @@ import { CredentialService } from './services/credential.service'
 import { PhoneVerificationService } from './services/phone-verification.service'
 import { SessionService } from './services/session.service'
 
+/** Global only to share core's SessionValidator, so other modules can check a session without importing auth. */
+@Global()
 @Module({
   imports: [UsersModule],
   controllers: [AuthController, AccountController, AdminController],
@@ -39,5 +41,6 @@ import { SessionService } from './services/session.service'
     { provide: SessionValidator, useExisting: SessionService },
     { provide: APP_GUARD, useClass: AccessGuard },
   ],
+  exports: [SessionValidator],
 })
 export class AuthModule {}

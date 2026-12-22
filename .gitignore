@@ -2,3 +2,5 @@ node_modules
 dist
 .env
 graphify-out
+# Firebase service-account key (secret)
+firebase-service-account.json

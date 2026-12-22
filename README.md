@@ -127,6 +127,13 @@ Super admins only; every call is written to the audit log:
 | `GET /notifications` | query `cursor` | `items` (30, newest first: `id`, `type`, `title`, `body`, `readAt`, `createdAt`), `nextCursor`, `unreadCount` |
 | `POST /notifications/:id/read` | | 204 |
 | `POST /notifications/read-all` | | 204 |
+| `GET /notifications/settings` | | `message`, `payment`, `withdrawal`, `reward`: which kinds of push are on (all at first) |
+| `PATCH /notifications/settings` | any of those four, `true`/`false` | the settings. Security alerts (new sign-in, PIN changed) can't be turned off |
+
+Every notification is kept in the list; a push goes to each signed-in device unless its kind is turned off.
+Pushes are sent in the background with retries; a signed-out device or uninstalled app is forgotten.
+`PUSH_PROVIDER=console` (default) prints them; `PUSH_PROVIDER=fcm` sends them with Firebase and needs
+`FIREBASE_SERVICE_ACCOUNT_FILE`, the path to the service-account JSON (a secret: never commit it).
 
 ## Errors
 
