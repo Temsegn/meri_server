@@ -33,22 +33,27 @@ export class UsersService {
     private readonly events: EventBus,
   ) {}
 
-  /** A live account; deleted ones are not found. */
+  /** A usable account; deleted and suspended ones are not found. */
   find(where: { id: string } | { phone: string } | { email: string }) {
     return this.users.find(where)
   }
 
-  /** A deleted account on this number, which signing up again can restore. */
-  findDeleted(phone: string) {
-    return this.users.findDeleted(phone)
+  /** Why the account on this number can't be used: deleted (an app user may restore it) or suspended. Null if neither. */
+  async findUnusable(phone: string) {
+    const user = await this.users.findUnusable(phone)
+    if (!user) return null
+    const deleted = Boolean(user.deletedAt) && user.role === 'USER'
+    return { id: user.id, name: user.name, deleted, suspended: Boolean(user.suspendedAt), suspendReason: user.suspendReason }
   }
 
   create(db: Db, data: { phone: string; name: string }) {
     return unique(this.users.create(db, data))
   }
 
-  createAdmin(db: Db, data: { email: string; phone: string; name: string }) {
-    return unique(this.users.createAdmin(db, data))
+  /** A removed super admin with this email comes back instead of a second account being made. */
+  async createAdmin(db: Db, data: { email: string; phone: string; name: string }) {
+    const removed = await this.users.findRemovedAdmin(db, data.email)
+    return unique(removed ? this.users.reinstateAdmin(db, removed.id, { name: data.name, phone: data.phone }) : this.users.createAdmin(db, data))
   }
 
   update(userId: string, changes: UpdateMeDto) {

@@ -10,6 +10,10 @@ import { PhoneVerificationService } from './phone-verification.service'
 import { CredentialService } from './credential.service'
 import { SessionService } from './session.service'
 
+/** Deleted comes first: a deleted account can be restored, and restore then tells about a suspension. */
+const unusableError = (account: { deleted: boolean; suspendReason: string | null }) =>
+  account.deleted ? AuthErrors.accountDeleted() : AuthErrors.accountSuspended(account.suspendReason)
+
 /** App users: SMS code, then name and PIN to register, or the PIN to sign in. */
 @Injectable()
 export class AuthService {
@@ -30,8 +34,11 @@ export class AuthService {
     const proof = await this.phone.issueProof(await this.phone.confirm(phone, code))
     const user = await this.users.find({ phone })
     if (!user) {
-      const deleted = await this.users.findDeleted(phone)
-      return deleted ? { ...proof, registered: true, deleted: true, firstName: deleted.name.split(' ')[0] } : { ...proof, registered: false }
+      const unusable = await this.users.findUnusable(phone)
+      if (!unusable) return { ...proof, registered: false }
+      const firstName = unusable.name.split(' ')[0]
+      if (unusable.deleted) return { ...proof, registered: true, deleted: true, firstName }
+      return { ...proof, registered: true, suspended: unusable.suspended, firstName }
     }
     if (user.role !== 'USER') return { ...proof, registered: true }
     return { ...proof, registered: true, firstName: user.name.split(' ')[0], pinLocked: await this.credentials.isLocked(user.id, PIN_MAX_TRIES) }
@@ -40,7 +47,8 @@ export class AuthService {
   async register(input: { proof: string; name: string; pin: string; device: string }) {
     const proof = await this.phone.readProof(input.proof)
     await this.phone.assertUnused(proof)
-    if (await this.users.findDeleted(proof.phone)) throw AuthErrors.accountDeleted()
+    const unusable = await this.users.findUnusable(proof.phone)
+    if (unusable) throw unusableError(unusable)
     const pin = await this.credentials.hash('pin', input.pin)
     return this.prisma.$transaction(async (tx) => {
       await this.phone.use(tx, proof)
@@ -85,12 +93,13 @@ export class AuthService {
   async restore(input: { proof: string; pin: string; device: string }) {
     const proof = await this.phone.readProof(input.proof)
     await this.phone.assertUnused(proof)
-    const deleted = await this.users.findDeleted(proof.phone)
-    if (!deleted) throw AuthErrors.nothingToRestore()
+    const account = await this.users.findUnusable(proof.phone)
+    if (!account?.deleted) throw AuthErrors.nothingToRestore()
+    if (account.suspended) throw AuthErrors.accountSuspended(account.suspendReason)
     const pin = await this.credentials.hash('pin', input.pin)
     return this.prisma.$transaction(async (tx) => {
       await this.phone.use(tx, proof)
-      const user = await this.users.restore(tx, deleted.id)
+      const user = await this.users.restore(tx, account.id)
       await this.credentials.save(tx, user.id, pin)
       const { sessionId, tokens } = await this.sessions.start(tx, user.id, input.device)
       await this.events.publish(tx, SignedIn, { userId: user.id, sessionId, device: input.device })
@@ -114,7 +123,10 @@ export class AuthService {
   /** The app account for this number. Super admins use the admin sign-in. */
   private async appUser(phone: string) {
     const user = await this.users.find({ phone })
-    if (!user) throw (await this.users.findDeleted(phone)) ? AuthErrors.accountDeleted() : AuthErrors.notRegistered()
+    if (!user) {
+      const unusable = await this.users.findUnusable(phone)
+      throw unusable ? unusableError(unusable) : AuthErrors.notRegistered()
+    }
     if (user.role !== 'USER') throw AuthErrors.useAdminSignIn()
     return user
   }

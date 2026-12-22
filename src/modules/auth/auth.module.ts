@@ -6,7 +6,7 @@ import { UsersModule } from '../users/users.module'
 import { AccountController } from './controllers/account.controller'
 import { AdminController } from './controllers/admin.controller'
 import { AuthController } from './controllers/auth.controller'
-import { AccountDeletedHandler } from './events/account-deleted.handler'
+import { EndSessionsHandler } from './events/end-sessions.handler'
 import { AuthCleanupJob } from './jobs/auth-cleanup.job'
 import { AdminInviteRepository } from './repositories/admin-invite.repository'
 import { CredentialRepository } from './repositories/credential.repository'
@@ -34,7 +34,7 @@ import { SessionService } from './services/session.service'
     SessionRepository,
     AdminInviteRepository,
     AuthCleanupJob,
-    AccountDeletedHandler,
+    EndSessionsHandler,
     // Auth owns sessions, so it answers the access guard's "is this session live?" and switches the guard on.
     { provide: SessionValidator, useExisting: SessionService },
     { provide: APP_GUARD, useClass: AccessGuard },

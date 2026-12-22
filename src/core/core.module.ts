@@ -1,6 +1,7 @@
 import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common'
 import { APP_FILTER, APP_GUARD } from '@nestjs/core'
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
+import { AuditModule } from './audit/audit.module'
 import { DatabaseModule } from './database/database.module'
 import { HealthController } from './health/health.controller'
 import { ErrorFilter } from './http/error.filter'
@@ -16,7 +17,7 @@ import { SmsModule } from './sms/sms.module'
  * PIN tries) are kept in the database by the modules that own them, so they hold across servers.
  */
 @Module({
-  imports: [DatabaseModule, SecurityModule, QueueModule, SmsModule, MailModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 600 }])],
+  imports: [DatabaseModule, AuditModule, SecurityModule, QueueModule, SmsModule, MailModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 600 }])],
   controllers: [HealthController],
   providers: [
     { provide: APP_FILTER, useClass: ErrorFilter },

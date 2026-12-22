@@ -14,6 +14,8 @@ export const AuthErrors = {
   // App users
   notRegistered: () => new AppError(HttpStatus.NOT_FOUND, 'NOT_REGISTERED', 'No account uses this number yet.'),
   accountDeleted: () => new AppError(HttpStatus.FORBIDDEN, 'ACCOUNT_DELETED', 'This account was deleted. Restore it to continue.'),
+  accountSuspended: (reason: string | null) =>
+    new AppError(HttpStatus.FORBIDDEN, 'ACCOUNT_SUSPENDED', reason ? `Your account is suspended: ${reason}` : 'Your account is suspended.'),
   nothingToRestore: () => new AppError(HttpStatus.NOT_FOUND, 'NOTHING_TO_RESTORE', 'There is no deleted account on this number.'),
   useAdminSignIn: () => new AppError(HttpStatus.FORBIDDEN, 'USE_ADMIN_SIGN_IN', 'Admins sign in on the admin site.'),
   noPin: () => new AppError(HttpStatus.FORBIDDEN, 'NO_PIN', 'This account has no PIN.'),

@@ -109,6 +109,16 @@ Every other route needs `Authorization: Bearer <accessToken>`.
 | `PATCH /me` | any of `name`, `language` (`en` default, `am`), `calendar` (`gregorian` default, `ethiopian`) | the profile |
 | `POST /me/delete` | `confirmToken` (app users) | 204; the account is marked deleted and every device signed out at once; the data stays, and signing up again with the number restores it |
 
+Super admins only; every call is written to the audit log:
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `GET /admin/users` | query `search` (name or phone, any form), `cursor` | `items` (50, newest first: `id`, `name`, `phone`, `createdAt`, `status`), `nextCursor` |
+| `GET /admin/users/:id` | | account details and `status` (`active`, `suspended`, `deleted`); never notes, money, files or secrets |
+| `POST /admin/users/:id/status` | `status: "suspended"` with `reason`, or `status: "active"` | the account; suspending refuses it at once and ends every session; sign-in shows the reason |
+| `GET /admin/team` | | `items`: the super admins |
+| `POST /admin/team/:id/remove` | | 204; never yourself or the last one; inviting the same email again brings them back |
+
 ## Errors
 
 Every error is `{ "error": { "code", "message", "fields"?, "requestId" } }`. Apps branch on `code`;

@@ -35,6 +35,11 @@ export class SessionService extends SessionValidator {
     const next = randomToken()
     const session = (await this.sessions.rotate(hash, sha256(next))) ?? (await this.retryWithPrevious(hash, sha256(next)))
     if (!session) throw AuthErrors.sessionEnded()
+    // A deleted or suspended account gets no new tokens, even before its sessions are ended.
+    if (!(await this.users.find({ id: session.userId }))) {
+      await this.sessions.revoke(session.id)
+      throw AuthErrors.sessionEnded()
+    }
     return this.issue(session.userId, session.id, next)
   }
 

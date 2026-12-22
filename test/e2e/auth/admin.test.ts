@@ -1,45 +1,30 @@
 import assert from 'node:assert/strict'
-import { randomInt, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { after, before, test } from 'node:test'
 import { PrismaService } from '../../../src/core/database/prisma.service'
 import { MailService } from '../../../src/core/mail/mail.service'
-import { HashingService } from '../../../src/core/security/hashing.service'
 import { AuthCleanupJob } from '../../../src/modules/auth/jobs/auth-cleanup.job'
 import { provider, startApi, type TestApi } from '../../support/app'
+import { ADMIN_PASSWORD, adminHelpers, anyIp, newEmail } from '../../support/admin'
 import { authHelpers, errorCode, newPhone } from '../../support/auth'
 import { waitFor } from '../../support/wait'
 
 let api: TestApi
 let prisma: PrismaService
 let helpers: ReturnType<typeof authHelpers>
+let admins: ReturnType<typeof adminHelpers>
 before(async () => {
   api = await startApi()
   prisma = provider(api, 'core/database/prisma.service', PrismaService)
   helpers = authHelpers(api, prisma)
+  admins = adminHelpers(api, prisma, helpers)
 })
 after(() => api.app.close())
 
-const PASSWORD = 'correct horse battery'
-const newEmail = () => `admin-${randomUUID()}@test.meri`
-/** Admin routes allow 20 calls a minute per IP; each call here comes from its own address, except in the limit test. */
-const anyIp = () => `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`
-const call = (method: string, path: string, body?: unknown, token?: string) => api.call(method, path, body, token, anyIp())
-
-async function createAdmin(password = PASSWORD) {
-  const passwordHash = await provider(api, 'core/security/hashing.service', HashingService).hash(password)
-  const email = newEmail()
-  const admin = await prisma.user.create({ data: { name: 'Selam Admin', email, phone: newPhone(), role: 'SUPER_ADMIN', credential: { create: { passwordHash } } } })
-  return { ...admin, email }
-}
-
-async function adminSignIn(email: string, password = PASSWORD) {
-  await helpers.forgetCodes((await prisma.user.findUniqueOrThrow({ where: { email } })).phone)
-  const first = await call('POST', '/auth/admin/sign-in', { email, password })
-  assert.equal(first.status, 200, JSON.stringify(first.data))
-  const second = await call('POST', '/auth/admin/sign-in/verify', { challenge: first.data.challenge, code: first.data.devCode, device: 'Admin laptop' })
-  assert.equal(second.status, 200, JSON.stringify(second.data))
-  return second.data as { user: { id: string; email: string; role: string }; accessToken: string; refreshToken: string }
-}
+const PASSWORD = ADMIN_PASSWORD
+const call: ReturnType<typeof adminHelpers>['call'] = (...args) => admins.call(...args)
+const createAdmin: ReturnType<typeof adminHelpers>['createAdmin'] = (...args) => admins.createAdmin(...args)
+const adminSignIn: ReturnType<typeof adminHelpers>['adminSignIn'] = (...args) => admins.adminSignIn(...args)
 
 test('sign-in: password, then an SMS code to the admin’s phone, then a 12-hour session', async () => {
   const admin = await createAdmin()
