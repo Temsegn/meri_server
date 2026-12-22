@@ -6,15 +6,14 @@ import { PrismaService } from '../../../core/database/prisma.service'
 import { MailService } from '../../../core/mail/mail.service'
 import { EventBus } from '../../../core/queue/event-bus.service'
 import { JobQueue } from '../../../core/queue/job-queue.service'
-import { HashingService } from '../../../core/security/hashing.service'
 import { randomToken, sha256 } from '../../../core/security/secrets'
 import { TokenService } from '../../../core/security/token.service'
-import { toPublicUser } from '../../users/dto/public-user'
 import { UsersService } from '../../users/services/users.service'
 import { ADMIN_CHALLENGE_TTL_SECONDS, ADMIN_SESSION_HOURS, INVITE_TTL_HOURS, PASSWORD_MAX_TRIES, RESET_LINK, TOKEN_PURPOSE } from '../constants/auth.constants'
 import { AuthErrors } from '../constants/auth.errors'
 import { SignedIn } from '../events/signed-in.event'
 import { AdminInviteRepository } from '../repositories/admin-invite.repository'
+import { CredentialService } from './credential.service'
 import { PhoneVerificationService } from './phone-verification.service'
 import { SessionService } from './session.service'
 
@@ -38,7 +37,7 @@ export class AdminAuthService implements OnModuleInit {
     private readonly phone: PhoneVerificationService,
     private readonly sessions: SessionService,
     private readonly invites: AdminInviteRepository,
-    private readonly hashing: HashingService,
+    private readonly credentials: CredentialService,
     private readonly tokens: TokenService,
     private readonly mail: MailService,
     private readonly events: EventBus,
@@ -51,7 +50,7 @@ export class AdminAuthService implements OnModuleInit {
 
   /** Step 1: the password. Unknown emails and wrong passwords get the same answer. */
   async signIn(email: string, password: string) {
-    const admin = await this.checkPassword(await this.users.findCredentials({ email }), password)
+    const admin = await this.checkPassword(await this.users.find({ email }), password)
     const sent = await this.phone.sendCode(admin.phone)
     const challenge = await this.tokens.sign(TOKEN_PURPOSE.adminChallenge, { sub: admin.id }, ADMIN_CHALLENGE_TTL_SECONDS)
     return { challenge, maskedPhone: maskPhone(admin.phone), ...sent }
@@ -60,20 +59,20 @@ export class AdminAuthService implements OnModuleInit {
   /** Step 2: the SMS code sent to the admin's phone. */
   async verify(challenge: string, code: string, device: string) {
     const claims = await this.tokens.verify<{ sub?: unknown }>(TOKEN_PURPOSE.adminChallenge, challenge)
-    const admin = typeof claims?.sub === 'string' ? await this.users.findCredentials({ id: claims.sub }) : null
+    const admin = typeof claims?.sub === 'string' ? await this.users.find({ id: claims.sub }) : null
     if (admin?.role !== 'SUPER_ADMIN') throw AuthErrors.signInAgain()
     const proof = await this.phone.confirm(admin.phone, code)
     return this.prisma.$transaction(async (tx) => {
       await this.phone.use(tx, proof)
       const { sessionId, tokens } = await this.sessions.start(tx, admin.id, device, adminSessionEnd())
       await this.events.publish(tx, SignedIn, { userId: admin.id, sessionId, device })
-      return { user: toPublicUser(admin), ...tokens }
+      return { user: admin, ...tokens }
     })
   }
 
   async invite(invitedById: string, input: { name: string; email: string; phone: string }) {
-    const existing = await this.users.findCredentials({ email: input.email })
-    const phoneOwner = await this.users.findCredentials({ phone: input.phone })
+    const existing = await this.users.find({ email: input.email })
+    const phoneOwner = await this.users.find({ phone: input.phone })
     if (phoneOwner && phoneOwner.id !== existing?.id) throw AuthErrors.phoneBelongsToOther()
     const invite = { ...input, invitedById }
     const link = await this.prisma.$transaction((tx) => this.createLink(tx, invite, INVITE_TTL_HOURS))
@@ -91,7 +90,7 @@ export class AdminAuthService implements OnModuleInit {
    * before the new password is set, so a reset needs both the email inbox and the phone.
    */
   private async sendResetLink({ email }: { email: string }) {
-    const admin = await this.users.findCredentials({ email })
+    const admin = await this.users.find({ email })
     if (admin?.role !== 'SUPER_ADMIN') return
     const invite = { name: admin.name, email, phone: admin.phone, invitedById: admin.id }
     // Locked, so requests at the same moment can't get past the hourly limit together.
@@ -138,14 +137,15 @@ export class AdminAuthService implements OnModuleInit {
     const proof = await this.phone.readProof(input.proof)
     if (proof.phone !== invite.phone) throw AuthErrors.phoneMismatch()
     await this.phone.assertUnused(proof)
-    const passwordHash = await this.hashing.hash(input.password)
-    const existing = await this.users.findCredentials({ email: invite.email })
+    const password = await this.credentials.hash('password', input.password)
+    const existing = await this.users.find({ email: invite.email })
 
     return this.prisma.$transaction(async (tx) => {
       if (!(await this.invites.accept(tx, invite.id))) throw AuthErrors.inviteInvalid()
       await this.phone.use(tx, proof)
-      const details = { name: invite.name, phone: invite.phone, passwordHash }
-      const admin = existing ? await this.users.resetAdmin(tx, existing.id, details) : await this.users.createAdmin(tx, { ...details, email: invite.email })
+      const details = { name: invite.name, phone: invite.phone }
+      const admin = existing ? await this.users.updateAdmin(tx, existing.id, details) : await this.users.createAdmin(tx, { ...details, email: invite.email })
+      await this.credentials.save(tx, admin.id, password)
       if (existing) await this.sessions.signOutOthers(tx, existing.id)
       const { tokens } = await this.sessions.start(tx, admin.id, input.device, adminSessionEnd())
       return { user: admin, ...tokens }
@@ -154,24 +154,19 @@ export class AdminAuthService implements OnModuleInit {
 
   /** Signed in: the current password counts as a try. Other sessions are signed out; this one stays. */
   async changePassword(userId: string, sessionId: string, currentPassword: string, newPassword: string) {
-    const admin = await this.checkPassword(await this.users.findCredentials({ id: userId }), currentPassword)
-    const passwordHash = await this.hashing.hash(newPassword)
+    const admin = await this.checkPassword(await this.users.find({ id: userId }), currentPassword)
+    const password = await this.credentials.hash('password', newPassword)
     await this.prisma.$transaction(async (tx) => {
-      await this.users.setCredential(tx, admin.id, { passwordHash })
+      await this.credentials.save(tx, admin.id, password)
       await this.sessions.signOutOthers(tx, admin.id, sessionId)
     })
   }
 
-  /**
-   * Returns the admin when the password is right. Counts the try before comparing, so parallel guesses get no extra
-   * tries, and compares even without an account, so the answer takes the same time either way.
-   */
-  private async checkPassword<T extends { id: string; role: string; passwordHash: string | null }>(user: T | null, password: string) {
+  /** The admin when the password is right. Unknown emails and app users get the same answer, in the same time. */
+  private async checkPassword<T extends { id: string; role: string }>(user: T | null, password: string) {
     const admin = user?.role === 'SUPER_ADMIN' ? user : null
-    if (admin && (await this.users.takeSignInTry(admin.id, PASSWORD_MAX_TRIES)) === null) throw AuthErrors.accountLocked()
-    const matches = await this.hashing.verify(admin?.passwordHash ?? null, password)
-    if (!admin || !matches) throw AuthErrors.invalidCredentials()
-    await this.users.clearSignInTries(admin.id)
-    return admin
+    const result = await this.credentials.check(admin?.id ?? null, 'password', password, PASSWORD_MAX_TRIES)
+    if (result.ok && admin) return admin
+    throw !result.ok && result.locked ? AuthErrors.accountLocked() : AuthErrors.invalidCredentials()
   }
 }

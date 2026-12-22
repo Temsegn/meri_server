@@ -65,8 +65,7 @@ export class SessionRepository {
     await this.prisma.session.updateMany({ where: { id, revokedAt: null }, data: { revokedAt: new Date() } })
   }
 
-  async roleIfLive(id: string, userId: string) {
-    const session = await this.prisma.session.findFirst({ where: { id, userId, ...live() }, select: { user: { select: { role: true } } } })
-    return session ? { role: session.user.role } : null
+  async isLive(id: string, userId: string) {
+    return (await this.prisma.session.count({ where: { id, userId, ...live() } })) === 1
   }
 }

@@ -28,7 +28,7 @@ const call = (method: string, path: string, body?: unknown, token?: string) => a
 async function createAdmin(password = PASSWORD) {
   const passwordHash = await provider(api, 'core/security/hashing.service', HashingService).hash(password)
   const email = newEmail()
-  const admin = await prisma.user.create({ data: { name: 'Selam Admin', email, phone: newPhone(), passwordHash, role: 'SUPER_ADMIN' } })
+  const admin = await prisma.user.create({ data: { name: 'Selam Admin', email, phone: newPhone(), role: 'SUPER_ADMIN', credential: { create: { passwordHash } } } })
   return { ...admin, email }
 }
 

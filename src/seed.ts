@@ -28,7 +28,8 @@ async function seed() {
     }
     const { FIRST_ADMIN_NAME: name, FIRST_ADMIN_EMAIL: email, FIRST_ADMIN_PHONE: phone, FIRST_ADMIN_PASSWORD: password } = input.data
     const passwordHash = await new HashingService().hash(password)
-    await prisma.user.create({ data: { name, email, phone, passwordHash, role: 'SUPER_ADMIN' } })
+    // The account (users) and its password (auth) are written together, as the invite flow does.
+    await prisma.user.create({ data: { name, email, phone, role: 'SUPER_ADMIN', credential: { create: { passwordHash } } } })
     logger.log(`First super admin created: ${email}. Remove FIRST_ADMIN_PASSWORD from the environment now.`)
   } finally {
     await prisma.$disconnect()

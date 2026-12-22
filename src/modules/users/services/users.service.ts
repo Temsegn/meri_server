@@ -18,37 +18,24 @@ async function unique<T>(write: Promise<T>) {
   }
 }
 
-/** What other modules may do with users. */
+/** What other modules may do with users. Users knows nothing about PINs, passwords or sessions. */
 @Injectable()
 export class UsersService {
   constructor(private readonly users: UserRepository) {}
 
-  /** For the auth module only: includes the PIN and password hashes and the try count. */
-  findCredentials(where: { id: string } | { phone: string } | { email: string }) {
-    return this.users.findCredentials(where)
+  find(where: { id: string } | { phone: string } | { email: string }) {
+    return this.users.find(where)
   }
 
-  create(db: Db, data: { phone: string; name: string; pinHash: string }) {
+  create(db: Db, data: { phone: string; name: string }) {
     return unique(this.users.create(db, data))
   }
 
-  createAdmin(db: Db, data: { email: string; phone: string; name: string; passwordHash: string }) {
+  createAdmin(db: Db, data: { email: string; phone: string; name: string }) {
     return unique(this.users.createAdmin(db, data))
   }
 
-  resetAdmin(db: Db, id: string, data: { phone: string; name: string; passwordHash: string }) {
-    return unique(this.users.resetAdmin(db, id, data))
-  }
-
-  takeSignInTry(userId: string, max: number) {
-    return this.users.takeSignInTry(userId, max)
-  }
-
-  clearSignInTries(userId: string) {
-    return this.users.clearSignInTries(userId)
-  }
-
-  setCredential(db: Db, userId: string, credential: { pinHash: string } | { passwordHash: string }) {
-    return this.users.setCredential(db, userId, credential)
+  updateAdmin(db: Db, id: string, data: { phone: string; name: string }) {
+    return unique(this.users.updateAdmin(db, id, data))
   }
 }

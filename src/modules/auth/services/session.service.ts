@@ -3,6 +3,7 @@ import { SessionValidator } from '../../../core/access/access'
 import type { Db } from '../../../core/database/db'
 import { randomToken, sha256 } from '../../../core/security/secrets'
 import { TokenService } from '../../../core/security/token.service'
+import { UsersService } from '../../users/services/users.service'
 import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_GRACE_MS, TOKEN_PURPOSE } from '../constants/auth.constants'
 import { AuthErrors } from '../constants/auth.errors'
 import { SessionRepository } from '../repositories/session.repository'
@@ -18,6 +19,7 @@ export class SessionService extends SessionValidator {
   constructor(
     private readonly sessions: SessionRepository,
     private readonly tokens: TokenService,
+    private readonly users: UsersService,
   ) {
     super()
   }
@@ -55,9 +57,11 @@ export class SessionService extends SessionValidator {
     return this.sessions.revokeAll(db, userId, keepSessionId)
   }
 
-  /** For the access guard, on every request. */
-  check(sessionId: string, userId: string) {
-    return this.sessions.roleIfLive(sessionId, userId)
+  /** For the access guard, on every request: the session must be live; the role comes from the users module. */
+  async check(sessionId: string, userId: string) {
+    if (!(await this.sessions.isLive(sessionId, userId))) return null
+    const user = await this.users.find({ id: userId })
+    return user ? { role: user.role } : null
   }
 
   /**

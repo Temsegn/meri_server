@@ -38,20 +38,28 @@ enum Role {
 
 /// Owned by the users module. App users sign in with phone and PIN; super admins with email, password and SMS.
 model User {
-  id            String    @id @default(uuid()) @db.Uuid
+  id         String      @id @default(uuid()) @db.Uuid
   /// +251 and 9 digits, proven by an SMS code.
-  phone         String    @unique
-  name          String
-  role          Role      @default(USER)
+  phone      String      @unique
+  name       String
+  role       Role        @default(USER)
+  /// Super admins only.
+  email      String?     @unique
+  createdAt  DateTime    @default(now())
+  sessions   Session[]
+  credential Credential?
+}
+
+/// Owned by the auth module: how an account proves who it is. Only auth reads or writes it.
+model Credential {
+  userId        String  @id @db.Uuid
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// App users only.
   pinHash       String?
   /// Super admins only.
-  email         String?   @unique
   passwordHash  String?
   /// Wrong PINs or passwords in a row; at the limit sign-in is locked until a reset.
-  failedSignIns Int       @default(0)
-  createdAt     DateTime  @default(now())
-  sessions      Session[]
+  failedSignIns Int     @default(0)
 }
 
 /// Owned by the auth module. One row per SMS code sent.

@@ -8,10 +8,12 @@ import { AdminController } from './controllers/admin.controller'
 import { AuthController } from './controllers/auth.controller'
 import { AuthCleanupJob } from './jobs/auth-cleanup.job'
 import { AdminInviteRepository } from './repositories/admin-invite.repository'
+import { CredentialRepository } from './repositories/credential.repository'
 import { PhoneCodeRepository } from './repositories/phone-code.repository'
 import { SessionRepository } from './repositories/session.repository'
 import { AdminAuthService } from './services/admin-auth.service'
 import { AuthService } from './services/auth.service'
+import { CredentialService } from './services/credential.service'
 import { PhoneVerificationService } from './services/phone-verification.service'
 import { SessionService } from './services/session.service'
 
@@ -23,6 +25,8 @@ import { SessionService } from './services/session.service'
     AdminAuthService,
     PhoneVerificationService,
     SessionService,
+    CredentialService,
+    CredentialRepository,
     PhoneCodeRepository,
     SessionRepository,
     AdminInviteRepository,
