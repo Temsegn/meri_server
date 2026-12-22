@@ -22,7 +22,16 @@ src/
   common/      small tools used by 2+ modules, no business rules
                access · validation · time · money
   modules/     each owns its tables and its business rules
-               identity · notifications · sync · payments · premium · wallet · earn · assistant · admin
+               auth           phone codes, PIN sign-in, sessions and devices, admin sign-in
+               users          users table, profile (/me), account deletion, admin team
+               notifications  in-app, sign-in alerts, push tokens, broadcasts
+               sync           offline-first records and blobs
+               payments       receipts and the review queue
+               subscriptions  Premium plans, periods, limits (AI, storage)
+               wallet         ETB ledger and withdrawals
+               rewards        invitations, ad points, YouTube channels
+               ai             assistant chat (Gemini)
+               admin          dashboard and audit log viewer
 prisma/        schema · migrations · seed
 deploy/        monitoring (Prometheus, Grafana)
 test/          unit/<area> · e2e/<area> · support · load
