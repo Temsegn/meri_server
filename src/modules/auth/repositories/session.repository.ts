@@ -24,11 +24,9 @@ export class SessionRepository {
     return count === 1 ? this.prisma.session.findUnique({ where: { refreshHash: nextHash }, select: { id: true, userId: true } }) : null
   }
 
-  findByPreviousHash(previousHash: string) {
-    return this.prisma.session.findUnique({
-      where: { previousRefreshHash: previousHash },
-      select: { id: true, userId: true, rotatedAt: true, revokedAt: true, expiresAt: true },
-    })
+  /** The live session whose token before the last rotation was this one. */
+  findLiveByPreviousHash(previousHash: string) {
+    return this.prisma.session.findFirst({ where: { previousRefreshHash: previousHash, ...live() }, select: { id: true, rotatedAt: true } })
   }
 
   /** A retry with the previous token: a new current token; the grace window stays where it was. */

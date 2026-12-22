@@ -3,7 +3,7 @@ import type { Db } from '../../../core/database/db'
 import { PrismaService } from '../../../core/database/prisma.service'
 
 const publicFields = { id: true, name: true, phone: true, role: true, email: true } as const
-/** Everything sign-in needs. Never leaves the auth module. */
+/** Everything sign-in needs. Read through findCredentials, by the auth module only. */
 const credentialFields = { ...publicFields, pinHash: true, passwordHash: true, failedSignIns: true } as const
 
 /** The only code that touches the User table. */
@@ -11,16 +11,9 @@ const credentialFields = { ...publicFields, pinHash: true, passwordHash: true, f
 export class UserRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findById(id: string) {
-    return this.prisma.user.findUnique({ where: { id }, select: credentialFields })
-  }
-
-  findByPhone(phone: string) {
-    return this.prisma.user.findUnique({ where: { phone }, select: credentialFields })
-  }
-
-  findByEmail(email: string) {
-    return this.prisma.user.findUnique({ where: { email }, select: credentialFields })
+  /** With hashes and the try count: for signing in only. */
+  findCredentials(where: { id: string } | { phone: string } | { email: string }) {
+    return this.prisma.user.findUnique({ where, select: credentialFields })
   }
 
   create(db: Db, data: { phone: string; name: string; pinHash: string }) {

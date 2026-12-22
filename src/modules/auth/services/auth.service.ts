@@ -1,20 +1,17 @@
-import { HttpStatus, Injectable } from '@nestjs/common'
+import { Injectable } from '@nestjs/common'
 import { PrismaService } from '../../../core/database/prisma.service'
-import { AppError } from '../../../core/http/app-error'
 import { EventBus } from '../../../core/queue/event-bus.service'
 import { HashingService } from '../../../core/security/hashing.service'
+import { toPublicUser } from '../../users/dto/public-user'
 import { UsersService } from '../../users/services/users.service'
 import { PIN_MAX_TRIES } from '../constants/auth.constants'
+import { AuthErrors } from '../constants/auth.errors'
 import { PinChanged } from '../events/pin-changed.event'
 import { SignedIn } from '../events/signed-in.event'
 import { PhoneVerificationService } from './phone-verification.service'
-import { publicUser } from './public-user'
 import { SessionService } from './session.service'
 
-const pinLocked = () =>
-  new AppError(HttpStatus.FORBIDDEN, 'PIN_LOCKED', 'Your PIN is locked after too many wrong tries. Reset it with a code sent to your phone.')
-
-/** Phone sign-up and sign-in for app users: SMS code, then name and PIN, or PIN. */
+/** App users: SMS code, then name and PIN to register, or the PIN to sign in. */
 @Injectable()
 export class AuthService {
   constructor(
@@ -29,13 +26,9 @@ export class AuthService {
   /** Only the person holding the phone learns whether it has an account, so the app shows "create account" or "enter PIN". */
   async verifyCode(phone: string, code: string) {
     const proof = await this.phone.issueProof(await this.phone.confirm(phone, code))
-    const user = await this.users.findByPhone(phone)
-    const appUser = user?.role === 'USER' ? user : null
-    return {
-      ...proof,
-      registered: Boolean(user),
-      ...(appUser ? { firstName: appUser.name.split(' ')[0], pinLocked: appUser.failedSignIns >= PIN_MAX_TRIES } : {}),
-    }
+    const user = await this.users.findCredentials({ phone })
+    if (user?.role !== 'USER') return { ...proof, registered: Boolean(user) }
+    return { ...proof, registered: true, firstName: user.name.split(' ')[0], pinLocked: user.failedSignIns >= PIN_MAX_TRIES }
   }
 
   async register(input: { proof: string; name: string; pin: string; device: string }) {
@@ -46,7 +39,7 @@ export class AuthService {
       await this.phone.use(tx, proof)
       const user = await this.users.create(tx, { phone: proof.phone, name: input.name, pinHash })
       const { tokens } = await this.sessions.start(tx, user.id, input.device)
-      return { user: publicUser(user), ...tokens }
+      return { user, ...tokens }
     })
   }
 
@@ -55,12 +48,12 @@ export class AuthService {
     const proof = await this.phone.readProof(input.proof)
     await this.phone.assertUnused(proof)
     const user = await this.appUser(proof.phone)
-    await this.checkPin(user, input.pin, (left) => new AppError(HttpStatus.UNAUTHORIZED, 'WRONG_PIN', `Wrong PIN. ${left} ${left === 1 ? 'try' : 'tries'} left.`, { pin: 'Wrong PIN.' }))
+    await this.checkPin(user, input.pin, 'pin')
     return this.prisma.$transaction(async (tx) => {
       await this.phone.use(tx, proof)
       const { sessionId, tokens } = await this.sessions.start(tx, user.id, input.device)
       await this.events.publish(tx, SignedIn, { userId: user.id, sessionId, device: input.device })
-      return { user: publicUser(user), ...tokens }
+      return { user: toPublicUser(user), ...tokens }
     })
   }
 
@@ -76,15 +69,15 @@ export class AuthService {
       await this.sessions.signOutOthers(tx, user.id)
       const { tokens } = await this.sessions.start(tx, user.id, input.device)
       await this.events.publish(tx, PinChanged, { userId: user.id, how: 'reset' })
-      return { user: publicUser(user), ...tokens }
+      return { user: toPublicUser(user), ...tokens }
     })
   }
 
   /** Signed in: the current PIN counts as a try, like sign-in. Other devices are signed out; this one stays. */
   async changePin(userId: string, sessionId: string, currentPin: string, newPin: string) {
-    const user = await this.users.findById(userId)
-    if (!user || user.role !== 'USER') throw new AppError(HttpStatus.FORBIDDEN, 'NO_PIN', 'This account has no PIN.')
-    await this.checkPin(user, currentPin, () => new AppError(HttpStatus.BAD_REQUEST, 'WRONG_PIN', 'Your current PIN is not right.', { currentPin: 'Wrong PIN.' }))
+    const user = await this.users.findCredentials({ id: userId })
+    if (user?.role !== 'USER') throw AuthErrors.noPin()
+    await this.checkPin(user, currentPin, 'currentPin')
     const pinHash = await this.hashing.hash(newPin)
     await this.prisma.$transaction(async (tx) => {
       await this.users.setCredential(tx, user.id, { pinHash })
@@ -93,19 +86,19 @@ export class AuthService {
     })
   }
 
-  /** Counts the try first, in one statement, so parallel guesses get no extra tries; the right PIN clears the count. */
-  private async checkPin(user: { id: string; pinHash: string | null }, pin: string, wrong: (triesLeft: number) => AppError) {
+  /** Counts the try before comparing, so parallel guesses get no extra tries; the right PIN clears the count. */
+  private async checkPin(user: { id: string; pinHash: string | null }, pin: string, field: 'pin' | 'currentPin') {
     const tries = await this.users.takeSignInTry(user.id, PIN_MAX_TRIES)
-    if (tries === null) throw pinLocked()
-    if (!(await this.hashing.verify(user.pinHash, pin))) throw tries >= PIN_MAX_TRIES ? pinLocked() : wrong(PIN_MAX_TRIES - tries)
+    if (tries === null) throw AuthErrors.pinLocked()
+    if (!(await this.hashing.verify(user.pinHash, pin))) throw tries >= PIN_MAX_TRIES ? AuthErrors.pinLocked() : AuthErrors.wrongPin(PIN_MAX_TRIES - tries, field)
     await this.users.clearSignInTries(user.id)
   }
 
-  /** An app account for this number. Super admins use the admin sign-in, with email, password and SMS. */
+  /** The app account for this number. Super admins use the admin sign-in. */
   private async appUser(phone: string) {
-    const user = await this.users.findByPhone(phone)
-    if (!user) throw new AppError(HttpStatus.NOT_FOUND, 'NOT_REGISTERED', 'No account uses this number yet.')
-    if (user.role !== 'USER') throw new AppError(HttpStatus.FORBIDDEN, 'USE_ADMIN_SIGN_IN', 'Admins sign in on the admin site.')
+    const user = await this.users.findCredentials({ phone })
+    if (!user) throw AuthErrors.notRegistered()
+    if (user.role !== 'USER') throw AuthErrors.useAdminSignIn()
     return user
   }
 }

@@ -8,11 +8,9 @@ export class AdminInviteRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   /** A new invite replaces any pending one for the same email, so only the latest link works. */
-  async replace(data: { email: string; name: string; phone: string; tokenHash: string; invitedById: string; expiresAt: Date }) {
-    return this.prisma.$transaction(async (tx) => {
-      await tx.adminInvite.deleteMany({ where: { email: data.email, acceptedAt: null } })
-      return tx.adminInvite.create({ data, select: { id: true } })
-    })
+  async replace(db: Db, data: { email: string; name: string; phone: string; tokenHash: string; invitedById: string; expiresAt: Date }) {
+    await db.adminInvite.deleteMany({ where: { email: data.email, acceptedAt: null } })
+    return db.adminInvite.create({ data, select: { id: true } })
   }
 
   async delete(id: string) {

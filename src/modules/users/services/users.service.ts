@@ -23,16 +23,9 @@ async function unique<T>(write: Promise<T>) {
 export class UsersService {
   constructor(private readonly users: UserRepository) {}
 
-  findById(id: string) {
-    return this.users.findById(id)
-  }
-
-  findByPhone(phone: string) {
-    return this.users.findByPhone(phone)
-  }
-
-  findByEmail(email: string) {
-    return this.users.findByEmail(email)
+  /** For the auth module only: includes the PIN and password hashes and the try count. */
+  findCredentials(where: { id: string } | { phone: string } | { email: string }) {
+    return this.users.findCredentials(where)
   }
 
   create(db: Db, data: { phone: string; name: string; pinHash: string }) {

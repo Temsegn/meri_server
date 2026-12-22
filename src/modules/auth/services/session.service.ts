@@ -1,16 +1,15 @@
-import { HttpStatus, Injectable, Logger } from '@nestjs/common'
+import { Injectable, Logger } from '@nestjs/common'
 import { SessionValidator } from '../../../core/access/access'
 import type { Db } from '../../../core/database/db'
-import { AppError } from '../../../core/http/app-error'
 import { randomToken, sha256 } from '../../../core/security/secrets'
 import { TokenService } from '../../../core/security/token.service'
 import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_GRACE_MS, TOKEN_PURPOSE } from '../constants/auth.constants'
+import { AuthErrors } from '../constants/auth.errors'
 import { SessionRepository } from '../repositories/session.repository'
 
 /**
- * Signed-in devices. A short-lived access token (15 minutes) plus a refresh token that rotates on every use.
- * An app user's session never ends on its own: only signing out, a PIN reset or theft detection ends it.
- * Super admin sessions also end after ADMIN_SESSION_HOURS.
+ * Signed-in devices: a 15-minute access token plus a refresh token that changes on every use.
+ * App users stay signed in until they sign out; super admin sessions also end after ADMIN_SESSION_HOURS.
  */
 @Injectable()
 export class SessionService extends SessionValidator {
@@ -23,7 +22,6 @@ export class SessionService extends SessionValidator {
     super()
   }
 
-  /** `expiresAt` for super admins; app users' sessions never end on their own. */
   async start(db: Db, userId: string, device: string, expiresAt?: Date) {
     const refreshToken = randomToken()
     const { id } = await this.sessions.create(db, { userId, device, refreshHash: sha256(refreshToken), expiresAt })
@@ -33,19 +31,8 @@ export class SessionService extends SessionValidator {
   async refresh(refreshToken: string) {
     const hash = sha256(refreshToken)
     const next = randomToken()
-    let session = await this.sessions.rotate(hash, sha256(next))
-    if (!session) {
-      const previous = await this.sessions.findByPreviousHash(hash)
-      const ended = !previous || previous.revokedAt || (previous.expiresAt && previous.expiresAt < new Date())
-      if (previous && !ended && previous.rotatedAt && Date.now() - previous.rotatedAt.getTime() < REFRESH_GRACE_MS) {
-        session = await this.sessions.replaceCurrent(previous.id, sha256(next))
-      } else if (previous && !ended) {
-        // An old token came back after it was replaced: someone else may hold a copy. End the session for everyone.
-        this.logger.warn(`Old refresh token reused; session ${previous.id} revoked.`)
-        await this.sessions.revoke(previous.id)
-      }
-    }
-    if (!session) throw new AppError(HttpStatus.UNAUTHORIZED, 'SESSION_ENDED', 'Your session has ended. Please sign in again.')
+    const session = (await this.sessions.rotate(hash, sha256(next))) ?? (await this.retryWithPrevious(hash, sha256(next)))
+    if (!session) throw AuthErrors.sessionEnded()
     return this.issue(session.userId, session.id, next)
   }
 
@@ -55,17 +42,15 @@ export class SessionService extends SessionValidator {
     return { items: sessions.map((session) => ({ ...session, current: session.id === currentSessionId })) }
   }
 
-  async signOut(sessionId: string) {
-    await this.sessions.revoke(sessionId)
+  signOut(sessionId: string) {
+    return this.sessions.revoke(sessionId)
   }
 
   async signOutDevice(userId: string, sessionId: string) {
-    if (!(await this.sessions.revokeOwned(sessionId, userId))) {
-      throw new AppError(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'This device is already signed out.')
-    }
+    if (!(await this.sessions.revokeOwned(sessionId, userId))) throw AuthErrors.deviceSignedOut()
   }
 
-  /** After a PIN change or reset: every other device must sign in again. */
+  /** After a PIN or password change or reset: every other device must sign in again. */
   signOutOthers(db: Db, userId: string, keepSessionId?: string) {
     return this.sessions.revokeAll(db, userId, keepSessionId)
   }
@@ -73,6 +58,19 @@ export class SessionService extends SessionValidator {
   /** For the access guard, on every request. */
   check(sessionId: string, userId: string) {
     return this.sessions.roleIfLive(sessionId, userId)
+  }
+
+  /**
+   * The token before the last rotation. Right after a rotation it is a phone that lost the answer: let it retry.
+   * Later it means someone else may hold a copy: end the session for everyone.
+   */
+  private async retryWithPrevious(hash: string, nextHash: string) {
+    const session = await this.sessions.findLiveByPreviousHash(hash)
+    if (!session) return null
+    if (session.rotatedAt && Date.now() - session.rotatedAt.getTime() < REFRESH_GRACE_MS) return this.sessions.replaceCurrent(session.id, nextHash)
+    this.logger.warn(`Old refresh token reused; session ${session.id} ended.`)
+    await this.sessions.revoke(session.id)
+    return null
   }
 
   private async issue(userId: string, sessionId: string, refreshToken: string) {
