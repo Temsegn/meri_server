@@ -19,13 +19,13 @@ src/
   main.ts · app.module.ts
   core/        infrastructure, no business rules, never imports modules
                config · database · http · security · queue · sms · mail · storage · audit · metrics · health
+               sync (shared pull/push mechanics: revisions, last change wins, deletions; no business rules)
   common/      small tools used by 2+ modules, no business rules
                access · validation · time · money
   modules/     each owns its tables and its business rules
                auth           phone codes, PIN sign-in, sessions and devices, admin sign-in
                users          users table, profile (/me), account deletion, admin team
                notifications  in-app, sign-in alerts, push tokens, broadcasts
-               sync           the sync engine: pull, push, blobs; data modules register their records
                habits         habits and habit logs
                tasks          tasks and daily reviews
                reminders      alarms and reminders
@@ -60,6 +60,7 @@ jobs/              scheduled and queued work
 constants/         limits and fixed values
 ```
 
+Each data module syncs its own records: its own pull and push endpoints and its own tables, built on `core/sync`.
 Modules read from each other through exported services and react to each other through events.
 No module writes another module's tables, and there are no import cycles.
 
