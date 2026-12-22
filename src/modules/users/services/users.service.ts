@@ -35,6 +35,11 @@ export class UsersService {
     return unique(this.users.createAdmin(db, data))
   }
 
+  /** The number is checked by the caller (an SMS proof); users only makes sure no one else has it. */
+  changePhone(db: Db, id: string, phone: string) {
+    return unique(this.users.changePhone(db, id, phone))
+  }
+
   updateAdmin(db: Db, id: string, data: { phone: string; name: string }) {
     return unique(this.users.updateAdmin(db, id, data))
   }

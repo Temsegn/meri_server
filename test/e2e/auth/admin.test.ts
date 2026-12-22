@@ -172,11 +172,22 @@ test('password change: needs the current password; other sessions are signed out
   const admin = await createAdmin()
   const here = await adminSignIn(admin.email)
   const there = await adminSignIn(admin.email)
-  assert.equal(errorCode(await call('POST', '/auth/admin/password/change', { currentPassword: 'wrong password!', newPassword: 'another long password' }, here.accessToken)), 'INVALID_CREDENTIALS')
+  const wrong = await call('POST', '/auth/admin/password/change', { currentPassword: 'wrong password!', newPassword: 'another long password' }, here.accessToken)
+  assert.deepEqual([wrong.status, errorCode(wrong)], [400, 'WRONG_PASSWORD'], 'signed in: 400, so the site keeps the session')
   assert.equal((await call('POST', '/auth/admin/password/change', { currentPassword: PASSWORD, newPassword: 'another long password' }, here.accessToken)).status, 204)
   assert.equal((await call('GET', '/auth/sessions', undefined, here.accessToken)).status, 200)
   assert.equal(errorCode(await call('GET', '/auth/sessions', undefined, there.accessToken)), 'UNAUTHENTICATED')
   await adminSignIn(admin.email, 'another long password')
+})
+
+test('confirm: a signed-in admin confirms with the password, not a PIN', async () => {
+  const admin = await adminSignIn((await createAdmin()).email)
+  assert.equal(errorCode(await call('POST', '/auth/confirm', { pin: '2580' }, admin.accessToken)), 'VALIDATION')
+  const wrong = await call('POST', '/auth/confirm', { password: 'wrong password!' }, admin.accessToken)
+  assert.deepEqual([wrong.status, errorCode(wrong)], [400, 'WRONG_PASSWORD'])
+  const right = await call('POST', '/auth/confirm', { password: PASSWORD }, admin.accessToken)
+  assert.equal(right.status, 200, JSON.stringify(right.data))
+  assert.equal(right.data.expiresInSeconds, 300)
 })
 
 test('cleanup removes old codes and long-ended sessions, and keeps live ones', async () => {

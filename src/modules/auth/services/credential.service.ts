@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common'
 import type { Db } from '../../../core/database/db'
 import { HashingService } from '../../../core/security/hashing.service'
+import { PASSWORD_MAX_TRIES, PIN_MAX_TRIES } from '../constants/auth.constants'
+import { AuthErrors } from '../constants/auth.errors'
 import { CredentialRepository, type Secret } from '../repositories/credential.repository'
 
 /** `locked`: no tries were left, so the secret wasn't compared. `triesLeft`: after this wrong one (0: now locked). */
@@ -28,6 +30,20 @@ export class CredentialService {
 
   async isLocked(userId: string, maxTries: number) {
     return ((await this.credentials.find(userId))?.failedSignIns ?? 0) >= maxTries
+  }
+
+  /** Throws WRONG_PIN or PIN_LOCKED unless the PIN is right. The 5th wrong PIN locks it. */
+  async assertPin(userId: string, pin: string, field: 'pin' | 'currentPin', signedIn: boolean) {
+    const result = await this.check(userId, 'pin', pin, PIN_MAX_TRIES)
+    if (result.ok) return
+    throw result.locked || result.triesLeft === 0 ? AuthErrors.pinLocked() : AuthErrors.wrongPin(result.triesLeft, field, signedIn)
+  }
+
+  /** A signed-in admin's password. Throws WRONG_PASSWORD, or ACCOUNT_LOCKED once no tries are left. */
+  async assertPassword(userId: string, password: string, field: 'password' | 'currentPassword') {
+    const result = await this.check(userId, 'password', password, PASSWORD_MAX_TRIES)
+    if (result.ok) return
+    throw result.locked ? AuthErrors.accountLocked() : AuthErrors.wrongPassword(field)
   }
 
   /**

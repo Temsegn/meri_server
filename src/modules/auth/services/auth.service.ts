@@ -48,7 +48,7 @@ export class AuthService {
     const proof = await this.phone.readProof(input.proof)
     await this.phone.assertUnused(proof)
     const user = await this.appUser(proof.phone)
-    await this.checkPin(user.id, input.pin, 'pin')
+    await this.credentials.assertPin(user.id, input.pin, 'pin', false)
     return this.prisma.$transaction(async (tx) => {
       await this.phone.use(tx, proof)
       const { sessionId, tokens } = await this.sessions.start(tx, user.id, input.device)
@@ -77,19 +77,13 @@ export class AuthService {
   async changePin(userId: string, sessionId: string, currentPin: string, newPin: string) {
     const user = await this.users.find({ id: userId })
     if (user?.role !== 'USER') throw AuthErrors.noPin()
-    await this.checkPin(user.id, currentPin, 'currentPin')
+    await this.credentials.assertPin(user.id, currentPin, 'currentPin', true)
     const pin = await this.credentials.hash('pin', newPin)
     await this.prisma.$transaction(async (tx) => {
       await this.credentials.save(tx, user.id, pin)
       await this.sessions.signOutOthers(tx, user.id, sessionId)
       await this.events.publish(tx, PinChanged, { userId: user.id, how: 'change' })
     })
-  }
-
-  private async checkPin(userId: string, pin: string, field: 'pin' | 'currentPin') {
-    const result = await this.credentials.check(userId, 'pin', pin, PIN_MAX_TRIES)
-    if (result.ok) return
-    throw result.locked || result.triesLeft === 0 ? AuthErrors.pinLocked() : AuthErrors.wrongPin(result.triesLeft, field)
   }
 
   /** The app account for this number. Super admins use the admin sign-in. */

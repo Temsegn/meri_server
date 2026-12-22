@@ -3,11 +3,20 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger'
 import { type AccessUser, CurrentUser } from '../../../core/access/access'
 import { ZodBody } from '../../../core/http/zod-body'
 import { ZodPipe } from '../../../core/http/zod.pipe'
-import { type ChangePinDto, changePinSchema, sessionIdSchema } from '../dto/auth.dto'
+import {
+  type ChangePhoneDto,
+  changePhoneSchema,
+  type ChangePinDto,
+  changePinSchema,
+  type ConfirmDto,
+  confirmSchema,
+  sessionIdSchema,
+} from '../dto/auth.dto'
+import { AccountSecurityService } from '../services/account-security.service'
 import { AuthService } from '../services/auth.service'
 import { SessionService } from '../services/session.service'
 
-/** Signed-in users: their devices, signing out, changing the PIN. */
+/** Signed-in users: their devices, signing out, changing the PIN or phone number, confirming who they are. */
 @ApiTags('App: signed in')
 @ApiBearerAuth()
 @Controller('auth')
@@ -15,6 +24,7 @@ export class AccountController {
   constructor(
     private readonly auth: AuthService,
     private readonly sessions: SessionService,
+    private readonly security: AccountSecurityService,
   ) {}
 
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -38,5 +48,18 @@ export class AccountController {
   @Post('pin/change')
   changePin(@CurrentUser() user: AccessUser, @ZodBody(changePinSchema) body: ChangePinDto) {
     return this.auth.changePin(user.userId, user.sessionId, body.currentPin, body.newPin)
+  }
+
+  /** Before a sensitive action (deleting the account, changing the number): the PIN or password again. */
+  @HttpCode(HttpStatus.OK)
+  @Post('confirm')
+  confirm(@CurrentUser() user: AccessUser, @ZodBody(confirmSchema) body: ConfirmDto) {
+    return this.security.confirm(user, body)
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('phone/change')
+  changePhone(@CurrentUser() user: AccessUser, @ZodBody(changePhoneSchema) body: ChangePhoneDto) {
+    return this.security.changePhone(user, body)
   }
 }

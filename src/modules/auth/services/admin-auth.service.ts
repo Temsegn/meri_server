@@ -154,11 +154,11 @@ export class AdminAuthService implements OnModuleInit {
 
   /** Signed in: the current password counts as a try. Other sessions are signed out; this one stays. */
   async changePassword(userId: string, sessionId: string, currentPassword: string, newPassword: string) {
-    const admin = await this.checkPassword(await this.users.find({ id: userId }), currentPassword)
+    await this.credentials.assertPassword(userId, currentPassword, 'currentPassword')
     const password = await this.credentials.hash('password', newPassword)
     await this.prisma.$transaction(async (tx) => {
-      await this.credentials.save(tx, admin.id, password)
-      await this.sessions.signOutOthers(tx, admin.id, sessionId)
+      await this.credentials.save(tx, userId, password)
+      await this.sessions.signOutOthers(tx, userId, sessionId)
     })
   }
 

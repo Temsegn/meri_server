@@ -87,12 +87,14 @@ No module writes another module's tables, and there are no import cycles.
 | `GET /auth/sessions` | (signed in) | `items`: `id`, `device`, `createdAt`, `lastUsedAt`, `current` |
 | `POST /auth/sessions/:id/sign-out` | (signed in) | 204 |
 | `POST /auth/pin/change` | `currentPin`, `newPin` (signed in) | 204; other devices are signed out |
+| `POST /auth/confirm` | `pin` (app users) or `password` (super admins), signed in | `confirmToken` for this device, 5 minutes; asked before sensitive actions |
+| `POST /auth/phone/change` | `proof` for the new number, `confirmToken` (signed in) | `user`; the old number gets a text |
 | `POST /auth/admin/sign-in` | `email`, `password` | `challenge`, `maskedPhone`; an SMS code goes to the admin's phone |
 | `POST /auth/admin/sign-in/verify` | `challenge`, `code`, `device` | `user`, tokens; the session ends after 12 hours |
 | `POST /auth/admin/invite` | `name`, `email`, `phone` (super admin) | 201; emails a link (48 hours); inviting an existing admin resets their password |
 | `POST /auth/admin/password/forgot` | `email` | 202 always; an admin's email gets a reset link (1 hour, at most 3 an hour), used on the accept page with an SMS code |
 | `POST /auth/admin/invite/accept` | `token`, `proof`, `password`, `device` | `user`, tokens |
-| `POST /auth/admin/password/change` | `currentPassword`, `newPassword` (super admin) | 204; other sessions are signed out |
+| `POST /auth/admin/password/change` | `currentPassword`, `newPassword` (super admin) | 204; other sessions are signed out; a wrong current password is 400 `WRONG_PASSWORD` |
 
 The first super admin is created by `npm run db:seed` (production: on container start) from `FIRST_ADMIN_*`.
 

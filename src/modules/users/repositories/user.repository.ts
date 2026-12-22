@@ -22,6 +22,10 @@ export class UserRepository {
     return db.user.create({ data: { ...data, role: 'SUPER_ADMIN' }, select: fields })
   }
 
+  changePhone(db: Db, id: string, phone: string) {
+    return db.user.update({ where: { id }, data: { phone }, select: fields })
+  }
+
   /** A re-invited admin may come with a new name or phone. */
   updateAdmin(db: Db, id: string, data: { phone: string; name: string }) {
     return db.user.update({ where: { id }, data, select: fields })

@@ -27,6 +27,13 @@ export const changePinSchema = z
   .object({ currentPin: pinSchema, newPin: newPinSchema })
   .refine((body) => body.currentPin !== body.newPin, { message: 'Choose a PIN different from the current one.', path: ['newPin'] })
 
+/** App users send their PIN, super admins their password. */
+export const confirmSchema = z
+  .object({ pin: pinSchema.optional(), password: z.string().min(1).max(128).optional() })
+  .refine((body) => Boolean(body.pin) !== Boolean(body.password), { message: 'Send your PIN or your password.', path: ['pin'] })
+
+export const changePhoneSchema = z.object({ proof: proofSchema, confirmToken: z.string().min(20).max(2_000) })
+
 export const sessionIdSchema = z.string().uuid('Unknown device.')
 
 export const refreshSchema = z.object({ refreshToken: z.string().min(20).max(200) })
@@ -38,3 +45,5 @@ export type SignInDto = z.infer<typeof signInSchema>
 export type RefreshDto = z.infer<typeof refreshSchema>
 export type ResetPinDto = z.infer<typeof resetPinSchema>
 export type ChangePinDto = z.infer<typeof changePinSchema>
+export type ConfirmDto = z.infer<typeof confirmSchema>
+export type ChangePhoneDto = z.infer<typeof changePhoneSchema>

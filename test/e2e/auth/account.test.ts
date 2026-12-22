@@ -2,9 +2,10 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { PrismaService } from '../../../src/core/database/prisma.service'
 import { EventBus } from '../../../src/core/queue/event-bus.service'
+import { SmsService } from '../../../src/core/sms/sms.service'
 import { PinChanged } from '../../../src/modules/auth/events/pin-changed.event'
 import { provider, startApi, type TestApi } from '../../support/app'
-import { authHelpers, errorCode } from '../../support/auth'
+import { authHelpers, errorCode, newPhone } from '../../support/auth'
 import { waitFor } from '../../support/wait'
 
 let api: TestApi
@@ -90,4 +91,54 @@ test('pin/change: needs the current PIN, counts wrong tries, keeps this device a
   for (let i = 0; i < 4; i++) await api.call('POST', '/auth/pin/change', { currentPin: '0000', newPin: '1357' }, accessToken)
   assert.equal(errorCode(await api.call('POST', '/auth/pin/change', { currentPin: '0000', newPin: '1357' }, accessToken)), 'PIN_LOCKED')
   assert.equal(errorCode(await api.call('POST', '/auth/pin/change', { currentPin: '4071', newPin: '1357' }, accessToken)), 'PIN_LOCKED')
+})
+
+const confirm = (token: string, pin = '2580') => api.call('POST', '/auth/confirm', { pin }, token)
+
+test('confirm: the PIN again gives a 5-minute token; a wrong PIN counts like at sign-in but keeps the session', async () => {
+  const user = await helpers.register()
+  assert.equal(errorCode(await api.call('POST', '/auth/confirm', {}, user.accessToken)), 'VALIDATION')
+  const wrong = await confirm(user.accessToken, '9999')
+  assert.deepEqual([wrong.status, wrong.data.error.message], [400, 'Wrong PIN. 4 tries left.'])
+  assert.equal(await signedIn(user.accessToken), true)
+  const right = await confirm(user.accessToken)
+  assert.equal(right.status, 200, JSON.stringify(right.data))
+  assert.deepEqual(Object.keys(right.data).sort(), ['confirmToken', 'expiresInSeconds'])
+})
+
+test('phone change: the new number by SMS plus a confirm token from this device; the old number is told', async () => {
+  const sms = provider(api, 'core/sms/sms.service', SmsService)
+  const texts: { phone: string; text: string }[] = []
+  const send = sms.send.bind(sms)
+  sms.send = async (message) => {
+    texts.push(message)
+    return send(message)
+  }
+  try {
+    const user = await helpers.register()
+    const elsewhere = await helpers.signIn(user.phone, '2580', 'Other phone')
+    const otherAccount = await helpers.register()
+    const { confirmToken } = (await confirm(user.accessToken)).data
+    const change = (proof: string, token = confirmToken) => api.call('POST', '/auth/phone/change', { proof, confirmToken: token }, user.accessToken)
+
+    const newNumber = newPhone()
+    const { proof } = await helpers.proveNumber(newNumber)
+    assert.equal(errorCode(await change(proof, 'x'.repeat(40))), 'CONFIRM_AGAIN')
+    assert.equal(errorCode(await change(proof, (await confirm(elsewhere.accessToken)).data.confirmToken)), 'CONFIRM_AGAIN', 'another device’s token')
+    assert.equal(errorCode(await change((await helpers.proveNumber(user.phone)).proof)), 'SAME_PHONE')
+    assert.equal(errorCode(await change((await helpers.proveNumber(otherAccount.phone)).proof)), 'PHONE_TAKEN')
+
+    texts.length = 0
+    const changed = await change(proof)
+    assert.equal(changed.status, 200, JSON.stringify(changed.data))
+    assert.equal(changed.data.user.phone, newNumber)
+    assert.equal(errorCode(await change(proof)), 'VERIFY_AGAIN', 'a proof works once')
+    assert.deepEqual(texts.map((text) => text.phone), [user.phone], 'one text, to the old number')
+    assert.match(texts[0].text, /new phone number/)
+
+    await helpers.signIn(newNumber, '2580', 'Test phone')
+    assert.equal((await helpers.proveNumber(user.phone)).registered, false, 'the old number is free')
+  } finally {
+    sms.send = SmsService.prototype.send.bind(sms)
+  }
 })

@@ -16,8 +16,16 @@ export const AuthErrors = {
   useAdminSignIn: () => new AppError(HttpStatus.FORBIDDEN, 'USE_ADMIN_SIGN_IN', 'Admins sign in on the admin site.'),
   noPin: () => new AppError(HttpStatus.FORBIDDEN, 'NO_PIN', 'This account has no PIN.'),
   /** 401 at sign-in; 400 when already signed in, so the app doesn't read it as "session over". */
-  wrongPin: (triesLeft: number, field: 'pin' | 'currentPin') =>
-    new AppError(field === 'pin' ? HttpStatus.UNAUTHORIZED : HttpStatus.BAD_REQUEST, 'WRONG_PIN', `Wrong PIN. ${triesLeft} ${triesLeft === 1 ? 'try' : 'tries'} left.`, { [field]: 'Wrong PIN.' }),
+  wrongPin: (triesLeft: number, field: 'pin' | 'currentPin', signedIn: boolean) =>
+    new AppError(signedIn ? HttpStatus.BAD_REQUEST : HttpStatus.UNAUTHORIZED, 'WRONG_PIN', `Wrong PIN. ${triesLeft} ${triesLeft === 1 ? 'try' : 'tries'} left.`, {
+      [field]: 'Wrong PIN.',
+    }),
+  /** A signed-in admin's password: 400, so the admin site doesn't read it as "session over". */
+  wrongPassword: (field: 'password' | 'currentPassword') =>
+    new AppError(HttpStatus.BAD_REQUEST, 'WRONG_PASSWORD', 'That password is not right.', { [field]: 'Wrong password.' }),
+  secretRequired: (field: 'pin' | 'password') =>
+    new AppError(HttpStatus.BAD_REQUEST, 'VALIDATION', 'Check the highlighted fields.', { [field]: field === 'pin' ? 'Enter your PIN.' : 'Enter your password.' }),
+  samePhone: () => new AppError(HttpStatus.BAD_REQUEST, 'SAME_PHONE', 'This is already your number.', { proof: 'Same number.' }),
   pinLocked: () => new AppError(HttpStatus.FORBIDDEN, 'PIN_LOCKED', 'Your PIN is locked after too many wrong tries. Reset it with a code sent to your phone.'),
 
   // Sessions

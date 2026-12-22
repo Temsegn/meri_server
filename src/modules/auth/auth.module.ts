@@ -11,6 +11,7 @@ import { AdminInviteRepository } from './repositories/admin-invite.repository'
 import { CredentialRepository } from './repositories/credential.repository'
 import { PhoneCodeRepository } from './repositories/phone-code.repository'
 import { SessionRepository } from './repositories/session.repository'
+import { AccountSecurityService } from './services/account-security.service'
 import { AdminAuthService } from './services/admin-auth.service'
 import { AuthService } from './services/auth.service'
 import { CredentialService } from './services/credential.service'
@@ -23,6 +24,7 @@ import { SessionService } from './services/session.service'
   providers: [
     AuthService,
     AdminAuthService,
+    AccountSecurityService,
     PhoneVerificationService,
     SessionService,
     CredentialService,
