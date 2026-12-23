@@ -295,3 +295,23 @@ model Challenge {
 
   @@index([userId, revision])
 }
+
+enum PremiumPlan {
+  SIX_MONTHS
+  ONE_YEAR
+}
+
+/// Owned by the subscriptions module: one stretch of Premium. Each starts when the previous one ends, so paying
+/// early adds time instead of overlapping it.
+model PremiumPeriod {
+  id        String      @id @default(uuid()) @db.Uuid
+  userId    String      @db.Uuid
+  plan      PremiumPlan
+  startsAt  DateTime
+  endsAt    DateTime
+  /// What paid for it ("payment:<id>"). Unique, so the same payment reported twice adds time once.
+  source    String      @unique
+  createdAt DateTime    @default(now())
+
+  @@index([userId, endsAt])
+}

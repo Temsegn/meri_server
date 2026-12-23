@@ -14,3 +14,16 @@ export const clockTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Us
 
 export const toDay = (day: string) => new Date(`${day}T00:00:00.000Z`)
 export const dayOf = (date: Date) => date.toISOString().slice(0, 10)
+
+/**
+ * The same moment `months` calendar months later (UTC). A day the target month doesn't have becomes its last day,
+ * so 31 August + 6 months is 28 (or 29) February, never 3 March.
+ */
+export function addMonths(from: Date, months: number) {
+  const target = new Date(from)
+  target.setUTCDate(1)
+  target.setUTCMonth(target.getUTCMonth() + months)
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate()
+  target.setUTCDate(Math.min(from.getUTCDate(), lastDay))
+  return target
+}

@@ -155,6 +155,16 @@ Rules (core/sync, shared by every synced module): the newer `updatedAt` wins, ca
 a deleted habit or challenge stays deleted (its check-ins go with it), while a day can be checked again;
 another user's ids are ignored and never shown; deleted records are removed after 90 days.
 
+### Premium
+
+Plans and prices are set by the server. Payment is only through Chapa (next step); a payment adds its plan's time
+after the current Premium ends, or from now, so paying early never loses a day.
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `GET /subscriptions/plans` | (public) | `items`: `id` (`SIX_MONTHS`, `ONE_YEAR`), `months`, `priceEtb` (380, 600) |
+| `GET /subscriptions/me` | | `premium`, `premiumUntil` (or null), `periods` (newest 20: `plan`, `startsAt`, `endsAt`) |
+
 ## Errors
 
 Every error is `{ "error": { "code", "message", "fields"?, "requestId" } }`. Apps branch on `code`;
