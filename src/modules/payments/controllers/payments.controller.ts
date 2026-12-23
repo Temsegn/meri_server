@@ -1,0 +1,38 @@
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, type RawBodyRequest, Req } from '@nestjs/common'
+import { ApiBearerAuth, ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger'
+import type { Request } from 'express'
+import { idSchema } from '../../../common/validation/id'
+import { type AccessUser, CurrentUser, Public } from '../../../core/access/access'
+import { ZodBody } from '../../../core/http/zod-body'
+import { ZodPipe } from '../../../core/http/zod.pipe'
+import { type CheckoutDto, checkoutSchema } from '../dto/payments.dto'
+import { PaymentsService } from '../services/payments.service'
+
+/** Paying for Premium with Chapa. */
+@ApiTags('App: payments')
+@Controller('payments')
+export class PaymentsController {
+  constructor(private readonly payments: PaymentsService) {}
+
+  /** 201: `checkoutUrl` is Chapa's payment page; open it, then check the payment by `paymentId`. */
+  @ApiBearerAuth()
+  @Post('checkout')
+  checkout(@CurrentUser() user: AccessUser, @ZodBody(checkoutSchema) body: CheckoutDto) {
+    return this.payments.checkout(user.userId, body.plan)
+  }
+
+  @ApiBearerAuth()
+  @Get(':id')
+  find(@CurrentUser() user: AccessUser, @Param('id', new ZodPipe(idSchema)) id: string) {
+    return this.payments.find(user.userId, id)
+  }
+
+  /** Called by Chapa, not the app: 200 acknowledges the event, anything else makes Chapa send it again. */
+  @Public()
+  @ApiExcludeEndpoint()
+  @HttpCode(HttpStatus.OK)
+  @Post('chapa/webhook')
+  async webhook(@Req() req: RawBodyRequest<Request>, @Body() body: unknown) {
+    await this.payments.webhook(req.rawBody, req.headers, body)
+  }
+}

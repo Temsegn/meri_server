@@ -315,3 +315,27 @@ model PremiumPeriod {
 
   @@index([userId, endsAt])
 }
+
+enum PaymentStatus {
+  pending
+  paid
+  failed
+}
+
+/// Owned by the payments module: one Chapa checkout for a Premium plan. The id is also Chapa's tx_ref. The price is
+/// copied from the plan when the checkout starts, so a later price change never changes what this payment owes.
+model Payment {
+  id           String        @id @default(uuid()) @db.Uuid
+  userId       String        @db.Uuid
+  plan         PremiumPlan
+  amountSantim Int
+  status       PaymentStatus @default(pending)
+  /// Chapa's own reference, for support questions.
+  chapaRef     String?
+  createdAt    DateTime      @default(now())
+  /// When it became paid or failed.
+  settledAt    DateTime?
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}

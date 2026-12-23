@@ -10,6 +10,8 @@ export async function createApp() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: env.NODE_ENV === 'test' ? false : undefined,
     bodyParser: false,
+    // Keeps each request's exact bytes beside the parsed body, for checking webhook signatures.
+    rawBody: true,
   })
   // One proxy (Render's load balancer) sits in front, so req.ip is the caller's address.
   app.set('trust proxy', 1)

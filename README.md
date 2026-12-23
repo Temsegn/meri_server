@@ -165,6 +165,19 @@ after the current Premium ends, or from now, so paying early never loses a day.
 | `GET /subscriptions/plans` | (public) | `items`: `id` (`SIX_MONTHS`, `ONE_YEAR`), `months`, `priceEtb` (380, 600) |
 | `GET /subscriptions/me` | | `premium`, `premiumUntil` (or null), `periods` (newest 20: `plan`, `startsAt`, `endsAt`) |
 
+### Payments (Chapa)
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `POST /payments/checkout` | `plan` (`SIX_MONTHS`, `ONE_YEAR`) | 201 `paymentId`, `checkoutUrl` (Chapa's payment page: telebirr, CBE Birr, M-Pesa, cards). 5 an hour; 502 `PAYMENT_PROVIDER_FAILED`; 503 `PAYMENTS_UNAVAILABLE` without a key |
+| `GET /payments/:id` | | `id`, `plan`, `amountEtb`, `status` (`pending`, `paid`, `failed`), `createdAt`, `settledAt`; a pending payment is confirmed with Chapa first |
+| `POST /payments/chapa/webhook` | (Chapa only, signed) | 200; 401 `INVALID_SIGNATURE` |
+
+A payment counts only when Chapa's verify API confirms it for the exact amount, in ETB, in this server's mode (test
+key → test payments only). The webhook, the app checking, and a job every 10 minutes are only reasons to ask; the
+first confirmation marks it paid and adds the Premium time in one transaction. Unpaid after 24 hours, it fails.
+Chapa dashboard → Webhooks: URL `https://<api host>/api/v1/payments/chapa/webhook`, secret hash in `CHAPA_WEBHOOK_SECRET`.
+
 ## Errors
 
 Every error is `{ "error": { "code", "message", "fields"?, "requestId" } }`. Apps branch on `code`;

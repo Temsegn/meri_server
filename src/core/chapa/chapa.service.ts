@@ -1,0 +1,36 @@
+import { Injectable } from '@nestjs/common'
+import { env } from '../config/env'
+import { type Checkout, chapaClient, signedByChapa, type Verdict } from './chapa'
+
+/** Chapa for the app: payments are on only when CHAPA_SECRET_KEY is set. */
+@Injectable()
+export class ChapaService {
+  private readonly client = env.CHAPA_SECRET_KEY ? chapaClient(env.CHAPA_SECRET_KEY) : undefined
+
+  get configured() {
+    return Boolean(this.client)
+  }
+
+  /** Test keys pay in Chapa's test mode; a live payment must never be accepted by a test setup, or the reverse. */
+  get mode() {
+    return env.CHAPA_SECRET_KEY?.startsWith('CHASECK_TEST') ? 'test' : 'live'
+  }
+
+  checkout(payment: Omit<Checkout, 'returnUrl'>): Promise<string> {
+    return this.ready().checkout({ ...payment, returnUrl: env.CHAPA_RETURN_URL })
+  }
+
+  verify(txRef: string): Promise<Verdict> {
+    return this.ready().verify(txRef)
+  }
+
+  isSigned(rawBody: Buffer, headers: Record<string, string | string[] | undefined>) {
+    const secrets = [env.CHAPA_WEBHOOK_SECRET, env.CHAPA_SECRET_KEY].filter((secret): secret is string => Boolean(secret))
+    return signedByChapa(rawBody, headers, secrets)
+  }
+
+  private ready() {
+    if (!this.client) throw new Error('CHAPA_SECRET_KEY is not set.')
+    return this.client
+  }
+}

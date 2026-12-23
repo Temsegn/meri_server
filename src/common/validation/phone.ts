@@ -6,6 +6,9 @@ export function normalizePhone(input: string) {
   return match ? `+251${match[1]}` : null
 }
 
+/** "+251911223344" → "0911223344": the 10-digit form local services such as Chapa expect. */
+export const localPhone = (phone: string) => `0${phone.slice(4)}`
+
 export const phoneSchema = z
   .string()
   .max(20)

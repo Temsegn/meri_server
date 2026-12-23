@@ -37,6 +37,12 @@ const schema = z.object({
   PUSH_PROVIDER: z.enum(['console', 'fcm']).default('console'),
   /** Path to the Firebase service-account JSON file (secret). Required when PUSH_PROVIDER=fcm. */
   FIREBASE_SERVICE_ACCOUNT_FILE: optionalText,
+  /** Chapa secret key (CHASECK_TEST-… or CHASECK-…). Unset: Premium can't be bought. */
+  CHAPA_SECRET_KEY: optionalText,
+  /** The secret hash set with the webhook in the Chapa dashboard; webhooks signed with it (or the key) are read. */
+  CHAPA_WEBHOOK_SECRET: optionalText,
+  /** Where Chapa sends the user after paying. Unset: Chapa's own receipt page. */
+  CHAPA_RETURN_URL: optionalUrl,
   /** smtp(s)://user:pass@host:port. Unset: emails are printed (development only; production refuses to send). */
   SMTP_URL: optionalUrl,
   MAIL_FROM: z.string().min(3).default('Meri <no-reply@meri.et>'),

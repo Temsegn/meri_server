@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict'
+import { createHmac } from 'node:crypto'
+import { test } from 'node:test'
+import { chapaClient, signedByChapa } from '../../../src/core/chapa/chapa'
+
+const KEY = 'CHASECK_TEST-secret-value'
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
+const answering = (res: () => Response) => {
+  const calls: { url: string; init: RequestInit }[] = []
+  const request = (async (url: string, init: RequestInit) => {
+    calls.push({ url, init })
+    return res()
+  }) as typeof fetch
+  return { calls, request }
+}
+
+test('chapa checkout: posts the payment with the key in the header; returns the payment page', async () => {
+  const { calls, request } = answering(() => json(200, { message: 'Hosted Link', status: 'success', data: { checkout_url: 'https://checkout.chapa.co/checkout/payment/abc' } }))
+  const url = await chapaClient(KEY, request).checkout({ txRef: 'ref-1', amountSantim: 38_000, phone: '0911223344', description: 'Premium for 6 months' })
+  assert.equal(url, 'https://checkout.chapa.co/checkout/payment/abc')
+  assert.equal(calls[0].url, 'https://api.chapa.co/v1/transaction/initialize')
+  assert.equal((calls[0].init.headers as Record<string, string>).Authorization, `Bearer ${KEY}`)
+  assert.deepEqual(JSON.parse(String(calls[0].init.body)), {
+    amount: '380.00',
+    currency: 'ETB',
+    tx_ref: 'ref-1',
+    phone_number: '0911223344',
+    customization: { title: 'Meri Premium', description: 'Premium for 6 months' },
+  })
+})
+
+test('chapa checkout: a refusal throws with Chapa’s message and never the key', async () => {
+  const { request } = answering(() => json(400, { message: { phone_number: ['invalid'] }, status: 'failed', data: null }))
+  await assert.rejects(chapaClient(KEY, request).checkout({ txRef: 'r', amountSantim: 100, description: 'd' }), (error: Error) => {
+    assert.match(error.message, /^Chapa refused the checkout \(HTTP 400\).*phone_number/)
+    assert.doesNotMatch(error.message, /secret-value/)
+    return true
+  })
+})
+
+test('chapa verify: success with amount in santim; not found is pending; failures are failed; outages throw', async () => {
+  const verdict = (res: Response) => chapaClient(KEY, answering(() => res).request).verify('ref-1')
+  const paid = { status: 'success', amount: '380.00', currency: 'ETB', mode: 'test', reference: 'APqDvYw1okk2', tx_ref: 'ref-1' }
+  assert.deepEqual(await verdict(json(200, { status: 'success', data: paid })), { status: 'success', amountSantim: 38_000, currency: 'ETB', mode: 'test', reference: 'APqDvYw1okk2' })
+  assert.deepEqual(await verdict(json(404, { message: 'Invalid transaction or Transaction not found', status: 'failed', data: null })), { status: 'pending' })
+  assert.deepEqual(await verdict(json(200, { status: 'success', data: { ...paid, status: 'pending' } })), { status: 'pending' })
+  assert.equal((await verdict(json(200, { status: 'success', data: { ...paid, status: 'failed/cancelled' } }))).status, 'failed')
+  await assert.rejects(verdict(new Response('down', { status: 502 })), /^Error: Chapa couldn't verify/)
+})
+
+test('chapa webhook signature: the body signed with either secret, or the secret signed with itself; nothing else', () => {
+  const body = Buffer.from('{"event":"charge.success","tx_ref":"ref-1"}')
+  const hmac = (secret: string, data: string | Buffer) => createHmac('sha256', secret).update(data).digest('hex')
+  const secrets = ['webhook-hash', KEY]
+  assert.equal(signedByChapa(body, { 'x-chapa-signature': hmac('webhook-hash', body) }, secrets), true)
+  assert.equal(signedByChapa(body, { 'x-chapa-signature': hmac(KEY, body) }, secrets), true)
+  assert.equal(signedByChapa(body, { 'chapa-signature': hmac('webhook-hash', 'webhook-hash') }, secrets), true)
+  assert.equal(signedByChapa(body, { 'x-chapa-signature': hmac('someone-else', body) }, secrets), false)
+  assert.equal(signedByChapa(Buffer.from('{"tampered":true}'), { 'x-chapa-signature': hmac('webhook-hash', body) }, secrets), false)
+  assert.equal(signedByChapa(body, {}, secrets), false)
+  assert.equal(signedByChapa(body, { 'x-chapa-signature': hmac('webhook-hash', body) }, []), false)
+})

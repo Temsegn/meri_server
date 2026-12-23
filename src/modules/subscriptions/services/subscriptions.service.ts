@@ -12,6 +12,11 @@ import { PremiumPeriodRepository } from '../repositories/premium-period.reposito
 export class SubscriptionsService {
   constructor(private readonly periods: PremiumPeriodRepository) {}
 
+  /** One plan's length and price, for starting a payment. */
+  plan(plan: PremiumPlan) {
+    return PLANS[plan]
+  }
+
   plans() {
     return { items: Object.entries(PLANS).map(([id, plan]) => ({ id, months: plan.months, priceEtb: toEtb(plan.priceSantim) })) }
   }

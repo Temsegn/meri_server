@@ -10,6 +10,9 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL
 // Emails are printed, so invite tests get the link from the answer instead of a mail server.
 process.env.SMTP_URL = ''
 process.env.SMS_PROVIDER = 'console'
+// Never call Chapa from tests: payment tests replace the Chapa client, and no background job reaches it.
+process.env.CHAPA_SECRET_KEY = ''
+process.env.CHAPA_WEBHOOK_SECRET = 'test-webhook-secret'
 // Nest's dependency injection needs decorator metadata, which tsx doesn't emit, so tests start the compiled app.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { createApp } = require('../../dist/app') as { createApp: typeof CreateApp }
@@ -17,7 +20,7 @@ const { createApp } = require('../../dist/app') as { createApp: typeof CreateApp
 export type TestApi = {
   app: INestApplication
   /** `token`: an access token, sent as `Authorization: Bearer`. `ip`: the caller's address, as the proxy would report it. */
-  call: (method: string, path: string, body?: unknown, token?: string, ip?: string) => Promise<{ status: number; headers: Headers; data: any }>
+  call: (method: string, path: string, body?: unknown, token?: string, ip?: string, headers?: Record<string, string>) => Promise<{ status: number; headers: Headers; data: any }>
 }
 
 /** Starts the API on a free port against the local database. Refuses any other database. */
@@ -30,13 +33,14 @@ export async function startApi(): Promise<TestApi> {
   const base = `http://127.0.0.1:${port}/api/v1`
   return {
     app,
-    async call(method, path, body, token, ip) {
+    async call(method, path, body, token, ip, headers) {
       const res = await fetch(`${base}${path}`, {
         method,
         headers: {
           ...(body === undefined ? {} : { 'content-type': 'application/json' }),
           ...(token ? { authorization: `Bearer ${token}` } : {}),
           ...(ip ? { 'x-forwarded-for': ip } : {}),
+          ...headers,
         },
         body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
       })
