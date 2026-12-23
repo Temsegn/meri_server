@@ -83,6 +83,10 @@ same transaction* as the change.
 - **Indexes for the queries you actually run** (`@@index([userId, createdAt])` for lists). Paginate with a cursor
   (`id` + stable `orderBy`), not offsets.
 - **Money:** integer minor units (santim) or `Decimal`, never floats.
+- **Dates are always Gregorian in the database and the API.** A calendar day is a Postgres `date` validated with
+  `daySchema` (`YYYY-MM-DD`, real days only); a moment is a UTC timestamp. The Ethiopian calendar (`User.calendar`) is
+  for display only: the phone converts when it shows or reads a date. Never store Ethiopian dates, month numbers or
+  calendar-specific text, so sorting, ranges and streaks stay correct for everyone.
 
 ## 4. Background work (Postgres job queue — no Redis)
 
