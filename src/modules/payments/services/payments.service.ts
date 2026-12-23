@@ -83,7 +83,7 @@ export class PaymentsService {
     if (verdict.status === 'success' && !genuine) this.logger.error(`Payment ${id}: Chapa reports a different amount, currency or mode; not accepted.`)
     await this.prisma.$transaction(async (tx) => {
       if (!(await this.payments.settle(tx, id, { status: genuine ? 'paid' : 'failed', chapaRef: verdict.reference }))) return
-      if (genuine) await this.subscriptions.addPeriod(tx, payment.userId, payment.plan, `payment:${id}`)
+      if (genuine) await this.subscriptions.addPeriod(tx, payment.userId, { plan: payment.plan }, `payment:${id}`)
     })
   }
 }

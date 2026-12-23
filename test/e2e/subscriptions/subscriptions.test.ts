@@ -21,7 +21,7 @@ before(async () => {
 after(() => api.app.close())
 
 const add = (userId: string, plan: PremiumPlan, source = `payment:${randomUUID()}`) =>
-  prisma.$transaction((tx) => subscriptions.addPeriod(tx, userId, plan, source))
+  prisma.$transaction((tx) => subscriptions.addPeriod(tx, userId, { plan }, source))
 const status = (token: string) => api.call('GET', '/subscriptions/me', undefined, token).then((res) => res.data)
 
 test('plans: the two plans and their prices, without signing in', async () => {

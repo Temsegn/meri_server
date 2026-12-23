@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import type { PremiumPlan } from '@prisma/client'
+import type { PaymentStatus, PremiumPlan } from '@prisma/client'
 import type { Db } from '../../../core/database/db'
 import { PrismaService } from '../../../core/database/prisma.service'
 
@@ -31,6 +31,17 @@ export class PaymentRepository {
   async settle(db: Db, id: string, outcome: { status: 'paid' | 'failed'; chapaRef?: string }) {
     const { count } = await db.payment.updateMany({ where: { id, status: 'pending' }, data: { ...outcome, settledAt: new Date() } })
     return count === 1
+  }
+
+  /** For super admins: newest first. `after` is the last id of the previous page. */
+  list(filter: { status?: PaymentStatus; userId?: string; after?: string }, take: number) {
+    return this.prisma.payment.findMany({
+      where: { status: filter.status, userId: filter.userId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take,
+      ...(filter.after ? { cursor: { id: filter.after }, skip: 1 } : {}),
+      select: { ...view, userId: true, chapaRef: true },
+    })
   }
 
   /** Oldest first, so none waits for ever behind newer ones. */

@@ -8,3 +8,12 @@ export const PLANS: Record<PremiumPlan, { months: number; priceSantim: number }>
 
 /** How many past periods `GET /subscriptions/me` lists. */
 export const HISTORY_SIZE = 20
+
+export const NOTICES = {
+  /** Users hear this many days before Premium ends. */
+  daysBefore: 3,
+  /** A run that ended longer ago than this is never announced (e.g. after the job was down for a long time). */
+  endedWithinDays: 7,
+  everyMs: 3_600_000,
+  batch: 500,
+} as const

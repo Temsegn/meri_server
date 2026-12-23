@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common'
 import { UsersModule } from '../users/users.module'
 import { AdminMessagesController } from './controllers/admin-messages.controller'
 import { NotificationsController } from './controllers/notifications.controller'
+import { PremiumNoticesHandler } from './events/premium-notices.handler'
 import { SecurityAlertsHandler } from './events/security-alerts.handler'
 import { BroadcastJob } from './jobs/broadcast.job'
 import { PushDeliveryJob } from './jobs/push-delivery.job'
@@ -25,6 +26,7 @@ import { NotificationsService } from './services/notifications.service'
     PushDeliveryJob,
     BroadcastJob,
     SecurityAlertsHandler,
+    PremiumNoticesHandler,
   ],
 })
 export class NotificationsModule {}

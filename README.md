@@ -178,6 +178,16 @@ key → test payments only). The webhook, the app checking, and a job every 10 m
 first confirmation marks it paid and adds the Premium time in one transaction. Unpaid after 24 hours, it fails.
 Chapa dashboard → Webhooks: URL `https://<api host>/api/v1/payments/chapa/webhook`, secret hash in `CHAPA_WEBHOOK_SECRET`.
 
+Super admins (audited):
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `GET /admin/payments` | query `status`, `userId`, `cursor` | `items` (50, newest first: `id`, `userId`, `plan`, `amountEtb`, `status`, `chapaRef`, `createdAt`, `settledAt`), `nextCursor` |
+| `POST /admin/users/:id/premium` | `months` (1–12), `reason` | 201, the period (`plan: null`), added after any Premium the user has; app users only |
+| `POST /admin/users/:id/premium/end` | `reason` | 204; Premium stops now (waiting time too), history kept; 409 `NOT_PREMIUM` |
+
+Users get a notification 3 days before Premium ends and when it ends, once per run (renewing starts a new run).
+
 ## Errors
 
 Every error is `{ "error": { "code", "message", "fields"?, "requestId" } }`. Apps branch on `code`;
