@@ -1,0 +1,183 @@
+import assert from 'node:assert/strict'
+import { createHmac, randomUUID } from 'node:crypto'
+import { after, before, beforeEach, test } from 'node:test'
+import type { Payout, PayoutRefused as Refused, PayoutStatus } from '../../../src/core/chapa/chapa'
+import { ChapaService } from '../../../src/core/chapa/chapa.service'
+import { PrismaService } from '../../../src/core/database/prisma.service'
+import { WithdrawalsService } from '../../../src/modules/wallet/services/withdrawals.service'
+import { adminHelpers } from '../../support/admin'
+import { provider, startApi, type TestApi } from '../../support/app'
+import { authHelpers, errorCode } from '../../support/auth'
+import { waitFor } from '../../support/wait'
+
+let api: TestApi
+let prisma: PrismaService
+let helpers: ReturnType<typeof authHelpers>
+let withdrawals: WithdrawalsService
+// The app under test is the compiled one, so a refusal must be its own class to be recognised.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { PayoutRefused } = require('../../../dist/core/chapa/chapa') as { PayoutRefused: typeof Refused }
+
+/** A fake Chapa: what it was sent, and what it answers. */
+const fake = { enabled: true, sent: [] as Payout[], transfer: async (_: Payout) => {}, status: (): PayoutStatus => 'unknown' }
+before(async () => {
+  api = await startApi()
+  prisma = provider(api, 'core/database/prisma.service', PrismaService)
+  helpers = authHelpers(api, prisma)
+  withdrawals = provider(api, 'modules/wallet/services/withdrawals.service', WithdrawalsService)
+  const chapa = provider(api, 'core/chapa/chapa.service', ChapaService)
+  Object.defineProperty(chapa, 'payoutsEnabled', { get: () => fake.enabled })
+  Object.defineProperty(chapa, 'configured', { get: () => true })
+  chapa.banks = async () => [
+    { code: 855, name: 'telebirr', mobileMoney: true, accountLength: 10 },
+    { code: 946, name: 'Commercial Bank of Ethiopia (CBE)', mobileMoney: false, accountLength: 13 },
+  ]
+  chapa.transfer = async (payout) => {
+    fake.sent.push(payout)
+    await fake.transfer(payout)
+  }
+  chapa.verifyTransfer = async () => fake.status()
+})
+beforeEach(() => {
+  fake.enabled = true
+  fake.transfer = async () => {}
+  fake.status = () => 'unknown'
+})
+after(() => api.app.close())
+
+const toTelebirr = (fields: Record<string, unknown> = {}) => ({ amountSantim: 5_000, bankCode: 855, accountNumber: '0911223344', accountName: 'Abebe Kebede', ...fields })
+
+/** A user with `santim` in their wallet and a fresh PIN confirmation. */
+async function walletUser(santim = 10_000) {
+  const user = await helpers.register()
+  await prisma.walletEntry.create({ data: { userId: user.user.id, amountSantim: santim, kind: 'invite_reward', source: `invite:test-${user.user.id}` } })
+  const { confirmToken } = (await api.call('POST', '/auth/confirm', { pin: user.pin }, user.accessToken)).data
+  const withdraw = (body: Record<string, unknown>) => api.call('POST', '/wallet/withdrawals', { confirmToken, ...body }, user.accessToken)
+  const balance = async () => (await api.call('GET', '/wallet', undefined, user.accessToken)).data.balanceSantim
+  return { ...user, withdraw, balance }
+}
+const statusOf = async (id: string) => (await prisma.withdrawal.findUniqueOrThrow({ where: { id } })).status
+/** Chapa queued it (the fake records the payout before the status moves on). */
+const sentOnce = async (id: string) => waitFor(async () => (await statusOf(id)) === 'sent')
+/** Lets the recheck look at it: it only asks about payouts older than a minute. */
+const age = (id: string, minutes: number) => prisma.withdrawal.update({ where: { id }, data: { createdAt: new Date(Date.now() - minutes * 60_000) } })
+
+test('withdrawals: the money is held at once, sent once, and paid when Chapa confirms', async () => {
+  const user = await walletUser()
+  const res = await user.withdraw(toTelebirr())
+  assert.equal(res.status, 201)
+  assert.deepEqual({ ...res.data, id: undefined, createdAt: undefined }, { id: undefined, createdAt: undefined, amountSantim: 5_000, bankName: 'telebirr', account: '••3344', status: 'processing', settledAt: null })
+  assert.equal(await user.balance(), 5_000, 'held while it is sent')
+
+  await sentOnce(res.data.id)
+  assert.deepEqual(fake.sent.filter((p) => p.reference === res.data.id).map((p) => [p.amountSantim, p.bankCode, p.accountNumber]), [[5_000, 855, '0911223344']])
+  await withdrawals.send({ id: res.data.id })
+  assert.equal(fake.sent.filter((p) => p.reference === res.data.id).length, 1, 'a repeated job never sends twice')
+
+  await age(res.data.id, 5)
+  fake.status = () => 'success'
+  await withdrawals.recheck(res.data.id)
+  assert.equal(await statusOf(res.data.id), 'paid')
+  assert.equal(await user.balance(), 5_000)
+  await waitFor(async () => Boolean(await prisma.notification.findFirst({ where: { userId: user.user.id, type: 'withdrawal', title: 'Withdrawal sent' } })))
+  assert.equal((await api.call('GET', '/wallet/withdrawals', undefined, user.accessToken)).data.items[0].status, 'paid')
+})
+
+test('withdrawals: a refusal or a verified failure puts the money back; no answer goes to review, never refunded on a guess', async () => {
+  const refused = await walletUser()
+  fake.transfer = async () => {
+    throw new PayoutRefused('Invalid account')
+  }
+  const first = (await refused.withdraw(toTelebirr())).data
+  await waitFor(async () => (await statusOf(first.id)) === 'failed')
+  assert.equal(await refused.balance(), 10_000)
+  await waitFor(async () => Boolean(await prisma.notification.findFirst({ where: { userId: refused.user.id, title: 'Withdrawal failed' } })))
+
+  const lost = await walletUser()
+  fake.transfer = async () => {
+    throw new Error('socket hang up')
+  }
+  const second = (await lost.withdraw(toTelebirr())).data
+  await waitFor(async () => (await statusOf(second.id)) === 'sending')
+  await age(second.id, 60)
+  await withdrawals.recheck(second.id)
+  assert.equal(await statusOf(second.id), 'sending', 'unknown is not a failure')
+  await age(second.id, 73 * 60)
+  await withdrawals.recheck(second.id)
+  assert.equal(await statusOf(second.id), 'review')
+  assert.equal(await lost.balance(), 5_000, 'held until someone knows')
+
+  fake.transfer = async () => {}
+  const failed = await walletUser()
+  const third = (await failed.withdraw(toTelebirr())).data
+  await sentOnce(third.id)
+  await age(third.id, 5)
+  fake.status = () => 'failed'
+  await Promise.all([withdrawals.recheck(third.id), withdrawals.recheck(third.id)])
+  assert.equal(await failed.balance(), 10_000, 'refunded once')
+})
+
+test('withdrawals: limits, PIN, balance, one at a time, valid accounts only', async () => {
+  const user = await walletUser(20_000)
+  assert.equal(errorCode(await user.withdraw(toTelebirr({ amountSantim: 4_999 }))), 'VALIDATION')
+  assert.equal(errorCode(await user.withdraw(toTelebirr({ amountSantim: 30_000 }))), 'INSUFFICIENT_BALANCE')
+  assert.equal(errorCode(await user.withdraw(toTelebirr({ bankCode: 1 }))), 'VALIDATION')
+  assert.equal(errorCode(await user.withdraw(toTelebirr({ accountNumber: '091122334' }))), 'VALIDATION')
+  assert.equal(errorCode(await user.withdraw(toTelebirr({ confirmToken: 'x'.repeat(40) }))), 'CONFIRM_AGAIN')
+
+  const first = (await user.withdraw(toTelebirr())).data
+  assert.equal(errorCode(await user.withdraw(toTelebirr())), 'WITHDRAWAL_IN_PROGRESS')
+  await Promise.all([user.withdraw(toTelebirr()), user.withdraw(toTelebirr())])
+  assert.equal(await prisma.withdrawal.count({ where: { userId: user.user.id } }), 1, 'two at once still make one')
+  await sentOnce(first.id)
+
+  fake.enabled = false
+  assert.equal(errorCode(await api.call('GET', '/wallet/banks', undefined, user.accessToken)), 'WITHDRAWALS_UNAVAILABLE')
+  assert.equal(errorCode(await user.withdraw(toTelebirr())), 'WITHDRAWALS_UNAVAILABLE')
+  fake.enabled = true
+  assert.deepEqual((await api.call('GET', '/wallet/banks', undefined, user.accessToken)).data.items[0], { code: 855, name: 'telebirr', mobileMoney: true, accountLength: 10 })
+  assert.equal(errorCode(await api.call('POST', '/wallet/withdrawals', toTelebirr())), 'UNAUTHENTICATED')
+})
+
+test('admin withdrawals: a payout under review is settled by a super admin, once, audited', async () => {
+  const admins = adminHelpers(api, prisma, helpers)
+  const admin = await admins.adminSignIn((await admins.createAdmin()).email)
+  const call = (method: string, path: string, body?: unknown) => admins.call(method, `/admin/withdrawals${path}`, body, admin.accessToken)
+  const user = await walletUser()
+  fake.transfer = async () => {
+    throw new Error('timeout')
+  }
+  const { id } = (await user.withdraw(toTelebirr())).data
+  await waitFor(async () => (await statusOf(id)) === 'sending')
+  await age(id, 73 * 60)
+  await withdrawals.recheck(id)
+
+  const listed = (await call('GET', '?status=review')).data.items
+  assert.ok(listed.some((item: { id: string; accountNumber: string }) => item.id === id && item.accountNumber === '0911223344'))
+  const resolved = await call('POST', `/${id}/resolve`, { outcome: 'failed', reason: 'Not in the Chapa dashboard' })
+  assert.equal(resolved.status, 200)
+  assert.equal(await user.balance(), 10_000, 'refunded')
+  assert.ok(await prisma.auditLog.findFirst({ where: { action: 'withdrawals.resolve', targetId: id, actorId: admin.user.id } }))
+  assert.equal(errorCode(await call('POST', `/${id}/resolve`, { outcome: 'paid', reason: 'Changed my mind' })), 'WITHDRAWAL_SETTLED')
+  assert.equal(errorCode(await call('POST', `/${randomUUID()}/resolve`, { outcome: 'paid', reason: 'Nothing here' })), 'NOT_FOUND')
+  assert.equal(errorCode(await api.call('GET', '/admin/withdrawals', undefined, user.accessToken)), 'FORBIDDEN')
+})
+
+test('withdrawals: Chapa’s signed payout webhook makes the server ask at once; its claim alone settles nothing', async () => {
+  const user = await walletUser()
+  const { id } = (await user.withdraw(toTelebirr())).data
+  await sentOnce(id)
+  await age(id, 5)
+  const webhook = async (event: string) => {
+    const body = JSON.stringify({ event, type: 'Payout', reference: id, status: event.split('.')[1] })
+    const signature = createHmac('sha256', 'test-webhook-secret').update(body).digest('hex')
+    return api.call('POST', '/payments/chapa/webhook', JSON.parse(body), undefined, undefined, { 'x-chapa-signature': signature })
+  }
+  assert.equal((await webhook('payout.failed/cancelled')).status, 200)
+  await new Promise((resolve) => setTimeout(resolve, 1_500))
+  assert.equal(await statusOf(id), 'sent', 'Chapa’s verify still says unknown, so nothing changes')
+
+  fake.status = () => 'success'
+  await webhook('payout.success')
+  await waitFor(async () => (await statusOf(id)) === 'paid')
+})

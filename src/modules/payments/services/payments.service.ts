@@ -9,7 +9,8 @@ import { SubscriptionsService } from '../../subscriptions/services/subscriptions
 import { UsersService } from '../../users/services/users.service'
 import { CHECKOUTS_PER_HOUR, PAY_WITHIN_HOURS } from '../constants/payments.constants'
 import { PaymentsErrors } from '../constants/payments.errors'
-import { chapaWebhookSchema } from '../dto/payments.dto'
+import { chapaPayoutWebhookSchema, chapaWebhookSchema } from '../dto/payments.dto'
+import { PayoutReported } from '../events/payout-reported.event'
 import { PremiumPurchased } from '../events/premium-purchased.event'
 import { PaymentRepository } from '../repositories/payment.repository'
 
@@ -62,11 +63,14 @@ export class PaymentsService {
     return { ...payment, amountEtb: toEtb(amountSantim) }
   }
 
-  /** Chapa telling us something happened. Other events (payouts) and other references are acknowledged and ignored. */
+  /** Chapa telling us something happened: a payment is confirmed here, a payout is passed on. Anything else is ignored. */
   async webhook(rawBody: Buffer | undefined, headers: Record<string, string | string[] | undefined>, body: unknown) {
     if (!rawBody || !this.chapa.isSigned(rawBody, headers)) throw PaymentsErrors.badSignature()
+    if (!this.chapa.configured) return
+    const payout = chapaPayoutWebhookSchema.safeParse(body)
+    if (payout.success) return this.prisma.$transaction((tx) => this.events.publish(tx, PayoutReported, { reference: payout.data.reference }))
     const event = chapaWebhookSchema.safeParse(body)
-    if (event.success && this.chapa.configured) await this.confirm(event.data.tx_ref)
+    if (event.success) await this.confirm(event.data.tx_ref)
   }
 
   /**

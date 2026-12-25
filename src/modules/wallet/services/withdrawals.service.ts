@@ -1,0 +1,117 @@
+import { Injectable, Logger } from '@nestjs/common'
+import type { WithdrawalStatus } from '@prisma/client'
+import type { AccessUser } from '../../../core/access/access'
+import { PayoutRefused, type PayoutBank } from '../../../core/chapa/chapa'
+import { ChapaService } from '../../../core/chapa/chapa.service'
+import type { Db } from '../../../core/database/db'
+import { lock } from '../../../core/database/locks'
+import { PrismaService } from '../../../core/database/prisma.service'
+import { EventBus } from '../../../core/queue/event-bus.service'
+import { JobQueue } from '../../../core/queue/job-queue.service'
+import { IdentityConfirmation } from '../../../core/security/identity-confirmation'
+import { HISTORY_SIZE, SEND_PAYOUT_JOB, type SendPayoutJob, WITHDRAWAL_LIMITS } from '../constants/wallet.constants'
+import { WalletErrors } from '../constants/wallet.errors'
+import type { WithdrawDto } from '../dto/wallet.dto'
+import { withdrawalView } from '../dto/wallet.view'
+import { WithdrawalSettled } from '../events/withdrawal-settled.event'
+import { WalletEntryRepository } from '../repositories/wallet-entry.repository'
+import { WithdrawalRepository } from '../repositories/withdrawal.repository'
+
+const HOUR_MS = 3_600_000
+/** Chapa's bank list changes rarely; asking once an hour is plenty. */
+const BANKS_TTL_MS = HOUR_MS
+
+/**
+ * Taking wallet money out through Chapa payouts. Chapa accepts the same reference twice, so the rules are strict:
+ * the money is held (a negative entry) in the same transaction as the request, the payout is sent at most once
+ * (`pending → sending` is claimed before calling Chapa), and only Chapa's own verify answer settles it. A refusal
+ * at sending, or a verified failure, refunds; no answer within 72 hours goes to a super admin, never to a guess.
+ */
+@Injectable()
+export class WithdrawalsService {
+  private readonly logger = new Logger(WithdrawalsService.name)
+  private bankList?: { banks: PayoutBank[]; at: number }
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly chapa: ChapaService,
+    private readonly jobs: JobQueue,
+    private readonly events: EventBus,
+    private readonly confirmation: IdentityConfirmation,
+    private readonly entries: WalletEntryRepository,
+    private readonly withdrawals: WithdrawalRepository,
+  ) {}
+
+  async banks() {
+    if (!this.chapa.payoutsEnabled) throw WalletErrors.unavailable()
+    if (!this.bankList || Date.now() - this.bankList.at > BANKS_TTL_MS) this.bankList = { banks: await this.chapa.banks(), at: Date.now() }
+    return { items: this.bankList.banks }
+  }
+
+  async list(userId: string) {
+    return { items: (await this.withdrawals.latest(userId, HISTORY_SIZE)).map(withdrawalView) }
+  }
+
+  async request(user: AccessUser, { confirmToken, bankCode, ...dto }: WithdrawDto) {
+    await this.confirmation.assert(user, confirmToken)
+    const bank = (await this.banks()).items.find((item) => item.code === bankCode)
+    if (!bank) throw WalletErrors.unknownBank()
+    if (dto.accountNumber.length !== bank.accountLength) throw WalletErrors.badAccount(bank.accountLength)
+
+    const withdrawal = await this.prisma.$transaction(async (tx) => {
+      await lock(tx, `wallet:${user.userId}`)
+      if (await this.withdrawals.hasOpen(tx, user.userId)) throw WalletErrors.inProgress()
+      if ((await this.withdrawals.countSince(tx, user.userId, new Date(Date.now() - 24 * HOUR_MS))) >= WITHDRAWAL_LIMITS.perDay) throw WalletErrors.tooMany()
+      if ((await this.entries.balance(user.userId, tx)) < dto.amountSantim) throw WalletErrors.notEnough()
+      const created = await this.withdrawals.create(tx, { ...dto, userId: user.userId, bankCode, bankName: bank.name })
+      await this.entries.add(tx, { userId: user.userId, amountSantim: -dto.amountSantim, kind: 'withdrawal', source: `withdrawal:${created.id}` })
+      await this.jobs.add(SEND_PAYOUT_JOB, { id: created.id } satisfies SendPayoutJob, { tx })
+      return created
+    })
+    return withdrawalView(withdrawal)
+  }
+
+  /** The background job. Whoever claims `pending` sends; any repeat of this job finds it claimed and does nothing. */
+  async send({ id }: SendPayoutJob) {
+    const withdrawal = await this.withdrawals.move(this.prisma, id, ['pending'], 'sending')
+    if (!withdrawal) return
+    try {
+      const { amountSantim, bankCode, accountNumber, accountName } = withdrawal
+      await this.chapa.transfer({ reference: id, amountSantim, bankCode, accountNumber, accountName })
+      await this.withdrawals.move(this.prisma, id, ['sending'], 'sent')
+    } catch (error) {
+      if (error instanceof PayoutRefused) {
+        this.logger.warn(`Withdrawal ${id}: ${error.message}`)
+        await this.settle(id, ['sending'], 'failed')
+        return
+      }
+      // The payout may or may not be queued: never send again, let `recheck` ask Chapa.
+      this.logger.error(`Withdrawal ${id}: outcome unknown after sending. ${(error as Error).message}`)
+    }
+  }
+
+  /** Asks Chapa about payouts waiting for an answer; a webhook only makes this happen sooner. */
+  async recheck(id?: string) {
+    for (const withdrawal of await this.withdrawals.unsettled(new Date(Date.now() - 60_000), 100, id)) {
+      const status = await this.chapa.verifyTransfer(withdrawal.id)
+      if (status !== 'unknown') await this.settle(withdrawal.id, ['sending', 'sent'], status === 'success' ? 'paid' : 'failed')
+      else if (withdrawal.createdAt.getTime() < Date.now() - WITHDRAWAL_LIMITS.reviewAfterHours * HOUR_MS) {
+        await this.withdrawals.move(this.prisma, withdrawal.id, ['sending', 'sent'], 'review')
+        this.logger.error(`Withdrawal ${withdrawal.id}: no answer from Chapa in ${WITHDRAWAL_LIMITS.reviewAfterHours} hours; a super admin must check it.`)
+      }
+    }
+  }
+
+  /** Final, once: a failure puts the money back, and the user is told either way. `also` runs in the same transaction. */
+  async settle(id: string, from: WithdrawalStatus[], outcome: 'paid' | 'failed', also?: (tx: Db) => Promise<void>) {
+    return this.prisma.$transaction(async (tx) => {
+      const withdrawal = await this.withdrawals.move(tx, id, from, outcome)
+      if (!withdrawal) return null
+      const { userId, amountSantim } = withdrawal
+      if (outcome === 'failed') await this.entries.add(tx, { userId, amountSantim, kind: 'withdrawal_refund', source: `withdrawal-refund:${id}` })
+      await this.events.publish(tx, WithdrawalSettled, { userId, amountSantim, paid: outcome === 'paid' })
+      await also?.(tx)
+      return withdrawal
+    })
+  }
+}

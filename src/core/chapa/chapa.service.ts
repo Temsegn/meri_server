@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { env } from '../config/env'
-import { type Checkout, chapaClient, signedByChapa, type Verdict } from './chapa'
+import { type Checkout, chapaClient, type Payout, type PayoutBank, type PayoutStatus, signedByChapa, type Verdict } from './chapa'
 
 /** Chapa for the app: payments are on only when CHAPA_SECRET_KEY is set. */
 @Injectable()
@@ -9,6 +9,11 @@ export class ChapaService {
 
   get configured() {
     return Boolean(this.client)
+  }
+
+  /** Sending real money out is off unless CHAPA_PAYOUTS_ENABLED is true. */
+  get payoutsEnabled() {
+    return this.configured && env.CHAPA_PAYOUTS_ENABLED
   }
 
   /** Test keys pay in Chapa's test mode; a live payment must never be accepted by a test setup, or the reverse. */
@@ -22,6 +27,18 @@ export class ChapaService {
 
   verify(txRef: string): Promise<Verdict> {
     return this.ready().verify(txRef)
+  }
+
+  banks(): Promise<PayoutBank[]> {
+    return this.ready().banks()
+  }
+
+  transfer(payout: Payout): Promise<void> {
+    return this.ready().transfer(payout)
+  }
+
+  verifyTransfer(reference: string): Promise<PayoutStatus> {
+    return this.ready().verifyTransfer(reference)
   }
 
   isSigned(rawBody: Buffer, headers: Record<string, string | string[] | undefined>) {

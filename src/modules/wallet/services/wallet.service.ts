@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common'
-import type { WalletEntryKind } from '@prisma/client'
 import type { Db } from '../../../core/database/db'
 import { HISTORY_SIZE } from '../constants/wallet.constants'
 import { WalletEntryRepository } from '../repositories/wallet-entry.repository'
@@ -9,8 +8,8 @@ import { WalletEntryRepository } from '../repositories/wallet-entry.repository'
 export class WalletService {
   constructor(private readonly entries: WalletEntryRepository) {}
 
-  /** `source` names the cause; crediting the same cause again does nothing and returns false. */
-  credit(tx: Db, userId: string, amountSantim: number, kind: WalletEntryKind, source: string) {
+  /** Money earned elsewhere. `source` names the cause; crediting the same cause again does nothing and returns false. */
+  credit(tx: Db, userId: string, amountSantim: number, kind: 'invite_reward', source: string) {
     return this.entries.add(tx, { userId, amountSantim, kind, source })
   }
 

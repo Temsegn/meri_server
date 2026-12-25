@@ -232,13 +232,24 @@ ciphertext and can't open it. One vault per person, saved whole: the newest save
 
 Each user shares an invite code. A new user enters it within 7 days of joining, before buying Premium; when they
 first buy Premium (either plan, confirmed by Chapa), the inviter earns ETB 50 in their wallet and a `reward`
-notification. Once per person invited; renewals don't pay again. Withdrawals aren't built yet.
+notification. Once per person invited; renewals don't pay again.
+
+Withdrawals send wallet money through Chapa payouts, only when `CHAPA_PAYOUTS_ENABLED=true`. Chapa accepts the same
+payout reference twice, so: the money is held in the same transaction as the request, each payout is sent at most
+once, and only Chapa's verify answer settles it (a webhook just makes the server ask sooner). A clear refusal or a
+verified failure refunds the wallet; no answer within 72 hours goes to `review` for a super admin, never a guess.
+Meri pays Chapa's payout fee.
 
 | Endpoint | Body | Answer |
 |---|---|---|
 | `GET /rewards/invite` | | `code` (7 characters, made on first ask), `rewardSantim` (5000), `invited`, `rewarded` |
 | `POST /rewards/invitation` | `code` (any case) | 204; 404 `INVITE_NOT_FOUND`, 400 `OWN_INVITE`, 409 `ALREADY_INVITED` or `INVITE_TOO_LATE` |
-| `GET /wallet` | | `balanceSantim`, `entries`: latest 50 (`id`, `kind`: `invite_reward`, `amountSantim`, `createdAt`) |
+| `GET /wallet` | | `balanceSantim`, `entries`: latest 50 (`id`, `kind`: `invite_reward`, `withdrawal`, `withdrawal_refund`; `amountSantim`, `createdAt`) |
+| `GET /wallet/banks` | | `items`: `code`, `name`, `mobileMoney`, `accountLength` (telebirr, M-Pesa, CBE Birr, banks); 503 `WITHDRAWALS_UNAVAILABLE` |
+| `POST /wallet/withdrawals` | `amountSantim` (ETB 50 – 10,000), `bankCode`, `accountNumber` (digits, the bank's length; telebirr 09…), `accountName`, `confirmToken` (POST /auth/confirm) | 201 the withdrawal; 409 `INSUFFICIENT_BALANCE` or `WITHDRAWAL_IN_PROGRESS` (one at a time), 429 `TOO_MANY_WITHDRAWALS` (3 a day), 403 `CONFIRM_AGAIN` |
+| `GET /wallet/withdrawals` | | `items`: latest 50 (`id`, `amountSantim`, `bankName`, `account` (last 4 digits), `status`: `processing`/`paid`/`failed`, `createdAt`, `settledAt`) |
+| `GET /admin/withdrawals` | (super admin) query `status` (`review` for the ones to check) | `items`: latest 50 with the full account |
+| `POST /admin/withdrawals/:id/resolve` | `outcome` (`paid` or `failed`: refunds), `reason`; check Chapa's dashboard first | the withdrawal; 409 `WITHDRAWAL_SETTLED`; audited |
 
 ### Courses
 

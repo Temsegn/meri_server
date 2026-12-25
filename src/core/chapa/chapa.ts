@@ -16,6 +16,32 @@ export type Checkout = {
 /** What Chapa says about a payment. Anything it hasn't settled yet, or doesn't know yet, is `pending`. */
 export type Verdict = { status: 'pending' } | { status: 'success' | 'failed'; amountSantim: number; currency: string; mode?: string; reference?: string }
 
+/** Money sent out to a bank or mobile-money account. `reference` is ours and must never be sent twice: Chapa accepts repeats. */
+export type Payout = { reference: string; amountSantim: number; bankCode: number; accountNumber: string; accountName: string }
+export type PayoutBank = { code: number; name: string; mobileMoney: boolean; accountLength: number }
+/** What Chapa says about a payout; `unknown` when it can't tell (always, in test mode). */
+export type PayoutStatus = 'success' | 'failed' | 'unknown'
+
+/** Chapa refused a payout outright, so nothing was sent. Any other error leaves the outcome unknown. */
+export class PayoutRefused extends Error {}
+
+const banksAnswer = z.object({
+  data: z.array(
+    z.object({
+      id: z.number().int(),
+      name: z.string(),
+      acct_length: z.number().int(),
+      is_mobilemoney: z.number().nullish(),
+      is_active: z.number().nullish(),
+      can_process_payouts: z.number().nullish(),
+      currency: z.string(),
+    }),
+  ),
+})
+const queued = z.object({ status: z.literal('success') })
+const statusOf = (data: unknown): string | undefined =>
+  Array.isArray(data) ? data.map(statusOf).find(Boolean) : typeof data === 'object' && data ? ((data as { status?: unknown }).status as string | undefined) : undefined
+
 const initialized = z.object({ status: z.literal('success'), data: z.object({ checkout_url: z.string().url() }) })
 const verified = z.object({
   status: z.literal('success'),
@@ -71,6 +97,43 @@ export function chapaClient(secretKey: string, request: typeof fetch = fetch) {
       const outcome = status === 'success' ? 'success' : /fail|cancel|revers|refund/i.test(status) ? 'failed' : 'pending'
       if (outcome === 'pending') return { status: 'pending' }
       return { status: outcome, amountSantim: Math.round(amount * 100), currency, mode, reference: reference ?? undefined }
+    },
+
+    /** Where payouts can go now, in ETB. */
+    async banks(): Promise<PayoutBank[]> {
+      const res = await call('/banks')
+      const parsed = banksAnswer.safeParse(await res.json().catch(() => null))
+      if (!res.ok || !parsed.success) throw new Error(`Chapa couldn't list banks (HTTP ${res.status}).`)
+      return parsed.data.data
+        .filter((bank) => bank.currency === 'ETB' && bank.is_active === 1 && bank.can_process_payouts === 1)
+        .map((bank) => ({ code: bank.id, name: bank.name, mobileMoney: bank.is_mobilemoney === 1, accountLength: bank.acct_length }))
+    },
+
+    /** Resolves once Chapa queued it; throws `PayoutRefused` only when Chapa clearly refused (4xx, not 408/429). */
+    async transfer(payout: Payout) {
+      const res = await call('/transfers', {
+        method: 'POST',
+        body: JSON.stringify({
+          account_name: payout.accountName,
+          account_number: payout.accountNumber,
+          amount: (payout.amountSantim / 100).toFixed(2),
+          currency: 'ETB',
+          reference: payout.reference,
+          bank_code: payout.bankCode,
+        }),
+      })
+      const answer = await res.json().catch(() => null)
+      if (res.ok && queued.safeParse(answer).success) return
+      const refused = res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429
+      throw new (refused ? PayoutRefused : Error)(`Chapa didn't queue the payout (HTTP ${res.status}): ${reason(answer)}`)
+    },
+
+    async verifyTransfer(reference: string): Promise<PayoutStatus> {
+      const res = await call(`/transfers/verify/${encodeURIComponent(reference)}`)
+      const answer = res.ok ? ((await res.json().catch(() => null)) as { data?: unknown } | null) : null
+      const status = statusOf(answer?.data)
+      if (status === 'success') return 'success'
+      return status && /fail|cancel|revers/i.test(status) ? 'failed' : 'unknown'
     },
   }
 }

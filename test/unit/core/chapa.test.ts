@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
 import { test } from 'node:test'
-import { chapaClient, signedByChapa } from '../../../src/core/chapa/chapa'
+import { chapaClient, PayoutRefused, signedByChapa } from '../../../src/core/chapa/chapa'
 
 const KEY = 'CHASECK_TEST-secret-value'
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
@@ -59,4 +59,28 @@ test('chapa webhook signature: the body signed with either secret, or the secret
   assert.equal(signedByChapa(Buffer.from('{"tampered":true}'), { 'x-chapa-signature': hmac('webhook-hash', body) }, secrets), false)
   assert.equal(signedByChapa(body, {}, secrets), false)
   assert.equal(signedByChapa(body, { 'x-chapa-signature': hmac('webhook-hash', body) }, []), false)
+})
+
+const payout = { reference: 'w-1', amountSantim: 5_000, bankCode: 855, accountNumber: '0911223344', accountName: 'Abebe Kebede' }
+
+test('chapa transfer: sends the payout in birr; a clear refusal is PayoutRefused, anything else stays unknown', async () => {
+  const { request, calls } = answering(() => Response.json({ status: 'success', data: 'w-1' }))
+  await chapaClient(KEY, request).transfer(payout)
+  assert.equal(calls[0].url, 'https://api.chapa.co/v1/transfers')
+  assert.deepEqual(JSON.parse(String(calls[0].init?.body)), { account_name: 'Abebe Kebede', account_number: '0911223344', amount: '50.00', currency: 'ETB', reference: 'w-1', bank_code: 855 })
+
+  const send = (res: Response) => chapaClient(KEY, answering(() => res).request).transfer(payout)
+  await assert.rejects(send(Response.json({ status: 'failed', message: 'Invalid account' }, { status: 400 })), PayoutRefused)
+  for (const res of [new Response('', { status: 502 }), Response.json({}, { status: 429 }), Response.json({ status: 'odd' })]) {
+    await assert.rejects(send(res), (error: Error) => !(error instanceof PayoutRefused))
+  }
+})
+
+test('chapa verify transfer: success and failure as Chapa says; anything unclear is unknown', async () => {
+  const status = (res: Response) => chapaClient(KEY, answering(() => res).request).verifyTransfer('w-1')
+  assert.equal(await status(Response.json({ data: { status: 'success' } })), 'success')
+  assert.equal(await status(Response.json({ data: [{ status: 'failed/cancelled' }] })), 'failed')
+  assert.equal(await status(Response.json({ data: [null] })), 'unknown')
+  assert.equal(await status(Response.json({ data: { status: 'pending' } })), 'unknown')
+  assert.equal(await status(new Response('', { status: 500 })), 'unknown')
 })

@@ -634,6 +634,40 @@ model Vault {
 
 enum WalletEntryKind {
   invite_reward
+  /// Money held for a withdrawal (negative).
+  withdrawal
+  /// A failed withdrawal's money, back in the wallet.
+  withdrawal_refund
+}
+
+/// pending: waiting to be sent. sending: handed to Chapa, answer not seen yet. sent: Chapa queued it.
+/// review: no answer for 72 hours, a super admin decides. paid and failed are final; failed money is refunded.
+enum WithdrawalStatus {
+  pending
+  sending
+  sent
+  paid
+  failed
+  review
+}
+
+/// Owned by the wallet module: money a user takes out to a bank or mobile-money account through a Chapa payout.
+/// Its id is the payout's Chapa reference, sent at most once.
+model Withdrawal {
+  id            String           @id @default(uuid()) @db.Uuid
+  userId        String           @db.Uuid
+  amountSantim  Int
+  /// Chapa's bank id and name at the time, such as 855 telebirr.
+  bankCode      Int
+  bankName      String
+  accountNumber String
+  accountName   String
+  status        WithdrawalStatus @default(pending)
+  createdAt     DateTime         @default(now())
+  settledAt     DateTime?
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
 }
 
 /// Owned by the wallet module: every change to a user's ETB balance. Entries are never edited; the balance is their sum.

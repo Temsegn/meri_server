@@ -1,0 +1,52 @@
+import { Injectable } from '@nestjs/common'
+import type { WithdrawalStatus } from '@prisma/client'
+import type { Db } from '../../../core/database/db'
+import { PrismaService } from '../../../core/database/prisma.service'
+
+const fields = { id: true, userId: true, amountSantim: true, bankCode: true, bankName: true, accountNumber: true, accountName: true, status: true, createdAt: true, settledAt: true } as const
+const open: WithdrawalStatus[] = ['pending', 'sending', 'sent', 'review']
+
+export type NewWithdrawal = { userId: string; amountSantim: number; bankCode: number; bankName: string; accountNumber: string; accountName: string }
+
+/** The only code that touches the Withdrawal table. Status only moves forward, each step taken by one caller. */
+@Injectable()
+export class WithdrawalRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  create(db: Db, withdrawal: NewWithdrawal) {
+    return db.withdrawal.create({ data: withdrawal, select: fields })
+  }
+
+  async hasOpen(db: Db, userId: string) {
+    return Boolean(await db.withdrawal.findFirst({ where: { userId, status: { in: open } }, select: { id: true } }))
+  }
+
+  countSince(db: Db, userId: string, since: Date) {
+    return db.withdrawal.count({ where: { userId, createdAt: { gte: since } } })
+  }
+
+  latest(userId: string, take: number) {
+    return this.prisma.withdrawal.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take, select: fields })
+  }
+
+  /** For super admins, newest first. */
+  list(where: { status?: WithdrawalStatus }, take: number) {
+    return this.prisma.withdrawal.findMany({ where, orderBy: { createdAt: 'desc' }, take, select: fields })
+  }
+
+  exists(id: string) {
+    return this.prisma.withdrawal.count({ where: { id } }).then(Boolean)
+  }
+
+  /** Waiting for Chapa's answer, oldest first; one of them when `id` is given. */
+  unsettled(before: Date, take: number, id?: string) {
+    return this.prisma.withdrawal.findMany({ where: { id, status: { in: ['sending', 'sent'] }, createdAt: { lt: before } }, orderBy: { createdAt: 'asc' }, take, select: fields })
+  }
+
+  /** Moves it to `to` only from one of `from`; returns the row to the one caller that moved it, else null. */
+  async move(db: Db, id: string, from: WithdrawalStatus[], to: WithdrawalStatus) {
+    const final = to === 'paid' || to === 'failed'
+    const { count } = await db.withdrawal.updateMany({ where: { id, status: { in: from } }, data: { status: to, settledAt: final ? new Date() : undefined } })
+    return count === 1 ? db.withdrawal.findUniqueOrThrow({ where: { id }, select: fields }) : null
+  }
+}
