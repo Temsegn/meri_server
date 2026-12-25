@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { daySchema } from '../../../src/common/time/day'
-import { changedAtSchema, decide } from '../../../src/core/sync/sync'
+import { assertPushSize, changedAtSchema, decide, entries, pullPage, SYNC_LIMITS } from '../../../src/core/sync/sync'
 
 const me = 'user-1'
 const at = (iso: string) => new Date(iso)
@@ -41,4 +41,23 @@ test('sync: a phone clock set ahead is capped at the server’s time', () => {
 test('day: real calendar days only', () => {
   assert.equal(daySchema.safeParse('2028-02-29').success, true)
   for (const day of ['2026-02-30', '2026-13-01', '26-01-01', '2026-1-1']) assert.equal(daySchema.safeParse(day).success, false, day)
+})
+
+test('sync: a pull page merges tables in revision order and says when more follows', () => {
+  const rows = (revisions: number[]) => revisions.map((revision) => ({ revision: BigInt(revision), name: `r${revision}` }))
+  const page = pullPage(7, { a: entries(rows([5, 9]), (row) => row.name), b: entries(rows([6, 8]), (row) => row.name) })
+  assert.deepEqual(page, { a: ['r5', 'r9'], b: ['r6', 'r8'], since: 9, more: false })
+  assert.deepEqual(pullPage(7, { a: entries([], String) }), { a: [], since: 7, more: false })
+
+  const many = rows(Array.from({ length: SYNC_LIMITS.page + 1 }, (_, i) => i + 1))
+  const full = pullPage(0, { a: entries(many, (row) => row.name) })
+  assert.equal(full.a.length, SYNC_LIMITS.page)
+  assert.equal(full.since, SYNC_LIMITS.page)
+  assert.equal(full.more, true)
+})
+
+test('sync: all kinds of change in one push count towards the cap', () => {
+  const list = (n: number) => Array.from({ length: n }, () => ({}))
+  assert.doesNotThrow(() => assertPushSize(list(60), list(40)))
+  assert.throws(() => assertPushSize(list(60), list(41)), { code: 'TOO_MANY_CHANGES' })
 })

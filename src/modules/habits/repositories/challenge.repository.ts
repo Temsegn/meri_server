@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 import type { Prisma } from '@prisma/client'
 import type { Db } from '../../../core/database/db'
 import { PrismaService } from '../../../core/database/prisma.service'
+import { deleteTombstones } from '../../../core/sync/sync.service'
 
 export const challengeFields = {
   id: true,
@@ -42,9 +43,7 @@ export class ChallengeRepository {
     return this.prisma.challenge.findMany({ where: { userId, revision: { gt: since } }, orderBy: { revision: 'asc' }, take, select: challengeFields })
   }
 
-  async prune(db: Db, before: Date) {
-    const [row] = await db.$queryRaw<{ top: bigint | null }[]>`
-      WITH gone AS (DELETE FROM "Challenge" WHERE "deletedAt" < ${before} RETURNING revision) SELECT max(revision) AS top FROM gone`
-    return row.top
+  prune(db: Db, before: Date) {
+    return deleteTombstones(db, 'Challenge', before)
   }
 }

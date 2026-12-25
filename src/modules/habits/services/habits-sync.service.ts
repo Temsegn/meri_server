@@ -2,10 +2,9 @@ import { Injectable } from '@nestjs/common'
 import { dayOf, toDay } from '../../../common/time/day'
 import type { Db } from '../../../core/database/db'
 import { PrismaService } from '../../../core/database/prisma.service'
-import { decide, SYNC_LIMITS } from '../../../core/sync/sync'
+import { assertPushSize, decide, entries, pullPage, SYNC_LIMITS } from '../../../core/sync/sync'
 import { SyncService } from '../../../core/sync/sync.service'
 import { HABITS_SCOPE } from '../constants/habits.constants'
-import { HabitsErrors } from '../constants/habits.errors'
 import type { ChallengeChange, HabitChange, LogChange, PushChangesDto } from '../dto/habits.dto'
 import { challengeView, habitView, logView } from '../dto/habits.view'
 import { type ChallengeData, ChallengeRepository } from '../repositories/challenge.repository'
@@ -29,10 +28,6 @@ export class HabitsSyncService {
     private readonly challenges: ChallengeRepository,
   ) {}
 
-  /**
-   * Changes in revision order across the three tables, one page at a time. Taking one more than a page from each
-   * table is enough to know the first page of all of them together, and whether more follows.
-   */
   async pull(userId: string, since: number) {
     await this.sync.assertFresh(HABITS_SCOPE, since)
     const take = SYNC_LIMITS.page + 1
@@ -41,24 +36,12 @@ export class HabitsSyncService {
       this.logs.changedSince(userId, since, take),
       this.challenges.changedSince(userId, since, take),
     ])
-    const ordered = [
-      ...habits.map((row) => ({ revision: row.revision, add: () => page.habits.push(habitView(row)) })),
-      ...logs.map((row) => ({ revision: row.revision, add: () => page.logs.push(logView(row)) })),
-      ...challenges.map((row) => ({ revision: row.revision, add: () => page.challenges.push(challengeView(row)) })),
-    ].sort((a, b) => (a.revision < b.revision ? -1 : 1))
-    const taken = ordered.slice(0, SYNC_LIMITS.page)
-    const page = {
-      habits: [] as ReturnType<typeof habitView>[],
-      logs: [] as ReturnType<typeof logView>[],
-      challenges: [] as ReturnType<typeof challengeView>[],
-    }
-    for (const item of taken) item.add()
-    return { ...page, since: taken.length ? Number(taken[taken.length - 1].revision) : since, more: ordered.length > taken.length }
+    return pullPage(since, { habits: entries(habits, habitView), logs: entries(logs, logView), challenges: entries(challenges, challengeView) })
   }
 
   /** All or nothing: habits first, so check-ins and challenges in the same push can point to new habits. */
   async push(userId: string, changes: PushChangesDto) {
-    if (changes.habits.length + changes.logs.length + changes.challenges.length > SYNC_LIMITS.changes) throw HabitsErrors.tooManyChanges()
+    assertPushSize(changes.habits, changes.logs, changes.challenges)
     await this.prisma.$transaction(async (tx) => {
       await this.sync.lockUser(tx, HABITS_SCOPE, userId)
       await this.applyHabits(tx, userId, changes.habits)

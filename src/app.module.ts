@@ -5,7 +5,8 @@ import { HabitsModule } from './modules/habits/habits.module'
 import { NotificationsModule } from './modules/notifications/notifications.module'
 import { PaymentsModule } from './modules/payments/payments.module'
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module'
+import { TasksModule } from './modules/tasks/tasks.module'
 import { UsersModule } from './modules/users/users.module'
 
-@Module({ imports: [CoreModule, UsersModule, AuthModule, NotificationsModule, HabitsModule, SubscriptionsModule, PaymentsModule] })
+@Module({ imports: [CoreModule, UsersModule, AuthModule, NotificationsModule, HabitsModule, TasksModule, SubscriptionsModule, PaymentsModule] })
 export class AppModule {}

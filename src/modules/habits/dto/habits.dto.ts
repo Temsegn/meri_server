@@ -1,10 +1,9 @@
 import { z } from 'zod'
 import { idSchema } from '../../../common/validation/id'
 import { clockTimeSchema, daySchema } from '../../../common/time/day'
-import { changedAtSchema, distinct, SYNC_LIMITS } from '../../../core/sync/sync'
+import { changedAtSchema, changeList, deletionFields as deletion, distinct } from '../../../core/sync/sync'
 
 const text = (min: number, max: number) => z.string().trim().min(min).max(max)
-const deletion = { deleted: z.literal(true), updatedAt: changedAtSchema }
 
 /** The phone sends the whole record on every change; a field left out is cleared. */
 const habitChange = z.discriminatedUnion('deleted', [
@@ -59,18 +58,11 @@ const challengeChange = z.discriminatedUnion('deleted', [
     .strict(),
 ])
 
-const changes = <T extends z.ZodTypeAny>(item: T, key: (change: z.infer<T>) => string, what: string) =>
-  z
-    .array(item)
-    .max(SYNC_LIMITS.changes)
-    .default([])
-    .refine((list) => distinct(list, key), `Send each ${what} once.`)
-
 export const pushChangesSchema = z
   .object({
-    habits: changes(habitChange, (change) => change.id, 'habit'),
-    logs: changes(logChange, (change) => `${change.habitId}|${change.date}`, 'habit and day'),
-    challenges: changes(challengeChange, (change) => change.id, 'challenge'),
+    habits: changeList(habitChange, (change) => change.id, 'habit'),
+    logs: changeList(logChange, (change) => `${change.habitId}|${change.date}`, 'habit and day'),
+    challenges: changeList(challengeChange, (change) => change.id, 'challenge'),
   })
   .strict()
 

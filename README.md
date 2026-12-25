@@ -155,6 +155,17 @@ Rules (core/sync, shared by every synced module): the newer `updatedAt` wins, ca
 a deleted habit or challenge stays deleted (its check-ins go with it), while a day can be checked again;
 another user's ids are ignored and never shown; deleted records are removed after 90 days.
 
+### Tasks (synced)
+
+The daily plan, synced the same way as habits.
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `GET /tasks/changes` | query `since` | `tasks`, `reviews` changed since then (500 at most; deleted tasks as `{ id, deleted: true }`, deleted reviews as `{ date, deleted: true }`), `since`, `more`; 409 `RESYNC_REQUIRED` after 90+ days away |
+| `POST /tasks/changes` | `tasks`: whole records (`title` 1–120, `date`, `time` `HH:mm`?, `priority` `high`/`medium`/`low`, `category`?, `description`?, `reminder`, `important`, `done`) or `{ id, deleted: true }`; `reviews`: one per `date` (`completed`, `missed`, `wentWell`, `improve`, up to 2000 each) or `{ date, deleted: true }`; each with the phone's `updatedAt`; 100 changes at most | 204; 413 `TOO_MANY_CHANGES` above 100 |
+
+A deleted task stays deleted; a day's review comes back when written again.
+
 ### Premium
 
 Plans and prices are set by the server. Payment is only through Chapa (next step); a payment adds its plan's time

@@ -296,6 +296,50 @@ model Challenge {
   @@index([userId, revision])
 }
 
+enum TaskPriority {
+  high
+  medium
+  low
+}
+
+/// Owned by the tasks module: one item on the user's daily plan. Synced like Habit.
+model Task {
+  id          String       @id @db.Uuid
+  userId      String       @db.Uuid
+  title       String
+  date        DateTime     @db.Date
+  /// Time of day on the phone's clock, "HH:mm".
+  time        String?
+  priority    TaskPriority
+  category    String?
+  description String?
+  reminder    Boolean
+  important   Boolean
+  done        Boolean
+  updatedAt   DateTime
+  revision    BigInt       @default(0)
+  deletedAt   DateTime?
+
+  @@index([userId, revision])
+}
+
+/// Owned by the tasks module: the user's look back at one day. One row per day, keyed by meaning, so writing the
+/// same day again on another phone updates it instead of adding a second review.
+model DailyReview {
+  userId    String    @db.Uuid
+  date      DateTime  @db.Date
+  completed String
+  missed    String
+  wentWell  String
+  improve   String
+  updatedAt DateTime
+  revision  BigInt    @default(0)
+  deletedAt DateTime?
+
+  @@id([userId, date])
+  @@index([userId, revision])
+}
+
 enum PremiumPlan {
   SIX_MONTHS
   ONE_YEAR

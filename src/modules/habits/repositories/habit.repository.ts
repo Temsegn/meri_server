@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 import type { Prisma } from '@prisma/client'
 import type { Db } from '../../../core/database/db'
 import { PrismaService } from '../../../core/database/prisma.service'
+import { deleteTombstones } from '../../../core/sync/sync.service'
 
 export const habitFields = {
   id: true,
@@ -55,10 +56,7 @@ export class HabitRepository {
     return this.prisma.habit.findMany({ where: { userId, revision: { gt: since } }, orderBy: { revision: 'asc' }, take, select: habitFields })
   }
 
-  /** Removes deleted habits older than `before`; returns the highest revision removed. */
-  async prune(db: Db, before: Date) {
-    const [row] = await db.$queryRaw<{ top: bigint | null }[]>`
-      WITH gone AS (DELETE FROM "Habit" WHERE "deletedAt" < ${before} RETURNING revision) SELECT max(revision) AS top FROM gone`
-    return row.top
+  prune(db: Db, before: Date) {
+    return deleteTombstones(db, 'Habit', before)
   }
 }
