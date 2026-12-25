@@ -195,6 +195,15 @@ Amounts are whole santim (1 ETB = 100 santim), never decimals. Dates are Gregori
 Each loan payment is its own record, so payments added on two phones are both kept. A deleted loan takes its
 payments with it; a payment for a deleted or someone else's loan is ignored.
 
+### Food (synced)
+
+The built-in food catalog lives in the app; the server keeps the user's own foods, meal plan and favourites.
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `GET /food/changes` | query `since` | `foods` (deleted as `{ id, deleted: true }`), `meals` (deleted as `{ date, slot, deleted: true }`), `favorites` (`{ foodIds, updatedAt }` or `null` when unchanged), `since`, `more`; 409 `RESYNC_REQUIRED` after 90+ days away |
+| `POST /food/changes` | `foods`: whole foods (`name`, `description`?, `calories`?, `protein`?, `carbs`?, `fat`?, `prepMinutes`?, `slots`) or `{ id, deleted: true }`; `meals`: one per `date` + `slot` (breakfast/lunch/dinner/snack/drink) with `foodId` (catalog id like `f-shiro` or an own food's id), `time`, `eaten`, `reminder`, or `{ date, slot, deleted: true }`; `favorites`: `{ foodIds, updatedAt }` (200 at most); each with the phone's `updatedAt`; 100 changes at most | 204 |
+
 ### Premium
 
 Plans and prices are set by the server. Payment is only through Chapa (next step); a payment adds its plan's time

@@ -485,6 +485,63 @@ model FinanceCategories {
   @@index([userId, revision])
 }
 
+enum MealSlot {
+  breakfast
+  lunch
+  dinner
+  snack
+  drink
+}
+
+/// Owned by the food module: a food the user added (the built-in catalog lives in the app). Synced like Habit.
+model Food {
+  id          String     @id @db.Uuid
+  userId      String     @db.Uuid
+  name        String
+  description String?
+  calories    Int?
+  protein     Int?
+  carbs       Int?
+  fat         Int?
+  prepMinutes Int?
+  slots       MealSlot[]
+  updatedAt   DateTime
+  revision    BigInt     @default(0)
+  deletedAt   DateTime?
+
+  @@index([userId, revision])
+}
+
+/// Owned by the food module: what the user plans to eat in one slot of one day. Keyed by meaning, so the same slot
+/// planned on another phone updates it instead of adding a second meal.
+model PlannedMeal {
+  userId    String    @db.Uuid
+  date      DateTime  @db.Date
+  slot      MealSlot
+  /// A built-in catalog food ("f-shiro") or one of the user's own foods (its id).
+  foodId    String
+  /// "HH:mm" on the phone's clock.
+  time      String
+  eaten     Boolean
+  reminder  Boolean
+  updatedAt DateTime
+  revision  BigInt    @default(0)
+  deletedAt DateTime?
+
+  @@id([userId, date, slot])
+  @@index([userId, revision])
+}
+
+/// Owned by the food module: the user's favourite foods, built-in or their own. One row per user, replaced whole.
+model FoodFavorites {
+  userId    String   @id @db.Uuid
+  foodIds   String[]
+  updatedAt DateTime
+  revision  BigInt   @default(0)
+
+  @@index([userId, revision])
+}
+
 enum PremiumPlan {
   SIX_MONTHS
   ONE_YEAR

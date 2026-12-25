@@ -20,7 +20,7 @@ type Changes = { transactions?: unknown[]; loans?: unknown[]; payments?: unknown
 const push = (token: string, changes: Changes) => api.call('POST', '/finance/changes', changes, token)
 const pull = (token: string, since = 0) => api.call('GET', `/finance/changes?since=${since}`, undefined, token)
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
-const base = (fields: Record<string, unknown>) => ({ id: randomUUID(), deleted: false, updatedAt: minutesAgo(10), ...fields })
+const base = <T extends Record<string, unknown>>(fields: T) => ({ id: randomUUID(), deleted: false, updatedAt: minutesAgo(10), ...fields })
 const transaction = (fields: Record<string, unknown> = {}) =>
   base({ type: 'expense', amount: 12_550, category: 'Food', date: '2026-12-24', description: 'Lunch', note: 'With Abebe', method: 'mobile', ...fields })
 const loan = (fields: Record<string, unknown> = {}) =>
