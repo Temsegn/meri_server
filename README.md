@@ -166,6 +166,16 @@ The daily plan, synced the same way as habits.
 
 A deleted task stays deleted; a day's review comes back when written again.
 
+### Notes (synced)
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `GET /notes/changes` | query `since` | `notes` changed since then (500 at most; deleted ones as `{ id, deleted: true }`), `since`, `more`; 409 `RESYNC_REQUIRED` after 90+ days away |
+| `POST /notes/changes` | `notes`: whole notes (`title` up to 200, `content` up to 20,000 characters, `category`, `folder`?, `tags` up to 20, `pinned`, `favorite`, `checklist` up to 200 `{ id, text, done }`, `createdAt`) or `{ id, deleted: true }`, each with the phone's `updatedAt`; 100 at most | 204 |
+
+A deleted note's text is removed at once; only its id stays, so other phones remove it too. Photos belong in Files,
+not inside the text.
+
 ### Premium
 
 Plans and prices are set by the server. Payment is only through Chapa (next step); a payment adds its plan's time

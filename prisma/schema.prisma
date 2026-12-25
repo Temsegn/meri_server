@@ -340,6 +340,28 @@ model DailyReview {
   @@index([userId, revision])
 }
 
+/// Owned by the notes module: one note with its checklist. Synced like Habit; the phone sends the whole note.
+model Note {
+  id        String    @id @db.Uuid
+  userId    String    @db.Uuid
+  title     String
+  content   String
+  category  String
+  folder    String?
+  tags      String[]
+  pinned    Boolean
+  favorite  Boolean
+  /// `[{ id, text, done }]`, in order; small and always edited with the note, so it lives in the note.
+  checklist Json
+  /// When the note was first written on the phone.
+  createdAt DateTime
+  updatedAt DateTime
+  revision  BigInt    @default(0)
+  deletedAt DateTime?
+
+  @@index([userId, revision])
+}
+
 enum PremiumPlan {
   SIX_MONTHS
   ONE_YEAR
