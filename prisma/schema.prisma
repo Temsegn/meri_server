@@ -615,3 +615,19 @@ model Payment {
   @@index([userId, createdAt])
   @@index([status, createdAt])
 }
+
+/// A user's password vault, encrypted on the phone with a key from their master password (PBKDF2-SHA256, then
+/// AES-256-GCM). The server only ever holds ciphertext and can't open it. One per user; removing it wipes the blob.
+model Vault {
+  userId     String    @id @db.Uuid
+  iterations Int?
+  /// Base64 of the PBKDF2 salt, the AES-GCM IV and the ciphertext.
+  salt       String?
+  iv         String?
+  data       String?
+  updatedAt  DateTime
+  revision   BigInt    @default(0)
+  deletedAt  DateTime?
+
+  @@index([userId, revision])
+}

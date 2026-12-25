@@ -218,6 +218,16 @@ the server keeps the list. 25 MB per file, 2 GB per person (uploads in progress 
 | `GET /files/changes` | query `since` | `files`: confirmed files (`id`, `name`, `type`, `size`, `folder`, `createdAt`, `updatedAt`) or `{ id, deleted: true }`, `since`, `more`; 409 `RESYNC_REQUIRED` after 90+ days away |
 | `POST /files/changes` | `files`: renames and moves `{ id, deleted: false, updatedAt, name, folder? }` or `{ id, deleted: true, updatedAt }` (bytes removed in the background); 100 at most; files are only added by uploading | 204 |
 
+### Password vault (synced)
+
+Encrypted on the phone (PBKDF2-SHA256 from the master password, then AES-256-GCM); the server only stores the
+ciphertext and can't open it. One vault per person, saved whole: the newest save wins.
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `GET /vault/changes` | query `since` | `vault`: `{ deleted: false, updatedAt, iterations, salt, iv, data }`, `{ deleted: true, updatedAt }` after removal, or `null` when unchanged; `since`, `more` |
+| `POST /vault/changes` | `vault`: `{ deleted: false, updatedAt, iterations (100,000–10,000,000), salt (base64, 16–64 bytes), iv (base64, 12 bytes), data (base64, at most 96,000 characters) }`, or `{ deleted: true, updatedAt }` to remove it (the ciphertext is wiped; saving again brings it back) | 204 |
+
 ### Premium
 
 Plans and prices are set by the server. Payment is only through Chapa (next step); a payment adds its plan's time
