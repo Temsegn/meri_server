@@ -240,6 +240,21 @@ notification. Once per person invited; renewals don't pay again. Withdrawals are
 | `POST /rewards/invitation` | `code` (any case) | 204; 404 `INVITE_NOT_FOUND`, 400 `OWN_INVITE`, 409 `ALREADY_INVITED` or `INVITE_TOO_LATE` |
 | `GET /wallet` | | `balanceSantim`, `entries`: latest 50 (`id`, `kind`: `invite_reward`, `amountSantim`, `createdAt`) |
 
+### Courses
+
+Super admins write short courses as ordered steps; app users see published ones and mark steps done.
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `GET /courses` | | `items`: published courses (`id`, `title`, `summary`, `steps`, `done`: steps this user finished) |
+| `GET /courses/:id` | | `id`, `title`, `summary`, `steps` (`id`, `title`, `body`, `done`); 404 if unpublished |
+| `POST /courses/:id/steps/:stepId/done` | | 204 (twice is fine) |
+| `GET /admin/courses` | (super admin) | `items`: every course with `published` and `steps` count |
+| `POST /admin/courses` | `title`, `summary`, `published`, `steps` (1–50 of `{ title, body }`) | 201 the course with its steps; audited |
+| `GET /admin/courses/:id` | (super admin) | the course with its steps |
+| `PUT /admin/courses/:id` | as POST; a step sent with its `id` keeps it and everyone's progress, steps left out are removed | the course; 400 `UNKNOWN_STEP`; audited |
+| `DELETE /admin/courses/:id` | (super admin) | 204, with its steps and progress; audited |
+
 ### Premium
 
 Plans and prices are set by the server. Payment is only through Chapa (next step); a payment adds its plan's time

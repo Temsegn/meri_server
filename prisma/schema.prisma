@@ -666,3 +666,39 @@ model Invitation {
 
   @@index([inviterId])
 }
+
+/// Owned by the courses module: a short course written by super admins. App users see it once published.
+model Course {
+  id        String       @id @default(uuid()) @db.Uuid
+  title     String
+  summary   String
+  published Boolean      @default(false)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  steps     CourseStep[]
+}
+
+/// Owned by the courses module: one step of a course, in `position` order. Keeps its id when the course is edited.
+model CourseStep {
+  id       String           @id @default(uuid()) @db.Uuid
+  courseId String           @db.Uuid
+  course   Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  position Int
+  title    String
+  body     String
+  done     CourseStepDone[]
+
+  @@index([courseId, position])
+}
+
+/// Owned by the courses module: a step an app user finished. Goes with the step.
+model CourseStepDone {
+  userId   String     @db.Uuid
+  stepId   String     @db.Uuid
+  step     CourseStep @relation(fields: [stepId], references: [id], onDelete: Cascade)
+  courseId String     @db.Uuid
+  doneAt   DateTime   @default(now())
+
+  @@id([userId, stepId])
+  @@index([userId, courseId])
+}
