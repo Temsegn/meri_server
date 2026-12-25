@@ -176,6 +176,13 @@ A deleted task stays deleted; a day's review comes back when written again.
 A deleted note's text is removed at once; only its id stays, so other phones remove it too. Photos belong in Files,
 not inside the text.
 
+### Alarms (synced)
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `GET /reminders/changes` | query `since` | `alarms` changed since then (500 at most; deleted ones as `{ id, deleted: true }`), `since`, `more`; 409 `RESYNC_REQUIRED` after 90+ days away |
+| `POST /reminders/changes` | `alarms`: whole alarms (`time` `HH:mm`, `label` up to 60, `days` 0–6 with Sunday 0 and none for once, `enabled`, `snoozeMinutes` 20–30) or `{ id, deleted: true }`, each with the phone's `updatedAt`; 100 at most | 204 |
+
 ### Premium
 
 Plans and prices are set by the server. Payment is only through Chapa (next step); a payment adds its plan's time

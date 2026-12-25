@@ -362,6 +362,24 @@ model Note {
   @@index([userId, revision])
 }
 
+/// Owned by the reminders module: an alarm the phone rings. Synced like Habit, so alarms follow the user to a new phone.
+model Alarm {
+  id            String    @id @db.Uuid
+  userId        String    @db.Uuid
+  /// Ring time on the phone's clock, "HH:mm".
+  time          String
+  label         String
+  /// Weekdays it rings, 0 = Sunday; empty rings once.
+  days          Int[]
+  enabled       Boolean
+  snoozeMinutes Int
+  updatedAt     DateTime
+  revision      BigInt    @default(0)
+  deletedAt     DateTime?
+
+  @@index([userId, revision])
+}
+
 enum PremiumPlan {
   SIX_MONTHS
   ONE_YEAR
