@@ -43,6 +43,13 @@ const schema = z.object({
   CHAPA_WEBHOOK_SECRET: optionalText,
   /** Where Chapa sends the user after paying. Unset: Chapa's own receipt page. */
   CHAPA_RETURN_URL: optionalUrl,
+  /** S3-compatible file storage (Cloudflare R2 in production: https://<account>.r2.cloudflarestorage.com). Unset: Files is off. */
+  S3_ENDPOINT: optionalUrl,
+  S3_REGION: z.string().default('auto'),
+  S3_BUCKET: optionalText,
+  S3_ACCESS_KEY_ID: optionalText,
+  /** Secret. */
+  S3_SECRET_ACCESS_KEY: optionalText,
   /** smtp(s)://user:pass@host:port. Unset: emails are printed (development only; production refuses to send). */
   SMTP_URL: optionalUrl,
   MAIL_FROM: z.string().min(3).default('Meri <no-reply@meri.et>'),

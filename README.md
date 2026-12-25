@@ -204,6 +204,20 @@ The built-in food catalog lives in the app; the server keeps the user's own food
 | `GET /food/changes` | query `since` | `foods` (deleted as `{ id, deleted: true }`), `meals` (deleted as `{ date, slot, deleted: true }`), `favorites` (`{ foodIds, updatedAt }` or `null` when unchanged), `since`, `more`; 409 `RESYNC_REQUIRED` after 90+ days away |
 | `POST /food/changes` | `foods`: whole foods (`name`, `description`?, `calories`?, `protein`?, `carbs`?, `fat`?, `prepMinutes`?, `slots`) or `{ id, deleted: true }`; `meals`: one per `date` + `slot` (breakfast/lunch/dinner/snack/drink) with `foodId` (catalog id like `f-shiro` or an own food's id), `time`, `eaten`, `reminder`, or `{ date, slot, deleted: true }`; `favorites`: `{ foodIds, updatedAt }` (200 at most); each with the phone's `updatedAt`; 100 changes at most | 204 |
 
+### Files (synced)
+
+The bytes go straight between the phone and storage (Cloudflare R2; s3mock locally) with short-lived signed links;
+the server keeps the list. 25 MB per file, 2 GB per person (uploads in progress count). Set `S3_ENDPOINT`,
+`S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`; without them these answer 503 `STORAGE_UNAVAILABLE`.
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `POST /files/uploads` | `id` (new uuid), `name`, `type` (content type), `size` (bytes), `folder`?, `createdAt` | `upload`: `{ url, method: 'PUT', headers, expiresInSeconds }` (15 min); asking again for the same unfinished upload gives a fresh link; 409 `FILE_EXISTS`, 413 `STORAGE_FULL`. Unconfirmed uploads are removed after 24 h |
+| `POST /files/:id/complete` | after the PUT | the file; 409 `NOT_UPLOADED` (nothing stored yet) or `SIZE_MISMATCH` (stored bytes thrown away, upload again) |
+| `GET /files/:id/download` | | `{ url, expiresInSeconds }` (5 min), saved under the file's name |
+| `GET /files/changes` | query `since` | `files`: confirmed files (`id`, `name`, `type`, `size`, `folder`, `createdAt`, `updatedAt`) or `{ id, deleted: true }`, `since`, `more`; 409 `RESYNC_REQUIRED` after 90+ days away |
+| `POST /files/changes` | `files`: renames and moves `{ id, deleted: false, updatedAt, name, folder? }` or `{ id, deleted: true, updatedAt }` (bytes removed in the background); 100 at most; files are only added by uploading | 204 |
+
 ### Premium
 
 Plans and prices are set by the server. Payment is only through Chapa (next step); a payment adds its plan's time

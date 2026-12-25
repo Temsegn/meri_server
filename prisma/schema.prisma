@@ -542,6 +542,32 @@ model FoodFavorites {
   @@index([userId, revision])
 }
 
+enum FileStatus {
+  uploading
+  ready
+}
+
+/// Owned by the files module: a file the user keeps in Meri. The bytes live in object storage (R2) under
+/// `users/<userId>/<id>`; this row is what syncs. A file is shown on phones only once its upload is confirmed.
+model UserFile {
+  id        String     @id @db.Uuid
+  userId    String     @db.Uuid
+  name      String
+  /// Content type, such as image/jpeg.
+  type      String
+  /// Bytes, as checked in storage when the upload is confirmed.
+  size      Int
+  folder    String?
+  status    FileStatus
+  /// When the file was added on the phone.
+  createdAt DateTime
+  updatedAt DateTime
+  revision  BigInt     @default(0)
+  deletedAt DateTime?
+
+  @@index([userId, revision])
+}
+
 enum PremiumPlan {
   SIX_MONTHS
   ONE_YEAR

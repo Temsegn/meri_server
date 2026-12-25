@@ -13,14 +13,15 @@ import { SyncModule } from './sync/sync.module'
 import { QueueModule } from './queue/queue.module'
 import { SecurityModule } from './security/security.module'
 import { SmsModule } from './sms/sms.module'
+import { StorageModule } from './storage/storage.module'
 
 /**
- * What every module stands on: database, security, job queue, SMS, mail, error shape, request log, rate limit, health.
+ * What every module stands on: database, security, job queue, SMS, mail, file storage, error shape, request log, rate limit, health.
  * The rate limit is per IP and generous, because many phones share one carrier IP. Security limits (codes per number,
  * PIN tries) are kept in the database by the modules that own them, so they hold across servers.
  */
 @Module({
-  imports: [DatabaseModule, AuditModule, SecurityModule, QueueModule, SmsModule, MailModule, PushModule, SyncModule, ChapaModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 600 }])],
+  imports: [DatabaseModule, AuditModule, SecurityModule, QueueModule, SmsModule, MailModule, PushModule, SyncModule, ChapaModule, StorageModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 600 }])],
   controllers: [HealthController],
   providers: [
     { provide: APP_FILTER, useClass: ErrorFilter },

@@ -13,6 +13,11 @@ process.env.SMS_PROVIDER = 'console'
 // Never call Chapa from tests: payment tests replace the Chapa client, and no background job reaches it.
 process.env.CHAPA_SECRET_KEY = ''
 process.env.CHAPA_WEBHOOK_SECRET = 'test-webhook-secret'
+// Files go to the local s3mock from docker-compose (it accepts any keys), never to real storage.
+process.env.S3_ENDPOINT = 'http://127.0.0.1:9090'
+process.env.S3_BUCKET = 'meriboost-receipts'
+process.env.S3_ACCESS_KEY_ID = 'test'
+process.env.S3_SECRET_ACCESS_KEY = 'test'
 // Nest's dependency injection needs decorator metadata, which tsx doesn't emit, so tests start the compiled app.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { createApp } = require('../../dist/app') as { createApp: typeof CreateApp }
