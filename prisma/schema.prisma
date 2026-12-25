@@ -380,6 +380,111 @@ model Alarm {
   @@index([userId, revision])
 }
 
+enum TransactionType {
+  income
+  expense
+}
+
+enum PaymentMethod {
+  cash
+  bank
+  mobile
+  other
+}
+
+enum LoanDirection {
+  lent
+  borrowed
+}
+
+enum BudgetType {
+  progressive
+  oneTime
+}
+
+/// Owned by the finance module: money in or out. Amounts are santim (1 ETB = 100). Synced like Habit.
+model Transaction {
+  id          String          @id @db.Uuid
+  userId      String          @db.Uuid
+  type        TransactionType
+  amount      BigInt
+  category    String
+  date        DateTime        @db.Date
+  description String
+  note        String?
+  method      PaymentMethod
+  updatedAt   DateTime
+  revision    BigInt          @default(0)
+  deletedAt   DateTime?
+
+  @@index([userId, revision])
+}
+
+/// Owned by the finance module: money lent to or borrowed from someone.
+model Loan {
+  id        String        @id @db.Uuid
+  userId    String        @db.Uuid
+  direction LoanDirection
+  person    String
+  contact   String?
+  amount    BigInt
+  date      DateTime      @db.Date
+  dueDate   DateTime?     @db.Date
+  method    PaymentMethod
+  note      String?
+  updatedAt DateTime
+  revision  BigInt        @default(0)
+  deletedAt DateTime?
+  payments  LoanPayment[]
+
+  @@index([userId, revision])
+}
+
+/// Owned by the finance module: one repayment of a loan. Its own row, so payments recorded on two phones never
+/// overwrite each other.
+model LoanPayment {
+  id        String        @id @db.Uuid
+  loanId    String        @db.Uuid
+  loan      Loan          @relation(fields: [loanId], references: [id], onDelete: Cascade)
+  userId    String        @db.Uuid
+  amount    BigInt
+  date      DateTime      @db.Date
+  method    PaymentMethod
+  note      String?
+  updatedAt DateTime
+  revision  BigInt        @default(0)
+  deletedAt DateTime?
+
+  @@index([userId, revision])
+}
+
+/// Owned by the finance module: a spending limit for one category in one Gregorian month.
+model Budget {
+  id        String     @id @db.Uuid
+  userId    String     @db.Uuid
+  category  String
+  amount    BigInt
+  /// The first day of the month it covers.
+  month     DateTime   @db.Date
+  type      BudgetType
+  updatedAt DateTime
+  revision  BigInt     @default(0)
+  deletedAt DateTime?
+
+  @@index([userId, revision])
+}
+
+/// Owned by the finance module: the user's own category names. One row per user, replaced as a whole.
+model FinanceCategories {
+  userId    String   @id @db.Uuid
+  income    String[]
+  expense   String[]
+  updatedAt DateTime
+  revision  BigInt   @default(0)
+
+  @@index([userId, revision])
+}
+
 enum PremiumPlan {
   SIX_MONTHS
   ONE_YEAR

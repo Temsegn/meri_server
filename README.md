@@ -183,6 +183,18 @@ not inside the text.
 | `GET /reminders/changes` | query `since` | `alarms` changed since then (500 at most; deleted ones as `{ id, deleted: true }`), `since`, `more`; 409 `RESYNC_REQUIRED` after 90+ days away |
 | `POST /reminders/changes` | `alarms`: whole alarms (`time` `HH:mm`, `label` up to 60, `days` 0–6 with Sunday 0 and none for once, `enabled`, `snoozeMinutes` 20–30) or `{ id, deleted: true }`, each with the phone's `updatedAt`; 100 at most | 204 |
 
+### Finance (synced)
+
+Amounts are whole santim (1 ETB = 100 santim), never decimals. Dates are Gregorian; a budget's `month` is `YYYY-MM`.
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `GET /finance/changes` | query `since` | `transactions`, `loans`, `payments`, `budgets` changed since then (500 at most; deleted ones as `{ id, deleted: true }`), `categories` (`{ income, expense, updatedAt }`, or `null` when unchanged), `since`, `more`; 409 `RESYNC_REQUIRED` after 90+ days away |
+| `POST /finance/changes` | `transactions` (`type` income/expense, `amount`, `category`, `date`, `description`, `note`?, `method` cash/bank/mobile/other), `loans` (`direction` lent/borrowed, `person`, `contact`?, `amount`, `date`, `dueDate`?, `method`, `note`?), `payments` (`loanId`, `amount`, `date`, `method`, `note`?), `budgets` (`category`, `amount`, `month`, `type` progressive/oneTime): whole records or `{ id, deleted: true }`, each with the phone's `updatedAt`; `categories`: `{ income, expense, updatedAt }`, 50 names each; 100 changes at most | 204; 413 `TOO_MANY_CHANGES` above 100 |
+
+Each loan payment is its own record, so payments added on two phones are both kept. A deleted loan takes its
+payments with it; a payment for a deleted or someone else's loan is ignored.
+
 ### Premium
 
 Plans and prices are set by the server. Payment is only through Chapa (next step); a payment adds its plan's time
