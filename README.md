@@ -228,6 +228,18 @@ ciphertext and can't open it. One vault per person, saved whole: the newest save
 | `GET /vault/changes` | query `since` | `vault`: `{ deleted: false, updatedAt, iterations, salt, iv, data }`, `{ deleted: true, updatedAt }` after removal, or `null` when unchanged; `since`, `more` |
 | `POST /vault/changes` | `vault`: `{ deleted: false, updatedAt, iterations (100,000–10,000,000), salt (base64, 16–64 bytes), iv (base64, 12 bytes), data (base64, at most 96,000 characters) }`, or `{ deleted: true, updatedAt }` to remove it (the ciphertext is wiped; saving again brings it back) | 204 |
 
+### Invite friends and wallet
+
+Each user shares an invite code. A new user enters it within 7 days of joining, before buying Premium; when they
+first buy Premium (either plan, confirmed by Chapa), the inviter earns ETB 50 in their wallet and a `reward`
+notification. Once per person invited; renewals don't pay again. Withdrawals aren't built yet.
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `GET /rewards/invite` | | `code` (7 characters, made on first ask), `rewardSantim` (5000), `invited`, `rewarded` |
+| `POST /rewards/invitation` | `code` (any case) | 204; 404 `INVITE_NOT_FOUND`, 400 `OWN_INVITE`, 409 `ALREADY_INVITED` or `INVITE_TOO_LATE` |
+| `GET /wallet` | | `balanceSantim`, `entries`: latest 50 (`id`, `kind`: `invite_reward`, `amountSantim`, `createdAt`) |
+
 ### Premium
 
 Plans and prices are set by the server. Payment is only through Chapa (next step); a payment adds its plan's time

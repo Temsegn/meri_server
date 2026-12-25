@@ -631,3 +631,38 @@ model Vault {
 
   @@index([userId, revision])
 }
+
+enum WalletEntryKind {
+  invite_reward
+}
+
+/// Owned by the wallet module: every change to a user's ETB balance. Entries are never edited; the balance is their sum.
+model WalletEntry {
+  id           String          @id @default(uuid()) @db.Uuid
+  userId       String          @db.Uuid
+  /// Santim; positive adds to the balance.
+  amountSantim Int
+  kind         WalletEntryKind
+  /// What caused it, such as "invite:<invited user id>": the same cause never pays twice.
+  source       String          @unique
+  createdAt    DateTime        @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// Owned by the rewards module: the code a user shares to invite friends.
+model InviteCode {
+  userId    String   @id @db.Uuid
+  code      String   @unique
+  createdAt DateTime @default(now())
+}
+
+/// Owned by the rewards module: who invited whom. Rewarded once, when the invited user first buys Premium.
+model Invitation {
+  invitedId  String    @id @db.Uuid
+  inviterId  String    @db.Uuid
+  createdAt  DateTime  @default(now())
+  rewardedAt DateTime?
+
+  @@index([inviterId])
+}

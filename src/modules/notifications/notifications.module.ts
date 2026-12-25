@@ -3,6 +3,7 @@ import { UsersModule } from '../users/users.module'
 import { AdminMessagesController } from './controllers/admin-messages.controller'
 import { NotificationsController } from './controllers/notifications.controller'
 import { PremiumNoticesHandler } from './events/premium-notices.handler'
+import { RewardNoticesHandler } from './events/reward-notices.handler'
 import { SecurityAlertsHandler } from './events/security-alerts.handler'
 import { BroadcastJob } from './jobs/broadcast.job'
 import { PushDeliveryJob } from './jobs/push-delivery.job'
@@ -27,6 +28,7 @@ import { NotificationsService } from './services/notifications.service'
     BroadcastJob,
     SecurityAlertsHandler,
     PremiumNoticesHandler,
+    RewardNoticesHandler,
   ],
 })
 export class NotificationsModule {}

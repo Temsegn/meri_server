@@ -4,17 +4,19 @@ import { toEtb } from '../../../common/money/etb'
 import { localPhone } from '../../../common/validation/phone'
 import { ChapaService } from '../../../core/chapa/chapa.service'
 import { PrismaService } from '../../../core/database/prisma.service'
+import { EventBus } from '../../../core/queue/event-bus.service'
 import { SubscriptionsService } from '../../subscriptions/services/subscriptions.service'
 import { UsersService } from '../../users/services/users.service'
 import { CHECKOUTS_PER_HOUR, PAY_WITHIN_HOURS } from '../constants/payments.constants'
 import { PaymentsErrors } from '../constants/payments.errors'
 import { chapaWebhookSchema } from '../dto/payments.dto'
+import { PremiumPurchased } from '../events/premium-purchased.event'
 import { PaymentRepository } from '../repositories/payment.repository'
 
 /**
  * Premium bought through Chapa. A payment counts only when Chapa itself confirms it, for the exact amount, in ETB, in
  * the same mode (test or live) as this server: a webhook or the app returning from the payment page is only a reason
- * to ask. Marking it paid and adding the Premium time happen in one transaction, once.
+ * to ask. Marking it paid, adding the Premium time and announcing `PremiumPurchased` happen in one transaction, once.
  */
 @Injectable()
 export class PaymentsService {
@@ -26,6 +28,7 @@ export class PaymentsService {
     private readonly chapa: ChapaService,
     private readonly users: UsersService,
     private readonly subscriptions: SubscriptionsService,
+    private readonly events: EventBus,
   ) {}
 
   /** Starts a payment at the plan's current price and returns Chapa's payment page for the app to open. */
@@ -83,7 +86,9 @@ export class PaymentsService {
     if (verdict.status === 'success' && !genuine) this.logger.error(`Payment ${id}: Chapa reports a different amount, currency or mode; not accepted.`)
     await this.prisma.$transaction(async (tx) => {
       if (!(await this.payments.settle(tx, id, { status: genuine ? 'paid' : 'failed', chapaRef: verdict.reference }))) return
-      if (genuine) await this.subscriptions.addPeriod(tx, payment.userId, { plan: payment.plan }, `payment:${id}`)
+      if (!genuine) return
+      await this.subscriptions.addPeriod(tx, payment.userId, { plan: payment.plan }, `payment:${id}`)
+      await this.events.publish(tx, PremiumPurchased, { userId: payment.userId, paymentId: id })
     })
   }
 }

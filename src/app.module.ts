@@ -5,6 +5,8 @@ import { FinanceModule } from './modules/finance/finance.module'
 import { FoodModule } from './modules/food/food.module'
 import { FilesModule } from './modules/files/files.module'
 import { VaultModule } from './modules/vault/vault.module'
+import { WalletModule } from './modules/wallet/wallet.module'
+import { RewardsModule } from './modules/rewards/rewards.module'
 import { HabitsModule } from './modules/habits/habits.module'
 import { NotesModule } from './modules/notes/notes.module'
 import { NotificationsModule } from './modules/notifications/notifications.module'
@@ -14,5 +16,5 @@ import { SubscriptionsModule } from './modules/subscriptions/subscriptions.modul
 import { TasksModule } from './modules/tasks/tasks.module'
 import { UsersModule } from './modules/users/users.module'
 
-@Module({ imports: [CoreModule, UsersModule, AuthModule, NotificationsModule, HabitsModule, TasksModule, NotesModule, RemindersModule, FinanceModule, FoodModule, FilesModule, VaultModule, SubscriptionsModule, PaymentsModule] })
+@Module({ imports: [CoreModule, UsersModule, AuthModule, NotificationsModule, HabitsModule, TasksModule, NotesModule, RemindersModule, FinanceModule, FoodModule, FilesModule, VaultModule, SubscriptionsModule, PaymentsModule, WalletModule, RewardsModule] })
 export class AppModule {}
