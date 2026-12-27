@@ -1,0 +1,38 @@
+# Render Blueprint: Dashboard → New → Blueprint → this repository.
+# One always-running Docker web service. It also runs the background jobs (SMS, payouts, rewards),
+# so it must be a long-running service, not serverless.
+services:
+  - type: web
+    name: meri-server
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    region: frankfurt # closest Render region to Ethiopia
+    plan: free # free sleeps after 15 idle minutes; use starter to keep jobs and reminders running all day
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Postgres connection string (Neon: the pooled URL). Migrations run on every start.
+      - key: DATABASE_URL
+        sync: false
+      # Generated once by Render. HASH_PEPPER must never change after the first sign-up.
+      - key: APP_SECRET
+        generateValue: true
+      - key: HASH_PEPPER
+        generateValue: true
+      - key: SMS_PROVIDER
+        value: afromessage
+      - key: AFROMESSAGE_TOKEN
+        sync: false
+      - key: CHAPA_SECRET_KEY
+        sync: false
+      # The first super admin, created on the first start. Remove FIRST_ADMIN_PASSWORD afterwards.
+      - key: FIRST_ADMIN_NAME
+        sync: false
+      - key: FIRST_ADMIN_EMAIL
+        sync: false
+      - key: FIRST_ADMIN_PHONE
+        sync: false
+      - key: FIRST_ADMIN_PASSWORD
+        sync: false
