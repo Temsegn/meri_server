@@ -19,8 +19,9 @@ export class PhoneCodeRepository {
     await this.prisma.phoneCode.delete({ where: { id } })
   }
 
-  latestUnverified(phone: string) {
-    return this.prisma.phoneCode.findFirst({ where: { phone, verifiedAt: null }, orderBy: { createdAt: 'desc' } })
+  /** Unexpired codes not yet entered, newest first. Texts can arrive late or out of order, so any of them counts. */
+  liveUnverified(phone: string, now: Date) {
+    return this.prisma.phoneCode.findMany({ where: { phone, verifiedAt: null, expiresAt: { gt: now } }, orderBy: { createdAt: 'desc' } })
   }
 
   /** Counts a try before the code is compared, so parallel guesses can't get extra tries. */

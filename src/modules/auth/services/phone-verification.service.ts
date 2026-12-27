@@ -53,12 +53,15 @@ export class PhoneVerificationService {
 
   /** Checks the code and returns the proof. */
   async confirm(phone: string, code: string): Promise<PhoneProof> {
-    const row = await this.codes.latestUnverified(phone)
-    if (!row || row.expiresAt < new Date()) throw AuthErrors.codeExpired()
-    // Counted before comparing, so parallel guesses can't get extra tries.
-    if (!(await this.codes.takeAttempt(row.id, CODE.maxAttempts))) throw AuthErrors.tooManyAttempts()
-    if (!sameDigest(row.codeHash, codeDigest(phone, code)) || !(await this.codes.markVerified(row.id))) throw AuthErrors.wrongCode()
-    return { phone, codeId: row.id }
+    // Any live code works: a resent text can arrive before the first one. At most CODE.perHour exist.
+    const rows = await this.codes.liveUnverified(phone, new Date())
+    if (!rows.length) throw AuthErrors.codeExpired()
+    // Tries are counted on the newest code, before comparing, so parallel guesses can't get extra tries.
+    if (!(await this.codes.takeAttempt(rows[0].id, CODE.maxAttempts))) throw AuthErrors.tooManyAttempts()
+    const digest = codeDigest(phone, code)
+    const match = rows.find((row) => sameDigest(row.codeHash, digest))
+    if (!match || !(await this.codes.markVerified(match.id))) throw AuthErrors.wrongCode()
+    return { phone, codeId: match.id }
   }
 
   /** The proof as a token the app holds until it registers, signs in or resets the PIN. */

@@ -51,6 +51,20 @@ test('phone/verify: wrong codes count, five at most, even in parallel', async ()
   assert.equal(code(await api.call('POST', '/auth/phone/verify', { phone, code: sent.data.devCode })), 'TOO_MANY_ATTEMPTS', 'even the right code')
 })
 
+test('phone/verify: after a resend the first code still works (texts can arrive out of order)', async () => {
+  const phone = newPhone()
+  const first = await api.call('POST', '/auth/phone/code', { phone })
+  await prisma.phoneCode.updateMany({ where: { phone }, data: { createdAt: new Date(Date.now() - 2 * 60_000) } })
+  const second = await api.call('POST', '/auth/phone/code', { phone })
+  assert.equal(second.status, 200)
+  const verified = await api.call('POST', '/auth/phone/verify', { phone, code: first.data.devCode })
+  assert.equal(verified.status, 200, JSON.stringify(verified.data))
+  assert.equal(typeof verified.data.proof, 'string')
+
+  await prisma.phoneCode.updateMany({ where: { phone }, data: { expiresAt: new Date(Date.now() - 1_000) } })
+  assert.equal(code(await api.call('POST', '/auth/phone/verify', { phone, code: second.data.devCode })), 'CODE_EXPIRED')
+})
+
 test('register: a proof makes one account, once', async () => {
   const phone = newPhone()
   const { proof, registered } = await proveNumber(phone)
