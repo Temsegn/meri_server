@@ -4,3 +4,4 @@ dist
 graphify-out
 # Firebase service-account key (secret)
 firebase-service-account.json
+.env.render
