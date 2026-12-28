@@ -8,7 +8,7 @@ import { type PushChangesDto, pushChangesSchema } from '../dto/notes.dto'
 import { NotesSyncService } from '../services/notes-sync.service'
 
 /** The signed-in user’s notes, synced with their phones. */
-@ApiTags('App: notes')
+@ApiTags('App: Notes')
 @ApiBearerAuth()
 @Controller('notes')
 export class NotesController {

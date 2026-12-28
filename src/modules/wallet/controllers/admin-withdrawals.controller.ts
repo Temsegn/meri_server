@@ -9,7 +9,7 @@ import { type ListWithdrawalsQuery, listWithdrawalsQuery, type ResolveWithdrawal
 import { AdminWithdrawalsService } from '../services/admin-withdrawals.service'
 
 /** Super admins: withdrawals, and settling the ones Chapa never answered about (`status=review`). */
-@ApiTags('Admin: withdrawals')
+@ApiTags('Admin: Withdrawals')
 @ApiBearerAuth()
 @SuperAdmin()
 @Controller('admin/withdrawals')

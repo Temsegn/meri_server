@@ -16,7 +16,7 @@ import {
 import { NotificationsService } from '../services/notifications.service'
 
 /** The signed-in user's notifications, and this device's push registration. */
-@ApiTags('App: notifications')
+@ApiTags('App: Notifications')
 @ApiBearerAuth()
 @Controller('notifications')
 export class NotificationsController {

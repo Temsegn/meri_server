@@ -6,7 +6,7 @@ import { type DeleteMeDto, deleteMeSchema, type UpdateMeDto, updateMeSchema } fr
 import { UsersService } from '../services/users.service'
 
 /** The signed-in user's own account. */
-@ApiTags('App: my account')
+@ApiTags('App: My account')
 @ApiBearerAuth()
 @Controller('me')
 export class MeController {

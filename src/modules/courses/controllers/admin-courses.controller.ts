@@ -8,7 +8,7 @@ import { type SaveCourseDto, saveCourseSchema } from '../dto/courses.dto'
 import { AdminCoursesService } from '../services/admin-courses.service'
 
 /** Super admins: writing and publishing courses. Every change is audited. */
-@ApiTags('Admin: courses')
+@ApiTags('Admin: Courses')
 @ApiBearerAuth()
 @SuperAdmin()
 @Controller('admin/courses')

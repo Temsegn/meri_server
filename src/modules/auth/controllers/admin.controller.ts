@@ -21,7 +21,7 @@ import {
 import { AdminAuthService } from '../services/admin-auth.service'
 
 /** Admin website: sign-in (password, then an emailed code), invites, forgotten and changed passwords. */
-@ApiTags('Admin')
+@ApiTags('Admin: Sign in and access')
 @Throttle(ADMIN_RATE_LIMIT)
 @Controller('auth/admin')
 export class AdminController {

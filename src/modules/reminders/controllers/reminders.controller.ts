@@ -8,7 +8,7 @@ import { type PushChangesDto, pushChangesSchema } from '../dto/reminders.dto'
 import { RemindersSyncService } from '../services/reminders-sync.service'
 
 /** The signed-in user’s alarms, synced with their phones. */
-@ApiTags('App: reminders')
+@ApiTags('App: Reminders')
 @ApiBearerAuth()
 @Controller('reminders')
 export class RemindersController {

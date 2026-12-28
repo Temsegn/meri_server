@@ -8,7 +8,7 @@ import { type PushChangesDto, pushChangesSchema } from '../dto/habits.dto'
 import { HabitsSyncService } from '../services/habits-sync.service'
 
 /** The signed-in user's habits, check-ins and challenges, synced with their phones. */
-@ApiTags('App: habits')
+@ApiTags('App: Habits')
 @ApiBearerAuth()
 @Controller('habits')
 export class HabitsController {

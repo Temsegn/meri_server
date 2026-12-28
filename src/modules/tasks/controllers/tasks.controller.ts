@@ -8,7 +8,7 @@ import { type PushChangesDto, pushChangesSchema } from '../dto/tasks.dto'
 import { TasksSyncService } from '../services/tasks-sync.service'
 
 /** The signed-in user's daily plan: tasks and end-of-day reviews, synced with their phones. */
-@ApiTags('App: tasks')
+@ApiTags('App: Tasks')
 @ApiBearerAuth()
 @Controller('tasks')
 export class TasksController {

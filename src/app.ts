@@ -1,10 +1,10 @@
 import { ConsoleLogger } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import type { NestExpressApplication } from '@nestjs/platform-express'
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import helmet from 'helmet'
 import { AppModule } from './app.module'
 import { env } from './core/config/env'
+import { setupApiDocs } from './core/http/api-docs'
 
 /** The configured app, not yet listening. Used by main.ts and by the tests. */
 export async function createApp() {
@@ -21,11 +21,8 @@ export async function createApp() {
   app.enableCors({ origin: env.CORS_ORIGINS, credentials: false })
   app.setGlobalPrefix('api/v1')
   app.enableShutdownHooks()
-  // API docs for development only: production doesn't show its map to the public.
-  if (env.NODE_ENV === 'development') {
-    const config = new DocumentBuilder().setTitle('Meri API').setVersion('1').addBearerAuth().build()
-    SwaggerModule.setup('api/docs', app, () => SwaggerModule.createDocument(app, config))
-  }
+  // API docs: on in development; elsewhere only with API_DOCS=true, so production doesn't publish its map by default.
+  if (env.API_DOCS ?? env.NODE_ENV === 'development') setupApiDocs(app)
   return app
 }
 

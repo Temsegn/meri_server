@@ -6,7 +6,7 @@ import { ZodPipe } from '../../../core/http/zod.pipe'
 import { CoursesService } from '../services/courses.service'
 
 /** Published courses, with the signed-in user’s progress. */
-@ApiTags('App: courses')
+@ApiTags('App: Courses')
 @ApiBearerAuth()
 @Controller('courses')
 export class CoursesController {

@@ -8,7 +8,7 @@ import { type PushChangesDto, pushChangesSchema } from '../dto/finance.dto'
 import { FinanceSyncService } from '../services/finance-sync.service'
 
 /** The signed-in user’s money records, synced with their phones. */
-@ApiTags('App: finance')
+@ApiTags('App: Finance')
 @ApiBearerAuth()
 @Controller('finance')
 export class FinanceController {

@@ -25,7 +25,7 @@ import { EmailVerificationService } from '../services/email-verification.service
 import { SessionService } from '../services/session.service'
 
 /** App sign-up: email/code → email/verify → register. Sign-in: email and PIN. Forgot PIN or restore: email/code → email/verify → pin/reset or restore. */
-@ApiTags('App: sign up and sign in')
+@ApiTags('App: Sign up and sign in')
 @Public()
 @Throttle(AUTH_RATE_LIMIT)
 @Controller('auth')

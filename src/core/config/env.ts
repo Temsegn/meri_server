@@ -37,6 +37,8 @@ const schema = z.object({
   HASH_PEPPER: secret,
   /** Runs background jobs in this process. Turn off on API servers once a separate worker (dist/worker.js) runs them. */
   RUN_JOBS: flag.default('true'),
+  /** Serves the API docs at /api/docs. Unset: on in development only. */
+  API_DOCS: flag.optional(),
   /** "console" prints push messages instead of sending them; "fcm" sends them with Firebase Cloud Messaging. */
   PUSH_PROVIDER: z.enum(['console', 'fcm']).default('console'),
   /** Path to the Firebase service-account JSON file (secret). Required when PUSH_PROVIDER=fcm. */

@@ -7,7 +7,7 @@ import { WalletService } from '../services/wallet.service'
 import { WithdrawalsService } from '../services/withdrawals.service'
 
 /** The signed-in user’s ETB balance, what made it, and taking it out. */
-@ApiTags('App: wallet')
+@ApiTags('App: Wallet')
 @ApiBearerAuth()
 @Controller('wallet')
 export class WalletController {

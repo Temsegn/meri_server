@@ -17,7 +17,7 @@ import { AuthService } from '../services/auth.service'
 import { SessionService } from '../services/session.service'
 
 /** Signed-in users: their devices, signing out, changing the PIN or email, confirming who they are. */
-@ApiTags('App: signed in')
+@ApiTags('App: Signed in')
 @ApiBearerAuth()
 @Controller('auth')
 export class AccountController {

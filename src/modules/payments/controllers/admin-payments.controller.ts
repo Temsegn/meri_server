@@ -6,7 +6,7 @@ import { type ListPaymentsQuery, listPaymentsQuery } from '../dto/payments.dto'
 import { AdminPaymentsService } from '../services/admin-payments.service'
 
 /** Super admins: every payment, for support. */
-@ApiTags('Admin: payments')
+@ApiTags('Admin: Payments')
 @ApiBearerAuth()
 @SuperAdmin()
 @Controller('admin/payments')

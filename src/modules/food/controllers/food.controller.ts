@@ -8,7 +8,7 @@ import { type PushChangesDto, pushChangesSchema } from '../dto/food.dto'
 import { FoodSyncService } from '../services/food-sync.service'
 
 /** The signed-in user’s own foods, meal plan and favourites, synced with their phones. */
-@ApiTags('App: food')
+@ApiTags('App: Food')
 @ApiBearerAuth()
 @Controller('food')
 export class FoodController {

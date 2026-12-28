@@ -10,7 +10,7 @@ import { type PushChangesDto, pushChangesSchema, type StartUploadDto, startUploa
 import { FilesService } from '../services/files.service'
 
 /** The signed-in user’s files: uploaded and downloaded with signed links, listed and synced through the server. */
-@ApiTags('App: files')
+@ApiTags('App: Files')
 @ApiBearerAuth()
 @Controller('files')
 export class FilesController {

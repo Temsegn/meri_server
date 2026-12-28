@@ -9,7 +9,7 @@ import { type ListUsersQuery, listUsersQuery, type SetStatusDto, setStatusSchema
 import { AdminUsersService } from '../services/admin-users.service'
 
 /** Super admins: finding and helping users, suspending abuse, managing the admin team. Every call is audited. */
-@ApiTags('Admin: users and team')
+@ApiTags('Admin: Users and team')
 @ApiBearerAuth()
 @SuperAdmin()
 @Controller('admin')

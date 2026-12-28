@@ -7,7 +7,7 @@ import { type ListMessagesQuery, listMessagesQuery, type SendMessageDto, sendMes
 import { AdminMessagesService } from '../services/admin-messages.service'
 
 /** Super admins: messages to every app user. */
-@ApiTags('Admin: messages')
+@ApiTags('Admin: Messages')
 @ApiBearerAuth()
 @SuperAdmin()
 @Controller('admin/messages')

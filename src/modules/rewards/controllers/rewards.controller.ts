@@ -6,7 +6,7 @@ import { type ClaimInviteDto, claimInviteSchema } from '../dto/rewards.dto'
 import { InvitationsService } from '../services/invitations.service'
 
 /** Inviting friends to Meri. */
-@ApiTags('App: rewards')
+@ApiTags('App: Rewards')
 @ApiBearerAuth()
 @Controller('rewards')
 export class RewardsController {

@@ -8,7 +8,7 @@ import { type PushChangesDto, pushChangesSchema } from '../dto/vault.dto'
 import { VaultSyncService } from '../services/vault-sync.service'
 
 /** The signed-in user’s encrypted password vault, synced with their phones. */
-@ApiTags('App: vault')
+@ApiTags('App: Vault')
 @ApiBearerAuth()
 @Controller('vault')
 export class VaultController {

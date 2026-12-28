@@ -1,4 +1,5 @@
 import { type BeforeApplicationShutdown, Controller, Get, HttpStatus } from '@nestjs/common'
+import { ApiTags } from '@nestjs/swagger'
 import { SkipThrottle } from '@nestjs/throttler'
 import { PrismaService } from '../database/prisma.service'
 import { Public } from '../access/access'
@@ -9,6 +10,7 @@ import { AppError } from '../http/app-error'
  * GET /health/live: the process answers (no database), for restarts that shouldn't depend on the database.
  * GET /health/ready: may this instance get traffic? 503 while the database is unreachable or the instance shuts down.
  */
+@ApiTags('System')
 @Public()
 @SkipThrottle()
 @Controller('health')

@@ -9,7 +9,7 @@ import { type CheckoutDto, checkoutSchema } from '../dto/payments.dto'
 import { PaymentsService } from '../services/payments.service'
 
 /** Paying for Premium with Chapa. */
-@ApiTags('App: payments')
+@ApiTags('App: Payments')
 @Controller('payments')
 export class PaymentsController {
   constructor(private readonly payments: PaymentsService) {}
