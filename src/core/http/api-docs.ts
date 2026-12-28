@@ -62,6 +62,35 @@ const TITLES: Record<string, string> = {
   Health_ready: 'Readiness (may receive traffic)',
 }
 
+/** Section order: sign-in and account, everyday features, money, Premium, courses, administration, system. */
+const TAG_ORDER = [
+  'App: Sign up and sign in',
+  'App: My account',
+  'App: Signed in',
+  'Admin: Sign in and access',
+  'App: Tasks',
+  'App: Habits',
+  'App: Reminders',
+  'App: Notes',
+  'App: Files',
+  'App: Food',
+  'App: Vault',
+  'App: Notifications',
+  'App: Finance',
+  'App: Wallet',
+  'App: Payments',
+  'Admin: Payments',
+  'Admin: Withdrawals',
+  'App: Rewards',
+  'App: Premium',
+  'Admin: Premium',
+  'App: Courses',
+  'Admin: Courses',
+  'Admin: Messages',
+  'Admin: Users and team',
+  'System',
+]
+
 /** Every data area syncs the same way. */
 const SYNC: Record<string, string> = { pull: 'Get changes since a cursor', push: 'Send local changes' }
 
@@ -93,6 +122,9 @@ const failure = (description: string) => ({ description, content: { 'application
 /** Titles every operation and adds the errors it can return, so each route documents itself the same way. */
 function polish(doc: OpenAPIObject): OpenAPIObject {
   doc.components = { ...doc.components, schemas: { ...doc.components?.schemas, Error: errorSchema } }
+  // Listed sections first, in TAG_ORDER; any new section not yet listed follows.
+  const used = new Set(Object.values(doc.paths).flatMap((path) => Object.values(path).flatMap((op) => (op as { tags?: string[] }).tags ?? [])))
+  doc.tags = [...TAG_ORDER.filter((name) => used.has(name)), ...[...used].filter((name) => !TAG_ORDER.includes(name)).sort()].map((name) => ({ name }))
   for (const path of Object.values(doc.paths)) {
     for (const op of Object.values(path)) {
       if (!op || typeof op !== 'object' || !('responses' in op)) continue
@@ -136,6 +168,6 @@ export function setupApiDocs(app: INestApplication) {
   SwaggerModule.setup('api/docs', app, () => polish(SwaggerModule.createDocument(app, config, { operationIdFactory: (controller, method) => `${controller.replace(/Controller$/, '')}_${method}` })), {
     customSiteTitle: 'Meri API',
     jsonDocumentUrl: 'api/docs/openapi.json',
-    swaggerOptions: { persistAuthorization: true, displayRequestDuration: true, docExpansion: 'none', filter: true, tagsSorter: 'alpha' },
+    swaggerOptions: { persistAuthorization: true, displayRequestDuration: true, docExpansion: 'none', filter: true },
   })
 }
