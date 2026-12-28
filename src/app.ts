@@ -21,8 +21,8 @@ export async function createApp() {
   app.enableCors({ origin: env.CORS_ORIGINS, credentials: false })
   app.setGlobalPrefix('api/v1')
   app.enableShutdownHooks()
-  // API docs: on in development; elsewhere only with API_DOCS=true, so production doesn't publish its map by default.
-  if (env.API_DOCS ?? env.NODE_ENV === 'development') setupApiDocs(app)
+  // API docs at /api/docs, on unless API_DOCS=false. Protected routes still need a signed-in caller.
+  if (env.API_DOCS) setupApiDocs(app)
   return app
 }
 
