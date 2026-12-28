@@ -1,9 +1,9 @@
 import type { PremiumPlan } from '@prisma/client'
 
-/** The Premium plans. Prices are set here, on the server, never by the app. */
-export const PLANS: Record<PremiumPlan, { months: number; priceSantim: number }> = {
-  SIX_MONTHS: { months: 6, priceSantim: 38_000 },
-  ONE_YEAR: { months: 12, priceSantim: 60_000 },
+/** The Premium plans' lengths. Prices are on the server, set by super admins in the settings, never by the app. */
+export const PLANS: Record<PremiumPlan, { months: number; price: 'sixMonthsPriceSantim' | 'oneYearPriceSantim' }> = {
+  SIX_MONTHS: { months: 6, price: 'sixMonthsPriceSantim' },
+  ONE_YEAR: { months: 12, price: 'oneYearPriceSantim' },
 }
 
 /** How many past periods `GET /subscriptions/me` lists. */

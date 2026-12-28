@@ -36,7 +36,7 @@ export class PaymentsService {
   async checkout(userId: string, plan: PremiumPlan) {
     if (!this.chapa.configured) throw PaymentsErrors.unavailable()
     if ((await this.payments.countSince(userId, new Date(Date.now() - 3_600_000))) >= CHECKOUTS_PER_HOUR) throw PaymentsErrors.tooManyCheckouts()
-    const { months, priceSantim } = this.subscriptions.plan(plan)
+    const { months, priceSantim } = await this.subscriptions.plan(plan)
     const user = await this.users.find({ id: userId })
     const payment = await this.payments.create({ userId, plan, amountSantim: priceSantim })
     try {

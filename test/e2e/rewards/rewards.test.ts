@@ -33,13 +33,27 @@ const wallet = async (token: string) => (await api.call('GET', '/wallet', undefi
 
 /** A Premium purchase confirmed by Chapa, through the real payment flow. */
 async function buyPremium(userId: string, plan: PremiumPlan = 'SIX_MONTHS') {
-  const payment = await prisma.payment.create({ data: { userId, plan, amountSantim: plan === 'SIX_MONTHS' ? 38_000 : 60_000 } })
+  const payment = await prisma.payment.create({ data: { userId, plan, amountSantim: plan === 'SIX_MONTHS' ? 42_000 : 70_000 } })
   await payments.confirm(payment.id)
 }
 const rewardsFor = (userId: string) => prisma.walletEntry.count({ where: { userId } })
+/** A Premium user, so they get a code to share. */
+async function premiumUser() {
+  const user = await helpers.register()
+  await prisma.premiumPeriod.create({ data: { userId: user.user.id, startsAt: new Date(), endsAt: new Date(Date.now() + 30 * 86_400_000), source: `test:${user.user.id}` } })
+  return user
+}
+
+test('rewards: only Premium users get an invite code to share', async () => {
+  const free = await helpers.register()
+  const res = await invite(free.accessToken)
+  assert.equal(res.status, 403)
+  assert.equal(errorCode(res), 'PREMIUM_REQUIRED')
+  assert.equal(await prisma.inviteCode.count({ where: { userId: free.user.id } }), 0)
+})
 
 test('rewards: an invited friend buying Premium earns the inviter ETB 50, once, with a notification', async () => {
-  const inviter = await helpers.register()
+  const inviter = await premiumUser()
   const { data } = await invite(inviter.accessToken)
   assert.match(data.code, /^[2-9A-HJKMNP-Z]{7}$/)
   assert.deepEqual(data, { code: data.code, rewardSantim: 5_000, invited: 0, rewarded: 0 })
@@ -72,7 +86,7 @@ test('rewards: a purchase by someone nobody invited pays no one', async () => {
 })
 
 test('rewards: codes are entered soon after joining, before buying Premium, never your own', async () => {
-  const inviter = await helpers.register()
+  const inviter = await premiumUser()
   const { code } = (await invite(inviter.accessToken)).data
   assert.equal(errorCode(await claim(inviter.accessToken, code)), 'OWN_INVITE')
   assert.equal(errorCode(await claim(inviter.accessToken, 'ABCDEFG')), 'INVITE_NOT_FOUND')

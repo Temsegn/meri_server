@@ -35,7 +35,7 @@ before(async () => {
 beforeEach(() => Object.assign(fake, { configured: true, checkouts: [], verifies: 0, verdict: () => ({ status: 'pending' }), checkoutFails: false }))
 after(() => api.app.close())
 
-const paid = (amountSantim = 38_000, extra: Partial<{ currency: string; mode: string }> = {}): Verdict => ({
+const paid = (amountSantim = 42_000, extra: Partial<{ currency: string; mode: string }> = {}): Verdict => ({
   status: 'success',
   amountSantim,
   currency: extra.currency ?? 'ETB',
@@ -58,9 +58,9 @@ test('checkout: the server’s price, the user’s email and phone, and Chapa’
   const res = await checkout(user.accessToken, 'ONE_YEAR')
   assert.equal(res.status, 201, JSON.stringify(res.data))
   assert.equal(res.data.checkoutUrl, `https://checkout.chapa.co/checkout/payment/${res.data.paymentId}`)
-  assert.deepEqual(fake.checkouts, [{ txRef: res.data.paymentId, amountSantim: 60_000, phone: `0${phone.slice(4)}`, email: user.email, description: 'Premium for 12 months' }])
+  assert.deepEqual(fake.checkouts, [{ txRef: res.data.paymentId, amountSantim: 70_000, phone: `0${phone.slice(4)}`, email: user.email, description: 'Premium for 12 months' }])
   const pending = (await payment(user.accessToken, res.data.paymentId)).data
-  assert.deepEqual({ ...pending, createdAt: undefined }, { id: res.data.paymentId, plan: 'ONE_YEAR', amountEtb: 600, status: 'pending', createdAt: undefined, settledAt: null })
+  assert.deepEqual({ ...pending, createdAt: undefined }, { id: res.data.paymentId, plan: 'ONE_YEAR', amountEtb: 700, status: 'pending', createdAt: undefined, settledAt: null })
 
   assert.equal(errorCode(await checkout(user.accessToken, 'FOREVER')), 'VALIDATION')
   assert.equal(errorCode(await api.call('POST', '/payments/checkout', { plan: 'SIX_MONTHS', amount: 1 }, user.accessToken)), 'VALIDATION', 'the app can’t set a price')
@@ -99,7 +99,7 @@ test('payment: confirmed by Chapa when the app asks; Premium starts once, howeve
 })
 
 test('payment: a different amount, currency or mode is refused; no Premium', async () => {
-  for (const verdict of [paid(100), paid(38_000, { currency: 'USD' }), paid(38_000, { mode: 'live' })]) {
+  for (const verdict of [paid(100), paid(42_000, { currency: 'USD' }), paid(42_000, { mode: 'live' })]) {
     const user = await helpers.register()
     const { paymentId } = (await checkout(user.accessToken)).data
     fake.verdict = () => verdict
@@ -119,7 +119,7 @@ test('payment: only your own', async () => {
 test('webhook: signed by Chapa → confirmed with Chapa (never trusted alone); repeats and races add Premium once', async () => {
   const user = await helpers.register()
   const { paymentId } = (await checkout(user.accessToken)).data
-  const event = { event: 'charge.success', status: 'success', tx_ref: paymentId, amount: '380.00', currency: 'ETB' }
+  const event = { event: 'charge.success', status: 'success', tx_ref: paymentId, amount: '420.00', currency: 'ETB' }
 
   assert.equal(errorCode(await webhook(event, () => ({}))), 'INVALID_SIGNATURE')
   assert.equal(errorCode(await webhook(event, () => ({ 'x-chapa-signature': 'f'.repeat(64) }))), 'INVALID_SIGNATURE')

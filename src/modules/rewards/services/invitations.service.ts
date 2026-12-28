@@ -5,7 +5,8 @@ import { EventBus } from '../../../core/queue/event-bus.service'
 import { SubscriptionsService } from '../../subscriptions/services/subscriptions.service'
 import { UsersService } from '../../users/services/users.service'
 import { WalletService } from '../../wallet/services/wallet.service'
-import { CLAIM_DAYS, CODE_ALPHABET, CODE_LENGTH, INVITE_REWARD_SANTIM } from '../constants/rewards.constants'
+import { SettingsService } from '../../settings/services/settings.service'
+import { CLAIM_DAYS, CODE_ALPHABET, CODE_LENGTH } from '../constants/rewards.constants'
 import { RewardsErrors } from '../constants/rewards.errors'
 import { InviteRewarded } from '../events/invite-rewarded.event'
 import { InvitationRepository } from '../repositories/invitation.repository'
@@ -15,7 +16,8 @@ const newCode = () => Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[ra
 
 /**
  * Inviting friends: each user shares a code, a new user enters it soon after joining, and when that new user first
- * buys Premium the inviter earns ETB 50 in their wallet, once per person invited.
+ * buys Premium the inviter earns the invite reward (ETB 50 unless a super admin changed it), once per person invited.
+ * Only Premium users get a code to share.
  */
 @Injectable()
 export class InvitationsService {
@@ -27,12 +29,14 @@ export class InvitationsService {
     private readonly users: UsersService,
     private readonly subscriptions: SubscriptionsService,
     private readonly wallet: WalletService,
+    private readonly settings: SettingsService,
   ) {}
 
-  /** The user's code, made on first ask, and how their invitations went. */
+  /** The user's code, made on first ask, and how their invitations went. Premium only. */
   async invite(userId: string) {
-    const [code, counts] = await Promise.all([this.codeOf(userId), this.invitations.counts(userId)])
-    return { code, rewardSantim: INVITE_REWARD_SANTIM, ...counts }
+    await this.subscriptions.requirePremium(userId)
+    const [code, counts, settings] = await Promise.all([this.codeOf(userId), this.invitations.counts(userId), this.settings.current()])
+    return { code, rewardSantim: settings.inviteRewardSantim, ...counts }
   }
 
   /** Who invited this user. Only once, soon after joining and before buying Premium, so the reward follows a real invite. */
@@ -48,11 +52,12 @@ export class InvitationsService {
 
   /** Called for every confirmed Premium payment; only an invited user's first one pays the inviter. */
   async rewardInviter(invitedId: string) {
+    const { inviteRewardSantim: amountSantim } = await this.settings.current()
     await this.prisma.$transaction(async (tx) => {
       const inviterId = await this.invitations.markRewarded(tx, invitedId)
       if (!inviterId) return
-      await this.wallet.credit(tx, inviterId, INVITE_REWARD_SANTIM, 'invite_reward', `invite:${invitedId}`)
-      await this.events.publish(tx, InviteRewarded, { userId: inviterId, amountSantim: INVITE_REWARD_SANTIM })
+      await this.wallet.credit(tx, inviterId, amountSantim, 'invite_reward', `invite:${invitedId}`)
+      await this.events.publish(tx, InviteRewarded, { userId: inviterId, amountSantim })
     })
   }
 

@@ -51,6 +51,15 @@ const schema = z.object({
   CHAPA_RETURN_URL: optionalUrl,
   /** Withdrawals send real money through Chapa only when this is true. */
   CHAPA_PAYOUTS_ENABLED: flag.default('false'),
+  /** Google sign-in, only to check that a user follows the YouTube channel. Unset: that check is off. */
+  GOOGLE_CLIENT_ID: optionalText,
+  /** Secret. */
+  GOOGLE_CLIENT_SECRET: optionalText,
+  /** This server's callback, registered with Google: https://<host>/api/v1/rewards/youtube/callback */
+  GOOGLE_REDIRECT_URI: optionalUrl,
+  /** The channel users follow to earn, until a super admin sets one (starts with UC). */
+  YOUTUBE_CHANNEL_ID: optionalText,
+  YOUTUBE_CHANNEL_NAME: optionalText,
   /** S3-compatible file storage (Cloudflare R2 in production: https://<account>.r2.cloudflarestorage.com). Unset: Files is off. */
   S3_ENDPOINT: optionalUrl,
   S3_REGION: z.string().default('auto'),

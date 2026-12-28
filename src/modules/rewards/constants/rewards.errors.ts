@@ -8,4 +8,7 @@ export const RewardsErrors = {
   ownCode: () => new AppError(HttpStatus.BAD_REQUEST, 'OWN_INVITE', 'This is your own invite code. Share it with friends instead.'),
   alreadyInvited: () => new AppError(HttpStatus.CONFLICT, 'ALREADY_INVITED', 'You’ve already entered an invite code.'),
   tooLate: () => new AppError(HttpStatus.CONFLICT, 'INVITE_TOO_LATE', `Invite codes can be entered within ${CLAIM_DAYS} days of joining, before buying Premium.`),
+  badAdSignature: () => new AppError(HttpStatus.FORBIDDEN, 'BAD_SIGNATURE', 'This reward isn’t signed by AdMob.'),
+  youtubeUnavailable: () => new AppError(HttpStatus.SERVICE_UNAVAILABLE, 'YOUTUBE_UNAVAILABLE', 'Earning with YouTube isn’t available yet. Try again later.'),
+  youtubeRewarded: () => new AppError(HttpStatus.CONFLICT, 'YOUTUBE_ALREADY_REWARDED', 'You’ve already earned the reward for this channel.'),
 }

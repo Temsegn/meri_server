@@ -5,6 +5,8 @@ import { addMonths } from '../../../common/time/day'
 import type { Db } from '../../../core/database/db'
 import { lock } from '../../../core/database/locks'
 import { HISTORY_SIZE, PLANS } from '../constants/plans'
+import { SettingsService } from '../../settings/services/settings.service'
+import { SubscriptionsErrors } from '../constants/subscriptions.errors'
 import { PremiumPeriodRepository } from '../repositories/premium-period.repository'
 
 /** Bought with a plan, or given by a super admin for some months. */
@@ -13,15 +15,25 @@ export type PremiumLength = { plan: PremiumPlan } | { months: number }
 /** Who has Premium and until when. Time changes only through `addPeriod` and `end`, one change per user at a time. */
 @Injectable()
 export class SubscriptionsService {
-  constructor(private readonly periods: PremiumPeriodRepository) {}
+  constructor(
+    private readonly periods: PremiumPeriodRepository,
+    private readonly settings: SettingsService,
+  ) {}
 
-  /** One plan's length and price, for starting a payment. */
-  plan(plan: PremiumPlan) {
-    return PLANS[plan]
+  /** One plan's length and today's price, for starting a payment. */
+  async plan(plan: PremiumPlan) {
+    const settings = await this.settings.current()
+    return { months: PLANS[plan].months, priceSantim: settings[PLANS[plan].price] }
   }
 
-  plans() {
-    return { items: Object.entries(PLANS).map(([id, plan]) => ({ id, months: plan.months, priceEtb: toEtb(plan.priceSantim) })) }
+  async plans() {
+    const settings = await this.settings.current()
+    return { items: Object.entries(PLANS).map(([id, plan]) => ({ id, months: plan.months, priceEtb: toEtb(settings[plan.price]) })) }
+  }
+
+  /** Earning (invites, YouTube, ads) is for Premium users: anyone else is asked to upgrade. */
+  async requirePremium(userId: string) {
+    if (!(await this.status(userId)).premium) throw SubscriptionsErrors.premiumRequired()
   }
 
   /** Periods follow each other with no gaps inside a run, so the latest end tells whether Premium is on now. */

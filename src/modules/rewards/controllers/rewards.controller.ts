@@ -5,7 +5,7 @@ import { ZodBody } from '../../../core/http/zod-body'
 import { type ClaimInviteDto, claimInviteSchema } from '../dto/rewards.dto'
 import { InvitationsService } from '../services/invitations.service'
 
-/** Inviting friends to Meri. */
+/** Inviting friends to Meri. A code to share is for Premium users; anyone new can enter one. */
 @ApiTags('App: Rewards')
 @ApiBearerAuth()
 @Controller('rewards')

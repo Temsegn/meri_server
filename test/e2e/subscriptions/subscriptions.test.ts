@@ -29,8 +29,8 @@ test('plans: the two plans and their prices, without signing in', async () => {
   assert.equal(res.status, 200)
   assert.deepEqual(res.data, {
     items: [
-      { id: 'SIX_MONTHS', months: 6, priceEtb: 380 },
-      { id: 'ONE_YEAR', months: 12, priceEtb: 600 },
+      { id: 'SIX_MONTHS', months: 6, priceEtb: 420 },
+      { id: 'ONE_YEAR', months: 12, priceEtb: 700 },
     ],
   })
 })

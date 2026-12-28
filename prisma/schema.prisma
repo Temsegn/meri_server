@@ -648,6 +648,8 @@ model Vault {
 
 enum WalletEntryKind {
   invite_reward
+  /// For following the Meri YouTube channel, checked with Google.
+  youtube_reward
   /// Money held for a withdrawal (negative).
   withdrawal
   /// A failed withdrawal's money, back in the wallet.
@@ -749,4 +751,74 @@ model CourseStepDone {
 
   @@id([userId, stepId])
   @@index([userId, courseId])
+}
+
+/// Owned by the settings module: prices, rewards and limits super admins change without a deploy. One row, id 1.
+model AppSettings {
+  id                   Int      @id @default(1)
+  sixMonthsPriceSantim Int      @default(42000)
+  oneYearPriceSantim   Int      @default(70000)
+  /// Paid to an inviter when someone they invited first buys Premium.
+  inviteRewardSantim   Int      @default(5000)
+  /// Paid once for following the YouTube channel.
+  youtubeRewardSantim  Int      @default(500)
+  /// Unset: YOUTUBE_CHANNEL_ID from the environment.
+  youtubeChannelId     String?
+  youtubeChannelName   String?
+  /// Points for one rewarded ad watched to the end.
+  adPoints             Int      @default(10)
+  adsPerDay            Int      @default(10)
+  updatedById          String?  @db.Uuid
+  updatedAt            DateTime @updatedAt
+}
+
+enum YoutubeCheckStatus {
+  /// Sent to Google, not back yet.
+  pending
+  subscribed
+  not_subscribed
+  /// The Google account signed in isn't the email the user entered.
+  email_mismatch
+  /// This Google account already earned the reward for another Meri user.
+  account_used
+  failed
+}
+
+/// Owned by the rewards module: a user's check that they follow the YouTube channel. Google tokens are never stored.
+model YoutubeCheck {
+  userId         String             @db.Uuid
+  channelId      String
+  /// The Gmail address the user entered; the Google account must match it.
+  email          String
+  /// Google's id for the account, once seen: one Google account earns once per channel.
+  googleId       String?
+  status         YoutubeCheckStatus @default(pending)
+  /// SHA-256 of the one-time OAuth state; cleared when used.
+  stateHash      String?            @unique
+  stateExpiresAt DateTime?
+  checkedAt      DateTime?
+  rewardSantim   Int?
+  rewardedAt     DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@id([userId, channelId])
+  @@unique([channelId, googleId])
+}
+
+enum PointEntryKind {
+  ad_reward
+}
+
+/// Owned by the rewards module: points earned by watching ads. Points aren't money.
+model PointEntry {
+  id        String         @id @default(uuid()) @db.Uuid
+  userId    String         @db.Uuid
+  points    Int
+  kind      PointEntryKind
+  /// What caused it, such as "ad:<AdMob transaction id>": the same cause never pays twice.
+  source    String         @unique
+  createdAt DateTime       @default(now())
+
+  @@index([userId, createdAt])
 }

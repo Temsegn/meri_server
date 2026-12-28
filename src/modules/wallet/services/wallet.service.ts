@@ -9,7 +9,7 @@ export class WalletService {
   constructor(private readonly entries: WalletEntryRepository) {}
 
   /** Money earned elsewhere. `source` names the cause; crediting the same cause again does nothing and returns false. */
-  credit(tx: Db, userId: string, amountSantim: number, kind: 'invite_reward', source: string) {
+  credit(tx: Db, userId: string, amountSantim: number, kind: 'invite_reward' | 'youtube_reward', source: string) {
     return this.entries.add(tx, { userId, amountSantim, kind, source })
   }
 
