@@ -1,26 +1,27 @@
 import { z } from 'zod'
 import { nameSchema } from '../../../common/validation/name'
-import { phoneSchema } from '../../../common/validation/phone'
+import { emailSchema } from '../../../common/validation/email'
 import { newPinSchema, pinSchema } from '../../../common/validation/pin'
 
 export const proofSchema = z.string().min(20).max(2_000)
 /** Shown in the devices list and in sign-in alerts, for example "Tecno Spark 10". */
 export const deviceSchema = z.string().trim().min(1).max(80).default('Unknown device')
 
-export const sendCodeSchema = z.object({ phone: phoneSchema })
+export const sendCodeSchema = z.object({ email: emailSchema })
 
-/** The 6-digit SMS code; spaces and dashes from copying are ignored. */
+/** The 6-digit emailed code; spaces and dashes from copying are ignored. */
 export const codeSchema = z
   .string()
   .max(20)
   .transform((value) => value.replace(/[\s-]/g, ''))
   .pipe(z.string().regex(/^\d{6}$/, 'Enter the 6-digit code.'))
 
-export const verifyCodeSchema = z.object({ phone: phoneSchema, code: codeSchema })
+export const verifyCodeSchema = z.object({ email: emailSchema, code: codeSchema })
 
 export const registerSchema = z.object({ proof: proofSchema, name: nameSchema, pin: newPinSchema, device: deviceSchema })
 
-export const signInSchema = z.object({ proof: proofSchema, pin: pinSchema, device: deviceSchema })
+/** A known device or a new one: email and PIN only, no code. */
+export const signInSchema = z.object({ email: emailSchema, pin: pinSchema, device: deviceSchema })
 
 export const resetPinSchema = z.object({ proof: proofSchema, pin: newPinSchema, device: deviceSchema })
 
@@ -36,7 +37,8 @@ export const confirmSchema = z
   .object({ pin: pinSchema.optional(), password: z.string().min(1).max(128).optional() })
   .refine((body) => Boolean(body.pin) !== Boolean(body.password), { message: 'Send your PIN or your password.', path: ['pin'] })
 
-export const changePhoneSchema = z.object({ proof: proofSchema, confirmToken: z.string().min(20).max(2_000) })
+/** `proof` is for the new email (email/code then email/verify); `confirmToken` from /auth/confirm. */
+export const changeEmailSchema = z.object({ proof: proofSchema, confirmToken: z.string().min(20).max(2_000) })
 
 export const sessionIdSchema = z.string().uuid('Unknown device.')
 
@@ -51,4 +53,4 @@ export type ResetPinDto = z.infer<typeof resetPinSchema>
 export type RestoreDto = z.infer<typeof restoreSchema>
 export type ChangePinDto = z.infer<typeof changePinSchema>
 export type ConfirmDto = z.infer<typeof confirmSchema>
-export type ChangePhoneDto = z.infer<typeof changePhoneSchema>
+export type ChangeEmailDto = z.infer<typeof changeEmailSchema>

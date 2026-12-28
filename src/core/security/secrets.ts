@@ -4,7 +4,7 @@ import { env } from '../config/env'
 /** A random secret for links and refresh tokens: 32 bytes, URL-safe. */
 export const randomToken = () => randomBytes(32).toString('base64url')
 
-/** Random digits for SMS and email codes, leading zeros kept. */
+/** Random digits for email codes, leading zeros kept. */
 export const randomDigits = (length: number) => String(randomInt(0, 10 ** length)).padStart(length, '0')
 
 /** For values that are already random (refresh tokens): fast lookup, useless to anyone who reads the database. */

@@ -36,3 +36,24 @@ test('security headers are set', async () => {
   assert.equal(res.headers.get('x-content-type-options'), 'nosniff')
   assert.equal(res.headers.get('x-powered-by'), null)
 })
+
+test('live and ready checks', async () => {
+  assert.deepEqual((await api.call('GET', '/health/live')).data, { status: 'ok' })
+  assert.deepEqual((await api.call('GET', '/health/ready')).data, { status: 'ok' })
+})
+
+test('metrics: hidden without the token; route patterns, not raw paths; job backlog', async () => {
+  assert.equal((await api.call('GET', '/metrics')).status, 404)
+  assert.equal((await api.call('GET', '/metrics', undefined, 'wrong-token-wrong-token-wrong')).status, 404)
+  await api.call('GET', '/health')
+  await api.call('GET', '/nothing-here/123')
+  const res = await api.call('GET', '/metrics', undefined, 'test-metrics-token-0123456789abcdef')
+  assert.equal(res.status, 200)
+  const text = String(res.data)
+  assert.match(text, /meri_http_requests_total\{method="GET",route="\/api\/v1\/health",status="200"\} \d+/)
+  assert.match(text, /meri_http_request_duration_seconds_bucket\{method="GET",route="\/api\/v1\/health",le="0\.1"\} \d+/)
+  assert.match(text, /route="unmatched",status="404"/)
+  assert.doesNotMatch(text, /nothing-here/)
+  assert.match(text, /^meri_jobs_waiting \d+$/m)
+  assert.match(text, /^meri_event_loop_delay_p99_seconds [\d.e-]+$/m)
+})

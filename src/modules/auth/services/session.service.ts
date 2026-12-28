@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common'
 import { SessionValidator } from '../../../core/access/access'
+import { AccessCache } from '../../../core/access/access-cache'
 import type { Db } from '../../../core/database/db'
 import { randomToken, sha256 } from '../../../core/security/secrets'
 import { TokenService } from '../../../core/security/token.service'
@@ -20,6 +21,7 @@ export class SessionService extends SessionValidator {
     private readonly sessions: SessionRepository,
     private readonly tokens: TokenService,
     private readonly users: UsersService,
+    private readonly cache: AccessCache,
   ) {
     super()
   }
@@ -37,7 +39,7 @@ export class SessionService extends SessionValidator {
     if (!session) throw AuthErrors.sessionEnded()
     // A deleted or suspended account gets no new tokens, even before its sessions are ended.
     if (!(await this.users.find({ id: session.userId }))) {
-      await this.sessions.revoke(session.id)
+      await this.end(session.id)
       throw AuthErrors.sessionEnded()
     }
     return this.issue(session.userId, session.id, next)
@@ -50,16 +52,23 @@ export class SessionService extends SessionValidator {
   }
 
   signOut(sessionId: string) {
-    return this.sessions.revoke(sessionId)
+    return this.end(sessionId)
   }
 
   async signOutDevice(userId: string, sessionId: string) {
-    if (!(await this.sessions.revokeOwned(sessionId, userId))) throw AuthErrors.deviceSignedOut()
+    const ended = await this.sessions.revokeOwned(sessionId, userId)
+    this.cache.forgetSession(sessionId)
+    if (!ended) throw AuthErrors.deviceSignedOut()
   }
 
-  /** After a PIN or password change or reset: every other device must sign in again. */
-  signOutOthers(db: Db, userId: string, keepSessionId?: string) {
-    return this.sessions.revokeAll(db, userId, keepSessionId)
+  /**
+   * After a PIN or password change or reset, deletion or suspension: every other device must sign in again. The cache
+   * is cleared now and again after a short wait, because `db` may be a transaction that commits a moment later.
+   */
+  async signOutOthers(db: Db, userId: string, keepSessionId?: string) {
+    await this.sessions.revokeAll(db, userId, keepSessionId)
+    this.cache.forgetUser(userId)
+    setTimeout(() => this.cache.forgetUser(userId), 1_000).unref()
   }
 
   /** For the access guard, on every request: the session must be live; the role comes from the users module. */
@@ -78,8 +87,13 @@ export class SessionService extends SessionValidator {
     if (!session) return null
     if (session.rotatedAt && Date.now() - session.rotatedAt.getTime() < REFRESH_GRACE_MS) return this.sessions.replaceCurrent(session.id, nextHash)
     this.logger.warn(`Old refresh token reused; session ${session.id} ended.`)
-    await this.sessions.revoke(session.id)
+    await this.end(session.id)
     return null
+  }
+
+  private async end(sessionId: string) {
+    await this.sessions.revoke(sessionId)
+    this.cache.forgetSession(sessionId)
   }
 
   private async issue(userId: string, sessionId: string, refreshToken: string) {

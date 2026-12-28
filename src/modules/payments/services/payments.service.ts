@@ -43,7 +43,8 @@ export class PaymentsService {
       const checkoutUrl = await this.chapa.checkout({
         txRef: payment.id,
         amountSantim: priceSantim,
-        phone: user ? localPhone(user.phone) : undefined,
+        phone: user?.phone ? localPhone(user.phone) : undefined,
+        email: user?.email,
         description: `Premium for ${months} months`,
       })
       return { paymentId: payment.id, checkoutUrl }

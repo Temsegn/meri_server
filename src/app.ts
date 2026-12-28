@@ -1,3 +1,4 @@
+import { ConsoleLogger } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
@@ -8,7 +9,7 @@ import { env } from './core/config/env'
 /** The configured app, not yet listening. Used by main.ts and by the tests. */
 export async function createApp() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-    logger: env.NODE_ENV === 'test' ? false : undefined,
+    logger: env.NODE_ENV === 'test' ? false : appLogger(),
     bodyParser: false,
     // Keeps each request's exact bytes beside the parsed body, for checking webhook signatures.
     rawBody: true,
@@ -26,4 +27,10 @@ export async function createApp() {
     SwaggerModule.setup('api/docs', app, () => SwaggerModule.createDocument(app, config))
   }
   return app
+}
+
+/** JSON lines in production (or LOG_FORMAT=json), readable text elsewhere. */
+export const appLogger = () => {
+  const json = (env.LOG_FORMAT ?? (env.NODE_ENV === 'production' ? 'json' : 'text')) === 'json'
+  return new ConsoleLogger({ json, colors: !json })
 }

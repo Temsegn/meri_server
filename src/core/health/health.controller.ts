@@ -1,18 +1,43 @@
-import { Controller, Get, HttpStatus } from '@nestjs/common'
+import { type BeforeApplicationShutdown, Controller, Get, HttpStatus } from '@nestjs/common'
 import { SkipThrottle } from '@nestjs/throttler'
 import { PrismaService } from '../database/prisma.service'
 import { Public } from '../access/access'
 import { AppError } from '../http/app-error'
 
+/**
+ * GET /health: the platform's check, 200 when the process and database answer.
+ * GET /health/live: the process answers (no database), for restarts that shouldn't depend on the database.
+ * GET /health/ready: may this instance get traffic? 503 while the database is unreachable or the instance shuts down.
+ */
+@Public()
+@SkipThrottle()
 @Controller('health')
-export class HealthController {
+export class HealthController implements BeforeApplicationShutdown {
+  private stopping = false
+
   constructor(private readonly prisma: PrismaService) {}
 
-  /** For the platform's health check: 200 only when the database answers. */
-  @Public()
-  @SkipThrottle()
+  beforeApplicationShutdown() {
+    this.stopping = true
+  }
+
   @Get()
-  async check() {
+  check() {
+    return this.database()
+  }
+
+  @Get('live')
+  live() {
+    return { status: 'ok' }
+  }
+
+  @Get('ready')
+  ready() {
+    if (this.stopping) throw new AppError(HttpStatus.SERVICE_UNAVAILABLE, 'SHUTTING_DOWN', 'This instance is shutting down.')
+    return this.database()
+  }
+
+  private async database() {
     try {
       await this.prisma.$queryRaw`SELECT 1`
     } catch {

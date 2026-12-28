@@ -4,6 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { env } from '../config/env'
 import { lock } from '../database/locks'
 import { PrismaService } from '../database/prisma.service'
+import { MetricsService } from '../metrics/metrics.service'
 
 type Handler = { run: (payload: unknown) => Promise<void>; maxAttempts: number }
 type AddOptions = { tx?: Prisma.TransactionClient; runAt?: Date }
@@ -14,6 +15,11 @@ const PARALLEL = 10
 const IDLE_MS = 500
 /** A claimed job that isn't finished by then (crashed worker) is picked up again. */
 const LEASE = "interval '5 minutes'"
+/**
+ * How long shutdown waits for running jobs. Hosts kill the process soon after SIGTERM (Render: 30 s), and one hung
+ * provider call must not hold a deploy; a job cut off here keeps its lease and runs again once that lease ends.
+ */
+export const SHUTDOWN_GRACE_MS = 20_000
 
 /**
  * Background work stored in Postgres: survives restarts, retries with growing waits, and never runs one job in two
@@ -29,7 +35,22 @@ export class JobQueue implements OnApplicationBootstrap, BeforeApplicationShutdo
   private loop?: Promise<void>
   private stopping = false
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly metrics: MetricsService,
+  ) {}
+
+  /** For /metrics: what is waiting, scheduled and given up, and how far behind the workers are. */
+  async stats() {
+    const [row] = await this.prisma.$queryRaw<{ due: bigint; scheduled: bigint; failed: bigint; oldest: number | null }[]>`
+      SELECT
+        count(*) FILTER (WHERE "failedAt" IS NULL AND "runAt" <= now() AND ("lockedUntil" IS NULL OR "lockedUntil" < now())) AS due,
+        count(*) FILTER (WHERE "failedAt" IS NULL AND "runAt" > now()) AS scheduled,
+        count(*) FILTER (WHERE "failedAt" IS NOT NULL) AS failed,
+        extract(epoch FROM now() - min("runAt") FILTER (WHERE "failedAt" IS NULL AND "runAt" <= now() AND ("lockedUntil" IS NULL OR "lockedUntil" < now())))::float AS oldest
+      FROM "Job"`
+    return { due: Number(row.due), scheduled: Number(row.scheduled), failed: Number(row.failed), oldestDueSeconds: row.oldest ?? 0 }
+  }
 
   /** Registered once per job type, when a module starts. Payloads are JSON: dates arrive as strings. */
   handle<T>(type: string, run: (payload: T) => Promise<void>, options: { maxAttempts?: number } = {}) {
@@ -74,8 +95,16 @@ export class JobQueue implements OnApplicationBootstrap, BeforeApplicationShutdo
 
   async beforeApplicationShutdown() {
     this.stopping = true
-    await this.loop
-    await Promise.allSettled(this.running)
+    let timer: NodeJS.Timeout | undefined
+    const gaveUp = new Promise<'late'>((resolve) => (timer = setTimeout(() => resolve('late'), SHUTDOWN_GRACE_MS)))
+    const finished = (async () => {
+      await this.loop
+      await Promise.allSettled(this.running)
+    })()
+    if ((await Promise.race([finished, gaveUp])) === 'late') {
+      this.logger.warn(`Stopped with ${this.running.size} job(s) unfinished; they run again when their lease ends.`)
+    }
+    clearTimeout(timer)
   }
 
   private async work() {
@@ -111,13 +140,16 @@ export class JobQueue implements OnApplicationBootstrap, BeforeApplicationShutdo
 
   private async execute(job: Job) {
     const handler = this.handlers.get(job.type)
+    const started = performance.now()
     try {
       if (!handler) throw new Error(`No handler for job type "${job.type}".`)
       await handler.run(job.payload)
       await this.prisma.job.delete({ where: { id: job.id } })
+      this.metrics.job(job.type, 'done', (performance.now() - started) / 1_000)
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       const giveUp = job.attempts >= (handler?.maxAttempts ?? 1)
+      this.metrics.job(job.type, giveUp ? 'failed' : 'retry', (performance.now() - started) / 1_000)
       this.logger.error(`Job ${job.type} id=${job.id} attempt ${job.attempts} failed${giveUp ? ', giving up' : ''}: ${message}`)
       await this.prisma.job
         .update({

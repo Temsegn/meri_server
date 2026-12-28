@@ -5,6 +5,7 @@ import { Reflector } from '@nestjs/core'
 import { JwtService } from '@nestjs/jwt'
 import type { ExecutionContext } from '@nestjs/common'
 import { PUBLIC, type Role, SessionValidator, SUPER_ADMIN_ONLY } from '../../../src/core/access/access'
+import { AccessCache } from '../../../src/core/access/access-cache'
 import { AccessGuard } from '../../../src/core/access/access.guard'
 import { TokenService } from '../../../src/core/security/token.service'
 
@@ -16,7 +17,7 @@ class Sessions extends SessionValidator {
     return role ? { role } : null
   }
 }
-const guard = new AccessGuard(new Reflector(), tokens, new Sessions())
+const guard = new AccessGuard(new Reflector(), tokens, new Sessions(), new AccessCache())
 
 function call(handler: object, authorization?: string) {
   const req: { headers: Record<string, string>; user?: unknown } = { headers: authorization ? { authorization } : {} }
@@ -48,4 +49,31 @@ test('other routes need a valid token for a live session', async () => {
 test('super admin routes refuse users, using the role from the session, not the token', async () => {
   await assert.rejects(call(adminOnly, await bearer('s1')).run(), refused('FORBIDDEN'))
   assert.equal(await call(adminOnly, await bearer('s2')).run(), true)
+})
+
+test('a live session is remembered briefly; admin routes always ask again', async () => {
+  let asked = 0
+  const roles = new Map<string, Role>([['s3', 'SUPER_ADMIN']])
+  class Counting extends SessionValidator {
+    async check(sessionId: string) {
+      asked++
+      const role = roles.get(sessionId)
+      return role ? { role } : null
+    }
+  }
+  const cache = new AccessCache()
+  const counted = new AccessGuard(new Reflector(), tokens, new Counting(), cache)
+  const run = async (handler: object) => {
+    const req = { headers: { authorization: await bearer('s3') } }
+    const context = { getHandler: () => handler, getClass: () => class {}, switchToHttp: () => ({ getRequest: () => req }) }
+    return counted.canActivate(context as unknown as ExecutionContext)
+  }
+  await run(plain)
+  await run(plain)
+  assert.equal(asked, 1, 'the second request used the remembered answer')
+  await run(adminOnly)
+  assert.equal(asked, 2, 'admin routes check the database every time')
+  roles.delete('s3')
+  cache.forgetUser('u1')
+  await assert.rejects(run(plain), refused('UNAUTHENTICATED'))
 })

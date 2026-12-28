@@ -12,6 +12,8 @@
     "test": "node --test --import tsx 'test/unit/**/*.test.ts'",
     "test:e2e": "nest build && tsx test/support/prepare-db.ts && node --test --test-concurrency=1 --import tsx 'test/e2e/**/*.test.ts'",
     "test:load": "tsx test/load/sign-up-rush.ts",
+    "test:load:mixed": "tsx test/load/mixed.ts",
+    "test:outage": "tsx test/load/db-outage.ts",
     "db:seed": "tsx src/seed.ts"
   },
   "dependencies": {

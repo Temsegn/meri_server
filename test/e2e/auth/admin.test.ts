@@ -6,7 +6,7 @@ import { MailService } from '../../../src/core/mail/mail.service'
 import { AuthCleanupJob } from '../../../src/modules/auth/jobs/auth-cleanup.job'
 import { provider, startApi, type TestApi } from '../../support/app'
 import { ADMIN_PASSWORD, adminHelpers, anyIp, newEmail } from '../../support/admin'
-import { authHelpers, errorCode, newPhone } from '../../support/auth'
+import { authHelpers, errorCode, PIN } from '../../support/auth'
 import { waitFor } from '../../support/wait'
 
 let api: TestApi
@@ -26,14 +26,16 @@ const call: ReturnType<typeof adminHelpers>['call'] = (...args) => admins.call(.
 const createAdmin: ReturnType<typeof adminHelpers>['createAdmin'] = (...args) => admins.createAdmin(...args)
 const adminSignIn: ReturnType<typeof adminHelpers>['adminSignIn'] = (...args) => admins.adminSignIn(...args)
 
-test('sign-in: password, then an SMS code to the admin’s phone, then a 12-hour session', async () => {
+test('sign-in: password, then a code emailed to the admin, every time, then a 12-hour session', async () => {
   const admin = await createAdmin()
   assert.equal(errorCode(await call('POST', '/auth/admin/sign-in', { email: admin.email, password: 'wrong password!' })), 'INVALID_CREDENTIALS')
   assert.equal(errorCode(await call('POST', '/auth/admin/sign-in', { email: newEmail(), password: PASSWORD })), 'INVALID_CREDENTIALS', 'same answer for unknown emails')
 
   const first = await call('POST', '/auth/admin/sign-in', { email: admin.email.toUpperCase(), password: PASSWORD })
   assert.equal(first.status, 200)
-  assert.equal(first.data.maskedPhone, `${admin.phone.slice(0, 5)}••••••${admin.phone.slice(-2)}`)
+  const [name, domain] = admin.email.split('@')
+  assert.equal(first.data.maskedEmail, `${name.slice(0, 2)}${'•'.repeat(name.length - 2)}@${domain}`)
+  assert.match(first.data.devCode, /^\d{6}$/)
   assert.equal(errorCode(await call('POST', '/auth/admin/sign-in/verify', { challenge: first.data.challenge, code: first.data.devCode === '000000' ? '111111' : '000000' })), 'WRONG_CODE')
   assert.equal(errorCode(await call('POST', '/auth/admin/sign-in/verify', { challenge: 'x'.repeat(40), code: first.data.devCode })), 'SIGN_IN_AGAIN')
 
@@ -41,7 +43,7 @@ test('sign-in: password, then an SMS code to the admin’s phone, then a 12-hour
   assert.equal(signedIn.status, 200)
   assert.deepEqual(
     { ...signedIn.data.user, id: undefined, createdAt: undefined },
-    { id: undefined, createdAt: undefined, name: 'Selam Admin', phone: admin.phone, role: 'SUPER_ADMIN', email: admin.email, language: 'en', calendar: 'gregorian' },
+    { id: undefined, createdAt: undefined, name: 'Selam Admin', phone: null, role: 'SUPER_ADMIN', email: admin.email, language: 'en', calendar: 'gregorian' },
   )
   const session = await prisma.session.findFirstOrThrow({ where: { userId: admin.id } })
   const hours = (session.expiresAt!.getTime() - Date.now()) / 3_600_000
@@ -57,9 +59,8 @@ test('sign-in: five wrong passwords lock the admin, even in parallel; app users 
   assert.equal(errorCode(await call('POST', '/auth/admin/sign-in', { email: admin.email, password: PASSWORD })), 'ACCOUNT_LOCKED')
 
   const user = await helpers.register()
-  assert.equal(errorCode(await call('POST', '/auth/admin/invite', { name: 'X', email: newEmail(), phone: newPhone() }, user.accessToken)), 'FORBIDDEN')
-  const proof = (await helpers.proveNumber(admin.phone)).proof
-  assert.equal(errorCode(await call('POST', '/auth/sign-in', { proof, pin: '2580' })), 'USE_ADMIN_SIGN_IN')
+  assert.equal(errorCode(await call('POST', '/auth/admin/invite', { name: 'X', email: newEmail() }, user.accessToken)), 'FORBIDDEN')
+  assert.equal(errorCode(await call('POST', '/auth/sign-in', { email: admin.email, pin: PIN })), 'WRONG_EMAIL_OR_PIN', 'admins don’t sign in to the app')
 })
 
 test('admin sessions end after 12 hours', async () => {
@@ -70,26 +71,21 @@ test('admin sessions end after 12 hours', async () => {
   assert.equal(errorCode(await call('POST', '/auth/refresh', { refreshToken })), 'SESSION_ENDED')
 })
 
-test('invite: the link proves the email, an SMS proves the phone, then the admin exists and is signed in', async () => {
+test('invite: the emailed link proves the address; the admin sets a password and is signed in', async () => {
   const inviter = await adminSignIn((await createAdmin()).email)
   const email = newEmail()
-  const phone = newPhone()
-  assert.equal(errorCode(await call('POST', '/auth/admin/invite', { name: 'New Admin', email, phone: 'bad' }, inviter.accessToken)), 'VALIDATION')
-  const taken = await helpers.register()
-  assert.equal(errorCode(await call('POST', '/auth/admin/invite', { name: 'New Admin', email, phone: taken.phone }, inviter.accessToken)), 'PHONE_TAKEN')
+  assert.equal(errorCode(await call('POST', '/auth/admin/invite', { name: 'New Admin', email: 'bad' }, inviter.accessToken)), 'VALIDATION')
 
-  const invite = await call('POST', '/auth/admin/invite', { name: 'New Admin', email, phone }, inviter.accessToken)
+  const invite = await call('POST', '/auth/admin/invite', { name: 'New Admin', email }, inviter.accessToken)
   assert.equal(invite.status, 201, JSON.stringify(invite.data))
   const token = invite.data.devToken
 
-  const otherNumber = (await helpers.proveNumber(newPhone())).proof
-  assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token, proof: otherNumber, password: PASSWORD })), 'PHONE_MISMATCH')
-  const { proof } = await helpers.proveNumber(phone)
-  assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token, proof, password: 'short' })), 'VALIDATION')
-  const accepted = await call('POST', '/auth/admin/invite/accept', { token, proof, password: PASSWORD, device: 'New laptop' })
+  assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token, password: 'short' })), 'VALIDATION')
+  assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token: 'x'.repeat(40), password: PASSWORD })), 'INVITE_INVALID')
+  const accepted = await call('POST', '/auth/admin/invite/accept', { token, password: PASSWORD, device: 'New laptop' })
   assert.equal(accepted.status, 200, JSON.stringify(accepted.data))
-  assert.deepEqual([accepted.data.user.email, accepted.data.user.role], [email, 'SUPER_ADMIN'])
-  assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token, proof, password: PASSWORD })), 'INVITE_INVALID', 'a link works once')
+  assert.deepEqual([accepted.data.user.email, accepted.data.user.role, accepted.data.user.phone], [email, 'SUPER_ADMIN', null])
+  assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token, password: PASSWORD })), 'INVITE_INVALID', 'a link works once')
 
   await adminSignIn(email)
 })
@@ -100,11 +96,10 @@ test('invite again: resets a forgotten password, unlocks, and signs out the old 
   const old = await adminSignIn(admin.email)
   for (let i = 0; i < 5; i++) await call('POST', '/auth/admin/sign-in', { email: admin.email, password: 'wrong password!' })
 
-  const first = await call('POST', '/auth/admin/invite', { name: 'Selam Admin', email: admin.email, phone: admin.phone }, inviter.accessToken)
-  const second = await call('POST', '/auth/admin/invite', { name: 'Selam Admin', email: admin.email, phone: admin.phone }, inviter.accessToken)
-  const { proof } = await helpers.proveNumber(admin.phone)
-  assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token: first.data.devToken, proof, password: 'a brand new password' })), 'INVITE_INVALID', 'only the latest link works')
-  const accepted = await call('POST', '/auth/admin/invite/accept', { token: second.data.devToken, proof, password: 'a brand new password' })
+  const first = await call('POST', '/auth/admin/invite', { name: 'Selam Admin', email: admin.email }, inviter.accessToken)
+  const second = await call('POST', '/auth/admin/invite', { name: 'Selam Admin', email: admin.email }, inviter.accessToken)
+  assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token: first.data.devToken, password: 'a brand new password' })), 'INVITE_INVALID', 'only the latest link works')
+  const accepted = await call('POST', '/auth/admin/invite/accept', { token: second.data.devToken, password: 'a brand new password' })
   assert.equal(accepted.status, 200, JSON.stringify(accepted.data))
   assert.equal(accepted.data.user.id, admin.id)
   assert.equal(errorCode(await call('GET', '/auth/sessions', undefined, old.accessToken)), 'UNAUTHENTICATED')
@@ -115,13 +110,13 @@ test('invite again: resets a forgotten password, unlocks, and signs out the old 
 const resetJobDone = (email: string) =>
   waitFor(async () => (await prisma.job.count({ where: { type: 'auth.admin-password-reset', payload: { path: ['email'], equals: email } } })) === 0)
 
-test('forgot password: same answer for every email; the emailed link plus an SMS code set a new password', async () => {
+test('forgot password: same answer for every email; the emailed link sets a new password', async () => {
   const mail = provider(api, 'core/mail/mail.service', MailService)
   const sent: { to: string; text: string }[] = []
-  const send = mail.send.bind(mail)
+  const send = mail.send
   mail.send = async (message) => {
-    sent.push(message)
-    return send(message)
+    if (message.text.includes('token=')) sent.push(message)
+    return send.call(mail, message)
   }
   try {
     const admin = await createAdmin()
@@ -140,19 +135,15 @@ test('forgot password: same answer for every email; the emailed link plus an SMS
 
     const [first, , token] = sent.map((message) => /token=([\w-]+)/.exec(message.text)?.[1])
     assert.ok(first && token)
-    const proofForOld = (await helpers.proveNumber(admin.phone)).proof
-    assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token: first, proof: proofForOld, password: 'a brand new password' })), 'INVITE_INVALID', 'only the latest link works')
-    const otherNumber = (await helpers.proveNumber(newPhone())).proof
-    assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token, proof: otherNumber, password: 'a brand new password' })), 'PHONE_MISMATCH', 'the link alone is not enough')
-    const { proof } = await helpers.proveNumber(admin.phone)
-    const reset = await call('POST', '/auth/admin/invite/accept', { token, proof, password: 'a brand new password', device: 'Admin laptop' })
+    assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token: first, password: 'a brand new password' })), 'INVITE_INVALID', 'only the latest link works')
+    const reset = await call('POST', '/auth/admin/invite/accept', { token, password: 'a brand new password', device: 'Admin laptop' })
     assert.equal(reset.status, 200, JSON.stringify(reset.data))
     assert.equal(reset.data.user.id, admin.id)
     assert.equal(errorCode(await call('GET', '/auth/sessions', undefined, old.accessToken)), 'UNAUTHENTICATED', 'old sessions end')
-    assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token, proof, password: 'another new password' })), 'INVITE_INVALID', 'a link works once')
+    assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token, password: 'another new password' })), 'INVITE_INVALID', 'a link works once')
     await adminSignIn(admin.email, 'a brand new password')
   } finally {
-    mail.send = MailService.prototype.send.bind(mail)
+    mail.send = send
   }
 })
 
@@ -170,7 +161,7 @@ test('password change: needs the current password; other sessions are signed out
 
 test('confirm: a signed-in admin confirms with the password, not a PIN', async () => {
   const admin = await adminSignIn((await createAdmin()).email)
-  assert.equal(errorCode(await call('POST', '/auth/confirm', { pin: '2580' }, admin.accessToken)), 'VALIDATION')
+  assert.equal(errorCode(await call('POST', '/auth/confirm', { pin: '258036' }, admin.accessToken)), 'VALIDATION')
   const wrong = await call('POST', '/auth/confirm', { password: 'wrong password!' }, admin.accessToken)
   assert.deepEqual([wrong.status, errorCode(wrong)], [400, 'WRONG_PASSWORD'])
   const right = await call('POST', '/auth/confirm', { password: PASSWORD }, admin.accessToken)
@@ -182,10 +173,10 @@ test('confirm: a signed-in admin confirms with the password, not a PIN', async (
 test('cleanup removes old codes and long-ended sessions, and keeps live ones', async () => {
   const user = await helpers.register()
   const old = new Date(Date.now() - 40 * 86_400_000)
-  await prisma.phoneCode.updateMany({ where: { phone: user.phone }, data: { createdAt: old } })
+  await prisma.emailCode.updateMany({ where: { email: user.email }, data: { createdAt: old } })
   const ended = await prisma.session.create({ data: { userId: user.user.id, device: 'Old phone', refreshHash: randomUUID(), revokedAt: old } })
   await provider(api, 'modules/auth/jobs/auth-cleanup.job', AuthCleanupJob).run()
-  assert.equal(await prisma.phoneCode.count({ where: { phone: user.phone } }), 0)
+  assert.equal(await prisma.emailCode.count({ where: { email: user.email } }), 0)
   assert.equal(await prisma.session.count({ where: { id: ended.id } }), 0)
   assert.equal(await prisma.session.count({ where: { userId: user.user.id } }), 1, 'the live session stays')
   assert.equal(await prisma.job.count({ where: { type: 'auth.cleanup', failedAt: null } }), 1, 'the next run is scheduled')

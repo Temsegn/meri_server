@@ -5,3 +5,5 @@ graphify-out
 # Firebase service-account key (secret)
 firebase-service-account.json
 .env.render
+# Prometheus bearer token for /metrics (secret)
+deploy/monitoring/metrics-token

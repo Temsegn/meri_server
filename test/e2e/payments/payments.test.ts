@@ -6,7 +6,7 @@ import { ChapaService } from '../../../src/core/chapa/chapa.service'
 import { PrismaService } from '../../../src/core/database/prisma.service'
 import { RecheckPaymentsJob } from '../../../src/modules/payments/jobs/recheck-payments.job'
 import { provider, startApi, type TestApi } from '../../support/app'
-import { authHelpers, errorCode } from '../../support/auth'
+import { authHelpers, errorCode, newPhone } from '../../support/auth'
 
 let api: TestApi
 let prisma: PrismaService
@@ -51,12 +51,14 @@ const webhook = (body: object, sign: (raw: string) => Record<string, string>) =>
 }
 const signed = (raw: string) => ({ 'x-chapa-signature': createHmac('sha256', 'test-webhook-secret').update(raw).digest('hex') })
 
-test('checkout: the server’s price, the user’s phone, and Chapa’s payment page', async () => {
+test('checkout: the server’s price, the user’s email and phone, and Chapa’s payment page', async () => {
   const user = await helpers.register()
+  const phone = newPhone()
+  assert.equal((await api.call('PATCH', '/me', { phone }, user.accessToken)).status, 200)
   const res = await checkout(user.accessToken, 'ONE_YEAR')
   assert.equal(res.status, 201, JSON.stringify(res.data))
   assert.equal(res.data.checkoutUrl, `https://checkout.chapa.co/checkout/payment/${res.data.paymentId}`)
-  assert.deepEqual(fake.checkouts, [{ txRef: res.data.paymentId, amountSantim: 60_000, phone: `0${user.phone.slice(4)}`, description: 'Premium for 12 months' }])
+  assert.deepEqual(fake.checkouts, [{ txRef: res.data.paymentId, amountSantim: 60_000, phone: `0${phone.slice(4)}`, email: user.email, description: 'Premium for 12 months' }])
   const pending = (await payment(user.accessToken, res.data.paymentId)).data
   assert.deepEqual({ ...pending, createdAt: undefined }, { id: res.data.paymentId, plan: 'ONE_YEAR', amountEtb: 600, status: 'pending', createdAt: undefined, settledAt: null })
 

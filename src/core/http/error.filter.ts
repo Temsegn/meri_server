@@ -54,10 +54,15 @@ function clientErrorStatus(exception: unknown) {
   return typeof status === 'number' && status >= 400 && status < 500 ? status : undefined
 }
 
-/** No free database connection in time (P2024), a transaction couldn't start (P2028), or the database is unreachable. */
+/**
+ * Worth retrying: no free connection in time (P2024), a transaction couldn't start (P2028), or the database is
+ * unreachable, at start-up or later (P1001 can't reach, P1002 / P1008 timed out, P1017 connection closed).
+ */
+const RETRYABLE_DB_CODES = ['P2024', 'P2028', 'P1001', 'P1002', 'P1008', 'P1017']
+
 function isDatabaseOverloaded(exception: unknown) {
   return (
-    (exception instanceof Prisma.PrismaClientKnownRequestError && ['P2024', 'P2028'].includes(exception.code)) ||
+    (exception instanceof Prisma.PrismaClientKnownRequestError && RETRYABLE_DB_CODES.includes(exception.code)) ||
     exception instanceof Prisma.PrismaClientInitializationError
   )
 }

@@ -9,7 +9,7 @@ process.env.NODE_ENV = 'test'
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL
 // Emails are printed, so invite tests get the link from the answer instead of a mail server.
 process.env.SMTP_URL = ''
-process.env.SMS_PROVIDER = 'console'
+process.env.METRICS_TOKEN = 'test-metrics-token-0123456789abcdef'
 // Never call Chapa from tests: payment tests replace the Chapa client, and no background job reaches it.
 process.env.CHAPA_SECRET_KEY = ''
 process.env.CHAPA_WEBHOOK_SECRET = 'test-webhook-secret'
@@ -50,7 +50,8 @@ export async function startApi(): Promise<TestApi> {
         body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
       })
       const text = await res.text()
-      return { status: res.status, headers: res.headers, data: text ? JSON.parse(text) : null }
+      const json = res.headers.get('content-type')?.includes('json')
+      return { status: res.status, headers: res.headers, data: text ? (json ? JSON.parse(text) : text) : null }
     },
   }
 }

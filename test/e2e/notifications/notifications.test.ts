@@ -102,9 +102,9 @@ test('settings: all on at first; change some; security alerts can’t be turned 
 })
 
 test('push: a new sign-in alerts the other devices, not the one that signed in; a turned-off kind stays in the list only', async () => {
-  const first = await helpers.register(undefined, '2580', 'Tecno Spark')
+  const first = await helpers.register(undefined, '258036', 'Tecno Spark')
   const firstToken = await register(first.accessToken)
-  const second = await helpers.signIn(first.phone, first.pin, 'Samsung A15')
+  const second = await helpers.signIn(first.email, first.pin, 'Samsung A15')
   const secondToken = await register(second.accessToken)
 
   await waitFor(async () => pushedTo(firstToken).length === 1)
@@ -125,7 +125,7 @@ test('push: a new sign-in alerts the other devices, not the one that signed in; 
 test('push: a signed-out device or an uninstalled app is forgotten, not pushed to', async () => {
   const user = await helpers.register()
   const signedOutToken = await register(user.accessToken)
-  const other = await helpers.signIn(user.phone, user.pin, 'Second phone')
+  const other = await helpers.signIn(user.email, user.pin, 'Second phone')
   const goneToken = await register(other.accessToken)
   gone.add(goneToken)
   assert.equal((await api.call('POST', '/auth/sign-out', undefined, user.accessToken)).status, 204)

@@ -25,8 +25,8 @@ test('tokens: a token works only for its own purpose and until it expires', asyn
 })
 
 test('digests: same value and purpose match; another purpose never does', () => {
-  assert.ok(sameDigest(digest('sms', '+251911223344:123456'), digest('sms', '+251911223344:123456')))
-  assert.ok(!sameDigest(digest('sms', '123456'), digest('email', '123456')))
-  assert.ok(!sameDigest(digest('sms', '1'), 'abcd'))
+  assert.ok(sameDigest(digest('code', '+251911223344:123456'), digest('code', '+251911223344:123456')))
+  assert.ok(!sameDigest(digest('code', '123456'), digest('email', '123456')))
+  assert.ok(!sameDigest(digest('code', '1'), 'abcd'))
   for (let i = 0; i < 50; i++) assert.match(randomDigits(6), /^\d{6}$/)
 })

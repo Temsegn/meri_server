@@ -7,8 +7,10 @@ import { AppError } from '../http/app-error'
 import { SYNC_LIMITS } from './sync'
 
 const DAY_MS = 86_400_000
+/** Deleted rows removed per table in one statement. */
+export const PRUNE_BATCH = 5_000
 
-/** Removes one table's deleted rows older than `before`; returns the highest revision removed. */
+/** Removes up to PRUNE_BATCH of one table's deleted rows older than `before`; the highest revision removed, or null when none were. */
 export type Pruner = (tx: Db, before: Date) => Promise<bigint | null>
 
 /**
@@ -40,18 +42,25 @@ export class SyncService {
    * Removes deleted records once every phone had time to learn about them, and raises the scope's watermark in the
    * same transaction, so a phone that was away longer is told to download everything again instead of missing a
    * deletion. Pruners run in order: children before parents, so a cascade can't remove rows without counting them.
+   * Returns the highest revision removed, or null when there was nothing to remove.
    */
   async pruneDeleted(scope: string, pruners: Pruner[]) {
     const before = new Date(Date.now() - SYNC_LIMITS.keepDeletedDays * DAY_MS)
-    return this.prisma.$transaction(async (tx) => {
-      let highest: bigint | null = null
-      for (const prune of pruners) {
-        const top = await prune(tx, before)
-        if (top !== null && (highest === null || top > highest)) highest = top
-      }
-      if (highest !== null) await this.raiseWatermark(tx, scope, highest)
-      return highest
-    })
+    let highest: bigint | null = null
+    // Batch by batch, each in its own short transaction, so a large backlog never holds locks or a connection for long.
+    for (;;) {
+      const top = await this.prisma.$transaction(async (tx) => {
+        let batchTop: bigint | null = null
+        for (const prune of pruners) {
+          const removed = await prune(tx, before)
+          if (removed !== null && (batchTop === null || removed > batchTop)) batchTop = removed
+        }
+        if (batchTop !== null) await this.raiseWatermark(tx, scope, batchTop)
+        return batchTop
+      })
+      if (top === null) return highest
+      if (highest === null || top > highest) highest = top
+    }
   }
 
   private async raiseWatermark(tx: Db, scope: string, revision: bigint) {
@@ -66,8 +75,12 @@ export class SyncService {
  * constant in code (never user input).
  */
 export async function deleteTombstones(db: Db, table: string, before: Date) {
+  const name = Prisma.raw(`"${table}"`)
   const [row] = await db.$queryRaw<{ top: bigint | null }[]>(
-    Prisma.sql`WITH gone AS (DELETE FROM ${Prisma.raw(`"${table}"`)} WHERE "deletedAt" < ${before} RETURNING revision) SELECT max(revision) AS top FROM gone`,
+    Prisma.sql`WITH gone AS (
+      DELETE FROM ${name} WHERE ctid = ANY (ARRAY(SELECT ctid FROM ${name} WHERE "deletedAt" < ${before} LIMIT ${PRUNE_BATCH}))
+      RETURNING revision
+    ) SELECT max(revision) AS top FROM gone`,
   )
   return row.top
 }

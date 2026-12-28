@@ -25,8 +25,8 @@ model Job {
   @@index([failedAt, runAt])
 }
 
-/// Text messages sent per day, Addis Ababa time (core/sms daily cap).
-model SmsDay {
+/// Emails sent per day (Addis Ababa date), so a flood of sign-up codes can't burn the mail provider's quota.
+model MailDay {
   day  DateTime @id @db.Date
   sent Int
 }
@@ -36,7 +36,7 @@ enum Role {
   SUPER_ADMIN
 }
 
-/// Owned by the users module. App users sign in with phone and PIN; super admins with email, password and SMS.
+/// Owned by the users module. App users sign in with email and PIN; super admins with email, password and an emailed code.
 /// The app's language for this user; English unless they choose Amharic.
 enum Language {
   en
@@ -50,17 +50,17 @@ enum Calendar {
 
 model User {
   id            String      @id @default(uuid()) @db.Uuid
-  /// +251 and 9 digits, proven by an SMS code.
-  phone         String      @unique
+  /// Lower case; proven by an emailed code. Everyone signs in with it.
+  email         String      @unique
+  /// Optional, from the profile (+251 and 9 digits); never used to sign in.
+  phone         String?     @unique
   name          String
   role          Role        @default(USER)
-  /// Super admins only.
-  email         String?     @unique
   language      Language    @default(en)
   calendar      Calendar    @default(gregorian)
   createdAt     DateTime    @default(now())
   /// Set when the user deletes the account (or a super admin is removed). The data is kept; an app user who
-  /// signs up again with the number restores it.
+  /// proves the email again may restore it.
   deletedAt     DateTime?
   /// Set by a super admin; the user can't sign in until reactivated.
   suspendedAt   DateTime?
@@ -81,10 +81,10 @@ model Credential {
   failedSignIns Int     @default(0)
 }
 
-/// Owned by the auth module. One row per SMS code sent.
-model PhoneCode {
+/// Owned by the auth module. One row per emailed code.
+model EmailCode {
   id         String    @id @default(uuid()) @db.Uuid
-  phone      String
+  email      String
   codeHash   String
   attempts   Int       @default(0)
   expiresAt  DateTime
@@ -94,7 +94,8 @@ model PhoneCode {
   usedAt     DateTime?
   createdAt  DateTime  @default(now())
 
-  @@index([phone, createdAt])
+  @@index([email, createdAt])
+  @@index([createdAt]) // daily cleanup
 }
 
 /// Owned by the auth module. One row per signed-in device; users stay signed in until it is revoked.
@@ -122,7 +123,6 @@ model AdminInvite {
   id          String    @id @default(uuid()) @db.Uuid
   email       String
   name        String
-  phone       String
   tokenHash   String    @unique
   invitedById String    @db.Uuid
   expiresAt   DateTime
@@ -261,6 +261,7 @@ model Habit {
   logs        HabitLog[]
 
   @@index([userId, revision])
+  @@index([deletedAt]) // tombstone pruning
 }
 
 /// Owned by the habits module: a habit's value on one day (1 = done for a check habit). One row per day, so check-ins
@@ -277,6 +278,7 @@ model HabitLog {
 
   @@id([habitId, date])
   @@index([userId, revision])
+  @@index([deletedAt]) // tombstone pruning
 }
 
 /// Owned by the habits module: a run of days the user commits to, optionally tied to one of their habits.
@@ -294,6 +296,7 @@ model Challenge {
   deletedAt      DateTime?
 
   @@index([userId, revision])
+  @@index([deletedAt]) // tombstone pruning
 }
 
 enum TaskPriority {
@@ -321,6 +324,7 @@ model Task {
   deletedAt   DateTime?
 
   @@index([userId, revision])
+  @@index([deletedAt]) // tombstone pruning
 }
 
 /// Owned by the tasks module: the user's look back at one day. One row per day, keyed by meaning, so writing the
@@ -338,6 +342,7 @@ model DailyReview {
 
   @@id([userId, date])
   @@index([userId, revision])
+  @@index([deletedAt]) // tombstone pruning
 }
 
 /// Owned by the notes module: one note with its checklist. Synced like Habit; the phone sends the whole note.
@@ -360,6 +365,7 @@ model Note {
   deletedAt DateTime?
 
   @@index([userId, revision])
+  @@index([deletedAt]) // tombstone pruning
 }
 
 /// Owned by the reminders module: an alarm the phone rings. Synced like Habit, so alarms follow the user to a new phone.
@@ -378,6 +384,7 @@ model Alarm {
   deletedAt     DateTime?
 
   @@index([userId, revision])
+  @@index([deletedAt]) // tombstone pruning
 }
 
 enum TransactionType {
@@ -418,6 +425,7 @@ model Transaction {
   deletedAt   DateTime?
 
   @@index([userId, revision])
+  @@index([deletedAt]) // tombstone pruning
 }
 
 /// Owned by the finance module: money lent to or borrowed from someone.
@@ -438,6 +446,7 @@ model Loan {
   payments  LoanPayment[]
 
   @@index([userId, revision])
+  @@index([deletedAt]) // tombstone pruning
 }
 
 /// Owned by the finance module: one repayment of a loan. Its own row, so payments recorded on two phones never
@@ -456,6 +465,7 @@ model LoanPayment {
   deletedAt DateTime?
 
   @@index([userId, revision])
+  @@index([deletedAt]) // tombstone pruning
 }
 
 /// Owned by the finance module: a spending limit for one category in one Gregorian month.
@@ -472,6 +482,7 @@ model Budget {
   deletedAt DateTime?
 
   @@index([userId, revision])
+  @@index([deletedAt]) // tombstone pruning
 }
 
 /// Owned by the finance module: the user's own category names. One row per user, replaced as a whole.
@@ -510,6 +521,7 @@ model Food {
   deletedAt   DateTime?
 
   @@index([userId, revision])
+  @@index([deletedAt]) // tombstone pruning
 }
 
 /// Owned by the food module: what the user plans to eat in one slot of one day. Keyed by meaning, so the same slot
@@ -530,6 +542,7 @@ model PlannedMeal {
 
   @@id([userId, date, slot])
   @@index([userId, revision])
+  @@index([deletedAt]) // tombstone pruning
 }
 
 /// Owned by the food module: the user's favourite foods, built-in or their own. One row per user, replaced whole.
@@ -566,6 +579,7 @@ model UserFile {
   deletedAt DateTime?
 
   @@index([userId, revision])
+  @@index([deletedAt]) // tombstone pruning
 }
 
 enum PremiumPlan {

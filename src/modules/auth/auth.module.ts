@@ -10,13 +10,13 @@ import { EndSessionsHandler } from './events/end-sessions.handler'
 import { AuthCleanupJob } from './jobs/auth-cleanup.job'
 import { AdminInviteRepository } from './repositories/admin-invite.repository'
 import { CredentialRepository } from './repositories/credential.repository'
-import { PhoneCodeRepository } from './repositories/phone-code.repository'
+import { EmailCodeRepository } from './repositories/email-code.repository'
 import { SessionRepository } from './repositories/session.repository'
 import { AccountSecurityService } from './services/account-security.service'
 import { AdminAuthService } from './services/admin-auth.service'
 import { AuthService } from './services/auth.service'
 import { CredentialService } from './services/credential.service'
-import { PhoneVerificationService } from './services/phone-verification.service'
+import { EmailVerificationService } from './services/email-verification.service'
 import { SessionService } from './services/session.service'
 
 /** Global only to share core's SessionValidator, so other modules can check a session without importing auth. */
@@ -28,11 +28,11 @@ import { SessionService } from './services/session.service'
     AuthService,
     AdminAuthService,
     AccountSecurityService,
-    PhoneVerificationService,
+    EmailVerificationService,
     SessionService,
     CredentialService,
     CredentialRepository,
-    PhoneCodeRepository,
+    EmailCodeRepository,
     SessionRepository,
     AdminInviteRepository,
     AuthCleanupJob,

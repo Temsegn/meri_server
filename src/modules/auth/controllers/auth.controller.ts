@@ -21,10 +21,10 @@ import {
   verifyCodeSchema,
 } from '../dto/auth.dto'
 import { AuthService } from '../services/auth.service'
-import { PhoneVerificationService } from '../services/phone-verification.service'
+import { EmailVerificationService } from '../services/email-verification.service'
 import { SessionService } from '../services/session.service'
 
-/** App sign-up and sign-in: phone/code → phone/verify → register, sign-in, pin/reset or restore; then refresh. */
+/** App sign-up: email/code → email/verify → register. Sign-in: email and PIN. Forgot PIN or restore: email/code → email/verify → pin/reset or restore. */
 @ApiTags('App: sign up and sign in')
 @Public()
 @Throttle(AUTH_RATE_LIMIT)
@@ -32,20 +32,20 @@ import { SessionService } from '../services/session.service'
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
-    private readonly phone: PhoneVerificationService,
+    private readonly email: EmailVerificationService,
     private readonly sessions: SessionService,
   ) {}
 
   @HttpCode(HttpStatus.OK)
-  @Post('phone/code')
+  @Post('email/code')
   sendCode(@ZodBody(sendCodeSchema) body: SendCodeDto) {
-    return this.phone.sendCode(body.phone)
+    return this.email.sendCode(body.email)
   }
 
   @HttpCode(HttpStatus.OK)
-  @Post('phone/verify')
+  @Post('email/verify')
   verifyCode(@ZodBody(verifyCodeSchema) body: VerifyCodeDto) {
-    return this.auth.verifyCode(body.phone, body.code)
+    return this.auth.verifyCode(body.email, body.code)
   }
 
   @Post('register')
@@ -65,7 +65,7 @@ export class AuthController {
     return this.auth.resetPin(body)
   }
 
-  /** After phone/verify answered `deleted: true`. */
+  /** After email/verify answered `deleted: true`. */
   @HttpCode(HttpStatus.OK)
   @Post('restore')
   restore(@ZodBody(restoreSchema) body: RestoreDto) {

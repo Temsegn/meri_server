@@ -43,8 +43,8 @@ const put = (upload: { url: string; headers: Record<string, string> }, body: Buf
 const objectStatus = async (key: string) => ((await storage.size(key)) === null ? 404 : 200)
 
 async function twoPhones() {
-  const first = await helpers.register(undefined, '2580', 'Phone A')
-  const second = await helpers.signIn(first.phone, first.pin, 'Phone B')
+  const first = await helpers.register(undefined, '258036', 'Phone A')
+  const second = await helpers.signIn(first.email, first.pin, 'Phone B')
   return { userId: first.user.id, a: first.accessToken, b: second.accessToken }
 }
 

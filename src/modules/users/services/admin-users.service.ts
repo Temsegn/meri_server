@@ -1,3 +1,4 @@
+import { AccessCache } from '../../../core/access/access-cache'
 import { Injectable } from '@nestjs/common'
 import type { AccessUser } from '../../../core/access/access'
 import { AuditService } from '../../../core/audit/audit.service'
@@ -26,6 +27,7 @@ export class AdminUsersService {
     private readonly users: UserRepository,
     private readonly audit: AuditService,
     private readonly events: EventBus,
+    private readonly access: AccessCache,
   ) {}
 
   async list(admin: AccessUser, query: ListUsersQuery) {
@@ -60,6 +62,7 @@ export class AdminUsersService {
       if (suspend) await this.events.publish(tx, AccountSuspended, { userId })
       return saved
     })
+    if (suspend) this.access.forgetUser(userId)
     return { ...updated, status: statusOf(updated) }
   }
 
@@ -83,5 +86,6 @@ export class AdminUsersService {
       await this.audit.record({ actorId: admin.userId, action: 'team.remove', targetId: userId }, tx)
       await this.events.publish(tx, AccountDeleted, { userId })
     })
+    this.access.forgetUser(userId)
   }
 }

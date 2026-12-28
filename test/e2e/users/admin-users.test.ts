@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test'
 import { PrismaService } from '../../../src/core/database/prisma.service'
 import { adminHelpers } from '../../support/admin'
 import { provider, startApi, type TestApi } from '../../support/app'
-import { authHelpers, errorCode } from '../../support/auth'
+import { authHelpers, errorCode, newPhone } from '../../support/auth'
 import { waitFor } from '../../support/wait'
 
 let api: TestApi
@@ -22,20 +22,23 @@ after(() => api.app.close())
 const newAdmin = async () => admins.adminSignIn((await admins.createAdmin()).email)
 const actions = async (actorId: string) => (await prisma.auditLog.findMany({ where: { actorId }, orderBy: { createdAt: 'asc' } })).map((row) => row.action)
 
-test('users: search by name or any phone form, view account details only; app users are refused; every call is audited', async () => {
+test('users: search by name, email or any phone form, view account details only; app users are refused; every call is audited', async () => {
   const admin = await newAdmin()
   const user = await helpers.register()
   const name = `Tigist ${randomUUID().slice(0, 8)}`
-  await api.call('PATCH', '/me', { name }, user.accessToken)
+  const phone = newPhone()
+  await api.call('PATCH', '/me', { name, phone }, user.accessToken)
 
   const byName = await admins.call('GET', `/admin/users?search=${encodeURIComponent(name)}`, undefined, admin.accessToken)
   assert.equal(byName.status, 200, JSON.stringify(byName.data))
   assert.deepEqual(byName.data.items.map((item: { id: string }) => item.id), [user.user.id])
-  assert.deepEqual(Object.keys(byName.data.items[0]).sort(), ['createdAt', 'id', 'name', 'phone', 'status'])
+  assert.deepEqual(Object.keys(byName.data.items[0]).sort(), ['createdAt', 'email', 'id', 'name', 'phone', 'status'])
   assert.equal(byName.data.items[0].status, 'active')
   assert.equal(byName.data.nextCursor, null)
-  const byPhone = await admins.call('GET', `/admin/users?search=0${user.phone.slice(4)}`, undefined, admin.accessToken)
+  const byPhone = await admins.call('GET', `/admin/users?search=0${phone.slice(4)}`, undefined, admin.accessToken)
   assert.ok(byPhone.data.items.some((item: { id: string }) => item.id === user.user.id), 'a local 09… number finds +2519…')
+  const byEmail = await admins.call('GET', `/admin/users?search=${encodeURIComponent(user.email.toUpperCase())}`, undefined, admin.accessToken)
+  assert.deepEqual(byEmail.data.items.map((item: { id: string }) => item.id), [user.user.id], 'any case')
 
   const view = await admins.call('GET', `/admin/users/${user.user.id}`, undefined, admin.accessToken)
   assert.equal(view.status, 200)
@@ -44,7 +47,7 @@ test('users: search by name or any phone form, view account details only; app us
   assert.equal(errorCode(await admins.call('GET', '/admin/users/not-an-id', undefined, admin.accessToken)), 'VALIDATION')
   assert.equal(errorCode(await api.call('GET', '/admin/users', undefined, user.accessToken)), 'FORBIDDEN')
 
-  assert.deepEqual(await actions(admin.user.id), ['users.list', 'users.list', 'users.view'])
+  assert.deepEqual(await actions(admin.user.id), ['users.list', 'users.list', 'users.list', 'users.view'])
   const search = await prisma.auditLog.findFirst({ where: { actorId: admin.user.id, action: 'users.list' }, orderBy: { createdAt: 'asc' } })
   assert.deepEqual(search?.detail, { search: name })
 })
@@ -61,14 +64,15 @@ test('suspend: refused at once on every device, sign-in says why; reactivating l
 
   assert.equal(errorCode(await api.call('GET', '/me', undefined, user.accessToken)), 'UNAUTHENTICATED', 'at once')
   await waitFor(async () => (await api.call('POST', '/auth/refresh', { refreshToken: user.refreshToken })).status === 401)
-  const back = (await helpers.proveNumber(user.phone)) as { proof: string; suspended?: boolean }
+  const back = (await helpers.proveEmail(user.email)) as { proof: string; suspended?: boolean }
   assert.equal(back.suspended, true)
-  const refused = await api.call('POST', '/auth/sign-in', { proof: back.proof, pin: '2580' })
+  assert.equal(errorCode(await api.call('POST', '/auth/sign-in', { email: user.email, pin: '000000' })), 'WRONG_EMAIL_OR_PIN', 'told only after the right PIN')
+  const refused = await api.call('POST', '/auth/sign-in', { email: user.email, pin: '258036' })
   assert.deepEqual([errorCode(refused), refused.data.error.message], ['ACCOUNT_SUSPENDED', 'Your account is suspended: Spam messages'])
   assert.equal(errorCode(await status({ status: 'suspended', reason: 'Testing admins' }, (await newAdmin()).user.id)), 'USE_ADMIN_TEAM', 'admins are removed, not suspended')
 
   assert.equal((await status({ status: 'active' })).data.status, 'active')
-  await helpers.signIn(user.phone, '2580', 'Test phone')
+  await helpers.signIn(user.email, '258036', 'Test phone')
   assert.deepEqual(await actions(admin.user.id), ['users.suspend', 'users.reactivate'])
 })
 
@@ -88,12 +92,12 @@ test('team: list admins; remove one (never yourself); their access ends; invitin
   assert.equal(errorCode(await api.call('GET', '/me', undefined, otherSession.accessToken)), 'UNAUTHENTICATED')
   assert.equal(errorCode(await admins.call('POST', '/auth/admin/sign-in', { email: other.email, password: 'correct horse battery' })), 'INVALID_CREDENTIALS')
   assert.equal((await team()).includes(other.id), false)
-  const proof = (await helpers.proveNumber(other.phone)).proof
-  assert.equal(errorCode(await api.call('POST', '/auth/restore', { proof, pin: '7391' })), 'NOTHING_TO_RESTORE', 'an admin is not restored by phone')
+  const proof = (await helpers.proveEmail(other.email)).proof
+  assert.equal(errorCode(await api.call('POST', '/auth/restore', { proof, pin: '739125' })), 'NOTHING_TO_RESTORE', 'an admin is not restored from the app')
 
-  const invite = await admins.call('POST', '/auth/admin/invite', { name: 'Selam Admin', email: other.email, phone: other.phone }, me.accessToken)
+  const invite = await admins.call('POST', '/auth/admin/invite', { name: 'Selam Admin', email: other.email }, me.accessToken)
   assert.equal(invite.status, 201, JSON.stringify(invite.data))
-  const accepted = await admins.call('POST', '/auth/admin/invite/accept', { token: invite.data.devToken, proof, password: 'a brand new password' })
+  const accepted = await admins.call('POST', '/auth/admin/invite/accept', { token: invite.data.devToken, password: 'a brand new password' })
   assert.equal(accepted.status, 200, JSON.stringify(accepted.data))
   assert.equal(accepted.data.user.id, other.id, 'the same account is back')
   await admins.adminSignIn(other.email, 'a brand new password')

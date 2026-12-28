@@ -16,8 +16,8 @@ function send(exception: unknown) {
   return sent
 }
 
-test('database overload becomes 503 BUSY with Retry-After', () => {
-  for (const code of ['P2024', 'P2028']) {
+test('database overload or outage becomes 503 BUSY with Retry-After', () => {
+  for (const code of ['P2024', 'P2028', 'P1001', 'P1002', 'P1008', 'P1017']) {
     const sent = send(new Prisma.PrismaClientKnownRequestError('Timed out', { code, clientVersion: 'test' }))
     assert.equal(sent.status, 503)
     assert.equal(sent.body?.error.code, 'BUSY')

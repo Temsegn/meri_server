@@ -12,14 +12,15 @@ npm run typecheck
 npm test               # unit tests
 npm run test:e2e       # builds, migrates TEST_DATABASE_URL, runs the API in-process against it
 npm run test:load      # 1,000 sign-ups at once against a local API (API_URL)
+npm run test:load:mixed  # mixed app traffic over local APIs (API_URLS), prints rps and P50/P95/P99
+npm run test:outage    # cuts a local API off its database and checks it answers 503 and recovers
 ```
 
 Swagger (development only, never in production): http://localhost:4000/api/docs. Request bodies are drawn from the
 same Zod schemas that validate them (`@ZodBody(schema)`), so the docs always match.
 
 In Docker, from the repository root: `docker compose up -d --build api` runs the API (container `meriserver`) in
-development mode against the compose Postgres, with secrets from `server/.env`. Texts are printed in
-`docker logs meriserver`; emails land in Mailpit at http://localhost:8025.
+development mode against the compose Postgres, with secrets from `server/.env`. Sign-in codes and admin links are emailed: they land in Mailpit at http://localhost:8025.
 
 ## Layout
 
@@ -27,12 +28,12 @@ development mode against the compose Postgres, with secrets from `server/.env`. 
 src/
   main.ts · app.module.ts
   core/        infrastructure, no business rules, never imports modules
-               config · database · http · access · security · queue · sms · mail · storage · audit · metrics · health
+               config · database · http · access · security · queue · mail · storage · audit · metrics · health
                sync (shared pull/push mechanics: revisions, last change wins, deletions; no business rules)
   common/      small tools used by 2+ modules, no business rules
                validation · time · money
   modules/     each owns its tables and its business rules
-               auth           phone codes, PIN sign-in, sessions and devices, admin sign-in
+               auth           emailed codes, email + PIN sign-in, sessions and devices, admin sign-in
                users          users table, profile (/me), account deletion, admin team
                notifications  in-app, sign-in alerts, push tokens, broadcasts
                habits         habits and habit logs
@@ -77,10 +78,10 @@ No module writes another module's tables, and there are no import cycles.
 
 | Endpoint | Body | Answer |
 |---|---|---|
-| `POST /auth/phone/code` | `phone` | `expiresInSeconds`, `resendAfterSeconds` (+ `devCode` in development); one a minute, 3 an hour per number |
-| `POST /auth/phone/verify` | `phone`, `code` | `proof` (15 min, works once), `registered`, `firstName`, `pinLocked`; `deleted` for a deleted account |
-| `POST /auth/register` | `proof`, `name`, `pin`, `device` | `user`, `accessToken`, `refreshToken`, `accessTokenExpiresIn` |
-| `POST /auth/sign-in` | `proof`, `pin`, `device` | same as register |
+| `POST /auth/email/code` | `email` | `expiresInSeconds`, `resendAfterSeconds` (+ `devCode` when `SMTP_URL` is empty); emails a 6-digit code, one a minute, 5 an hour per address |
+| `POST /auth/email/verify` | `email`, `code` | `proof` (15 min, works once), `registered`, `firstName`, `pinLocked`; `deleted` for a deleted account |
+| `POST /auth/register` | `proof`, `name`, `pin` (6 digits, any), `device` | `user`, `accessToken`, `refreshToken`, `accessTokenExpiresIn` |
+| `POST /auth/sign-in` | `email`, `pin`, `device` | same as register; no code, on any device. An unknown email and a wrong PIN both get 401 `WRONG_EMAIL_OR_PIN`; the 5th wrong PIN locks it (`PIN_LOCKED`, reset by email) |
 | `POST /auth/refresh` | `refreshToken` | `accessToken`, `refreshToken`, `accessTokenExpiresIn` |
 | `POST /auth/pin/reset` | `proof`, `pin`, `device` | same as register; every other device is signed out |
 | `POST /auth/restore` | `proof`, `pin`, `device` | a deleted account comes back with its data and a new PIN; same answer as register |
@@ -88,13 +89,13 @@ No module writes another module's tables, and there are no import cycles.
 | `GET /auth/sessions` | (signed in) | `items`: `id`, `device`, `createdAt`, `lastUsedAt`, `current` |
 | `POST /auth/sessions/:id/sign-out` | (signed in) | 204 |
 | `POST /auth/pin/change` | `currentPin`, `newPin` (signed in) | 204; other devices are signed out |
-| `POST /auth/confirm` | `pin` (app users) or `password` (super admins), signed in | `confirmToken` for this device, 5 minutes; asked before sensitive actions |
-| `POST /auth/phone/change` | `proof` for the new number, `confirmToken` (signed in) | `user`; the old number gets a text |
-| `POST /auth/admin/sign-in` | `email`, `password` | `challenge`, `maskedPhone`; an SMS code goes to the admin's phone |
+| `POST /auth/confirm` | `pin` (app users) or `password` (super admins), signed in | `confirmToken` for this device, 5 minutes; asked before sensitive actions (withdrawals, vault, deleting the account, changing the email) |
+| `POST /auth/email/change` | `proof` for the new email, `confirmToken` (signed in) | `user`; the old address gets an email |
+| `POST /auth/admin/sign-in` | `email`, `password` | `challenge`, `maskedEmail`; a code is emailed to the admin every time |
 | `POST /auth/admin/sign-in/verify` | `challenge`, `code`, `device` | `user`, tokens; the session ends after 12 hours |
-| `POST /auth/admin/invite` | `name`, `email`, `phone` (super admin) | 201; emails a link (48 hours); inviting an existing admin resets their password |
-| `POST /auth/admin/password/forgot` | `email` | 202 always; an admin's email gets a reset link (1 hour, at most 3 an hour), used on the accept page with an SMS code |
-| `POST /auth/admin/invite/accept` | `token`, `proof`, `password`, `device` | `user`, tokens |
+| `POST /auth/admin/invite` | `name`, `email` (super admin) | 201; emails a link (48 hours); inviting an existing admin resets their password |
+| `POST /auth/admin/password/forgot` | `email` | 202 always; an admin's email gets a reset link (1 hour, at most 3 an hour) |
+| `POST /auth/admin/invite/accept` | `token`, `password`, `device` | `user`, tokens; the emailed link proves the address |
 | `POST /auth/admin/password/change` | `currentPassword`, `newPassword` (super admin) | 204; other sessions are signed out; a wrong current password is 400 `WRONG_PASSWORD` |
 
 The first super admin is created by `npm run db:seed` (production: on container start) from `FIRST_ADMIN_*`.
@@ -106,14 +107,14 @@ Every other route needs `Authorization: Bearer <accessToken>`.
 | Endpoint | Body | Answer |
 |---|---|---|
 | `GET /me` | (signed in) | the profile: `id`, `name`, `phone`, `role`, `email`, `language`, `calendar`, `createdAt` |
-| `PATCH /me` | any of `name`, `language` (`en` default, `am`), `calendar` (`gregorian` default, `ethiopian`) | the profile |
+| `PATCH /me` | any of `name`, `language` (`en` default, `am`), `calendar` (`gregorian` default, `ethiopian`), `phone` (optional Ethiopian mobile, `null` removes it; never used to sign in) | the profile; 409 `PHONE_TAKEN` if another account has the number |
 | `POST /me/delete` | `confirmToken` (app users) | 204; the account is marked deleted and every device signed out at once; the data stays, and signing up again with the number restores it |
 
 Super admins only; every call is written to the audit log:
 
 | Endpoint | Body | Answer |
 |---|---|---|
-| `GET /admin/users` | query `search` (a name, or a phone number in any form), `cursor` | `items` (50, newest first: `id`, `name`, `phone`, `createdAt`, `status`), `nextCursor` |
+| `GET /admin/users` | query `search` (a name, an email, or a phone number in any form), `cursor` | `items` (50, newest first: `id`, `name`, `email`, `phone`, `createdAt`, `status`), `nextCursor` |
 | `GET /admin/users/:id` | | account details and `status` (`active`, `suspended`, `deleted`); never notes, money, files or secrets |
 | `POST /admin/users/:id/status` | `status: "suspended"` with `reason`, or `status: "active"` | the account; suspending refuses it at once and ends every session; sign-in shows the reason |
 | `GET /admin/team` | | `items`: the super admins |
@@ -298,6 +299,54 @@ Super admins (audited):
 | `POST /admin/users/:id/premium/end` | `reason` | 204; Premium stops now (waiting time too), history kept; 409 `NOT_PREMIUM` |
 
 Users get a notification 3 days before Premium ends and when it ends, once per run (renewing starts a new run).
+
+## Operations
+
+| Endpoint | Answer |
+|---|---|
+| `GET /health` | 200 when the database answers |
+| `GET /health/live` | 200 while the process runs (restart only when this fails) |
+| `GET /health/ready` | 200, or 503 `DATABASE_DOWN` / `SHUTTING_DOWN` (take it out of the load balancer) |
+| `GET /metrics` | Prometheus text, with `Authorization: Bearer <METRICS_TOKEN>`; 404 without it or when unset |
+
+Monitoring setup (Prometheus scrape, alerts, Grafana dashboard) is in [deploy/monitoring](deploy/monitoring/README.md).
+Logs are one JSON object per line in production (`LOG_FORMAT=text` to change), each request with its `requestId`.
+
+**Processes.** `node dist/main.js` serves HTTP; `node dist/worker.js` (Docker: `APP_ROLE=worker`) only runs
+background jobs. One instance can do both (`RUN_JOBS=true`, the default). To scale, run N APIs with
+`RUN_JOBS=false` plus one or more workers; see the comments at the end of `render.yaml`.
+
+**Settings that matter under load** (`.env.example`):
+
+| Variable | Default | Notes |
+|---|---|---|
+| `DB_POOL_SIZE` | 10 | connections per process; keep `instances × DB_POOL_SIZE` under the database's limit (Neon pooler: use its `-pooler` host) |
+| `DB_POOL_TIMEOUT_SECONDS` | 10 | waiting longer for a connection answers 503 `BUSY` with `Retry-After` |
+| `ACCESS_CACHE_SECONDS` | 10 | how long a checked session is trusted without asking the database; sign-out, suspension and deletion clear it at once on the instance that did it, other instances within this time |
+| `HTTP_REQUEST_TIMEOUT_SECONDS` | 30 | a request taking longer is cut off |
+| `METRICS_TOKEN` | unset | at least 24 characters; enables `/metrics` |
+| `MAIL_DAILY_LIMIT` | 5000 | emails a day (Addis Ababa date); past it, code requests answer 503 `MAIL_UNAVAILABLE` until tomorrow. Keep it below the mail provider's daily quota |
+
+Shutdown (SIGTERM): readiness turns 503, HTTP stops taking requests, running jobs get up to 20 s (a job cut off
+runs again when its 5-minute lease ends), then the database disconnects.
+
+**Measured** (28 Dec 2026, one 4-core laptop running everything: 2 APIs + 1 worker + Postgres in Docker + the load
+generator; `test:load:mixed`, 300 people, 200 requests in flight, 60 s, mix of sync pulls/pushes, profile and
+notifications): **516 to 582 requests/s, P50 ~0.3 s, P95 ~0.9 s, P99 ~1.4 s, no errors**. The CPU was the limit, so
+this is a floor, not a ceiling. One earlier run stalled ~20 s on local disk flushes (Postgres checkpoints in Docker on
+this laptop) and returned 13 `BUSY`. 1,000 requests/s needs real hosting: at least 2–3 paid API instances, a worker
+and a paid Postgres with a pooler. Free Render/Neon will not reach it.
+
+**Failure drills that pass:** database cut off (readiness 503, liveness 200, requests 503 in ~15 ms, recovered on
+its own in under 0.1 s), a worker killed mid-job (the job runs again after its lease, once), a job failing then
+succeeding (backoff 10 s, 20 s, 40 s…), a worker killed while sending a payout (never sent twice, settled by
+Chapa's verify), shutdown with a hung job (gives up after 20 s).
+
+**Known limits:** throttling (600 requests/min per IP) is counted per instance; the daily email counter is one row; there is no rotation path yet for `APP_SECRET` or
+`HASH_PEPPER` (changing either signs everyone out / invalidates PINs).
+Email sign-in: codes are limited per address (one a minute, 5 an hour) but anyone can ask for codes to many
+addresses, which spends the mail provider's daily quota; and anyone who knows an email can lock its PIN with 5 wrong
+guesses (the owner resets it with an emailed code). Watch `mail.send` jobs and the provider's dashboard.
 
 ## Errors
 

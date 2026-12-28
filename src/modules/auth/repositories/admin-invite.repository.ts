@@ -8,7 +8,7 @@ export class AdminInviteRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   /** A new link ends any pending one for the same email, so only the latest works. Ended links stay countable. */
-  async replace(db: Db, data: { email: string; name: string; phone: string; tokenHash: string; invitedById: string; expiresAt: Date }) {
+  async replace(db: Db, data: { email: string; name: string; tokenHash: string; invitedById: string; expiresAt: Date }) {
     const now = new Date()
     await db.adminInvite.updateMany({ where: { email: data.email, acceptedAt: null, expiresAt: { gt: now } }, data: { expiresAt: now } })
     return db.adminInvite.create({ data, select: { id: true } })
@@ -26,7 +26,7 @@ export class AdminInviteRepository {
   findPending(tokenHash: string) {
     return this.prisma.adminInvite.findFirst({
       where: { tokenHash, acceptedAt: null, expiresAt: { gt: new Date() } },
-      select: { id: true, email: true, name: true, phone: true },
+      select: { id: true, email: true, name: true },
     })
   }
 

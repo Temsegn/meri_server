@@ -22,7 +22,7 @@ export class SecurityAlertsHandler implements OnModuleInit {
       this.alert(
         userId,
         how === 'reset' ? 'PIN reset' : 'PIN changed',
-        `Your PIN was ${how === 'reset' ? 'reset with an SMS code' : 'changed'}. If this wasn't you, contact support.`,
+        `Your PIN was ${how === 'reset' ? 'reset with an email code' : 'changed'}. If this wasn't you, contact support.`,
       ),
     )
   }

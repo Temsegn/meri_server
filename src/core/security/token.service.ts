@@ -4,7 +4,7 @@ import { createHmac } from 'node:crypto'
 import { env } from '../config/env'
 
 /**
- * Signed tokens. Each purpose ('access', 'phone-proof'…) has its own key derived from APP_SECRET, so a token made for
+ * Signed tokens. Each purpose ('access', 'email-proof'…) has its own key derived from APP_SECRET, so a token made for
  * one purpose is never accepted for another.
  */
 @Injectable()

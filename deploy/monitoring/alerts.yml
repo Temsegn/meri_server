@@ -1,0 +1,43 @@
+groups:
+  - name: meri
+    rules:
+      - alert: MeriHighErrorRate
+        expr: sum(rate(meri_http_requests_total{status=~"5.."}[5m])) / sum(rate(meri_http_requests_total[5m])) > 0.01
+        for: 5m
+        labels: { severity: page }
+        annotations: { summary: 'More than 1% of requests fail with 5xx' }
+      - alert: MeriSlowP95
+        expr: histogram_quantile(0.95, sum by (le) (rate(meri_http_request_duration_seconds_bucket{route!="unmatched"}[5m]))) > 0.5
+        for: 10m
+        labels: { severity: warn }
+        annotations: { summary: 'P95 latency above 500 ms' }
+      - alert: MeriSlowP99
+        expr: histogram_quantile(0.99, sum by (le) (rate(meri_http_request_duration_seconds_bucket{route!="unmatched"}[5m]))) > 2
+        for: 10m
+        labels: { severity: page }
+        annotations: { summary: 'P99 latency above 2 s' }
+      - alert: MeriBusy
+        expr: sum(rate(meri_http_requests_total{status="503"}[5m])) > 1
+        for: 5m
+        labels: { severity: warn }
+        annotations: { summary: 'Requests refused with 503 BUSY (database pool or hashing queue full)' }
+      - alert: MeriJobsBehind
+        expr: max(meri_jobs_oldest_due_seconds) > 120
+        for: 5m
+        labels: { severity: page }
+        annotations: { summary: 'Background jobs are more than 2 minutes behind (email codes arrive late)' }
+      - alert: MeriJobsGaveUp
+        expr: max(meri_jobs_failed) > 0
+        for: 15m
+        labels: { severity: warn }
+        annotations: { summary: 'Jobs gave up and need someone to look at them (Job.failedAt)' }
+      - alert: MeriEventLoopBlocked
+        expr: max(meri_event_loop_delay_p99_seconds) > 0.2
+        for: 5m
+        labels: { severity: warn }
+        annotations: { summary: 'Event loop delay above 200 ms: CPU-bound work is blocking requests' }
+      - alert: MeriDown
+        expr: up{job="meri-api"} == 0
+        for: 2m
+        labels: { severity: page }
+        annotations: { summary: 'An API instance does not answer' }

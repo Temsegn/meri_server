@@ -13,6 +13,19 @@ const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
   DATABASE_URL: z.string().url(),
+  /** Database connections this process keeps open. Size it so every API and worker instance together stays under the
+   * database's (or pooler's) limit. Ignored when DATABASE_URL already sets connection_limit. */
+  DB_POOL_SIZE: z.coerce.number().int().min(1).max(100).default(10),
+  /** Seconds a query waits for a free connection before the request gets 503 BUSY. */
+  DB_POOL_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(60).default(10),
+  /** How long a live session is remembered between checks, per instance (0 = check the database on every request). */
+  ACCESS_CACHE_SECONDS: z.coerce.number().int().min(0).max(60).default(10),
+  /** "json" writes one JSON object per log line (for log search); "text" is easier to read in a terminal. */
+  LOG_FORMAT: z.enum(['json', 'text']).optional(),
+  /** Bearer token Prometheus sends to GET /api/v1/metrics. Unset: the endpoint is off. */
+  METRICS_TOKEN: z.preprocess(unsetIfEmpty, z.string().min(24, 'Use at least 24 characters').optional()),
+  /** Longest a request may take before the server drops it, in seconds. */
+  HTTP_REQUEST_TIMEOUT_SECONDS: z.coerce.number().int().min(5).max(300).default(30),
   /** Browser origins allowed to call the API (the admin site), comma-separated. The app doesn't need CORS. */
   CORS_ORIGINS: z
     .string()
@@ -22,17 +35,8 @@ const schema = z.object({
   APP_SECRET: secret,
   /** Mixed into every PIN and password hash. Never change it: every PIN and password would stop working. */
   HASH_PEPPER: secret,
-  /** Runs background jobs in this process. Turn off on API servers once a separate worker runs them. */
+  /** Runs background jobs in this process. Turn off on API servers once a separate worker (dist/worker.js) runs them. */
   RUN_JOBS: flag.default('true'),
-  /** "console" prints messages instead of sending them; production refuses to use it. */
-  SMS_PROVIDER: z.enum(['console', 'afromessage']).default('console'),
-  /** AfroMessage API token (Bearer). Required when SMS_PROVIDER=afromessage. */
-  AFROMESSAGE_TOKEN: optionalText,
-  /** AfroMessage identifier id and approved sender name. Unset: the account's defaults. */
-  AFROMESSAGE_IDENTIFIER_ID: optionalText,
-  AFROMESSAGE_SENDER: optionalText,
-  /** Most SMS per day (Addis Ababa time). Protects the SMS budget from abuse. */
-  SMS_DAILY_LIMIT: z.coerce.number().int().positive().default(20_000),
   /** "console" prints push messages instead of sending them; "fcm" sends them with Firebase Cloud Messaging. */
   PUSH_PROVIDER: z.enum(['console', 'fcm']).default('console'),
   /** Path to the Firebase service-account JSON file (secret). Required when PUSH_PROVIDER=fcm. */
@@ -55,13 +59,10 @@ const schema = z.object({
   /** smtp(s)://user:pass@host:port. Unset: emails are printed (development only; production refuses to send). */
   SMTP_URL: optionalUrl,
   MAIL_FROM: z.string().min(3).default('Meri <no-reply@meri.et>'),
+  MAIL_DAILY_LIMIT: z.coerce.number().int().positive().default(5_000),
   /** The admin website, for links in admin emails (invites). */
   ADMIN_SITE_URL: z.string().url().default('http://localhost:3000'),
-}).refine((env) => env.SMS_PROVIDER !== 'afromessage' || env.AFROMESSAGE_TOKEN, {
-  message: 'Set AFROMESSAGE_TOKEN to send texts with AfroMessage.',
-  path: ['AFROMESSAGE_TOKEN'],
-})
-.refine((env) => env.PUSH_PROVIDER !== 'fcm' || env.FIREBASE_SERVICE_ACCOUNT_FILE, {
+}).refine((env) => env.PUSH_PROVIDER !== 'fcm' || env.FIREBASE_SERVICE_ACCOUNT_FILE, {
   message: 'Set FIREBASE_SERVICE_ACCOUNT_FILE to send push messages with Firebase.',
   path: ['FIREBASE_SERVICE_ACCOUNT_FILE'],
 })

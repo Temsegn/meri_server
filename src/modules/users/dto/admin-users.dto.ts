@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 export const listUsersQuery = z.object({
-  /** Part of a name, or of a phone number in any form (0911…, +251911…). */
+  /** Part of a name or email, or of a phone number in any form (0911…, +251911…). */
   search: z.string().trim().min(1).max(80).optional(),
   /** `nextCursor` from the previous page. */
   cursor: z.string().uuid().optional(),

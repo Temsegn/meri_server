@@ -181,3 +181,24 @@ test('withdrawals: Chapa’s signed payout webhook makes the server ask at once;
   await webhook('payout.success')
   await waitFor(async () => (await statusOf(id)) === 'paid')
 })
+
+test('withdrawals: a worker that dies while sending never causes a second payout; Chapa’s answer settles it', async () => {
+  const user = await walletUser()
+  // The call to Chapa never returns: the worker died mid-send, so the job's lease runs out and it is run again.
+  let hangUp: (error: Error) => void = () => {}
+  fake.transfer = () => new Promise((_, reject) => (hangUp = reject))
+  const { id } = (await user.withdraw(toTelebirr())).data
+  await waitFor(async () => fake.sent.some((p) => p.reference === id))
+  assert.equal(await statusOf(id), 'sending')
+  await withdrawals.send({ id })
+  assert.equal(fake.sent.filter((p) => p.reference === id).length, 1, 'the repeated job finds it claimed and sends nothing')
+  assert.equal(await user.balance(), 5_000, 'still held: an unknown outcome is never refunded')
+
+  await age(id, 5)
+  fake.status = () => 'success'
+  await withdrawals.recheck(id)
+  assert.equal(await statusOf(id), 'paid')
+  hangUp(new Error('socket hang up')) // the stuck call ends; an unknown outcome changes nothing
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  assert.equal(await statusOf(id), 'paid')
+})

@@ -1,5 +1,5 @@
 # Render Blueprint: Dashboard → New → Blueprint → this repository.
-# One always-running Docker web service. It also runs the background jobs (SMS, payouts, rewards),
+# One always-running Docker web service. It also runs the background jobs (email, payouts, rewards),
 # so it must be a long-running service, not serverless.
 services:
   - type: web
@@ -21,18 +21,42 @@ services:
         generateValue: true
       - key: HASH_PEPPER
         generateValue: true
-      - key: SMS_PROVIDER
-        value: afromessage
-      - key: AFROMESSAGE_TOKEN
-        sync: false
       - key: CHAPA_SECRET_KEY
+        sync: false
+      # Sign-in codes and admin links go by email. SMTP of any provider, for example
+      # smtps://LOGIN:KEY@smtp-relay.brevo.com:465 (Brevo, 300 a day free) or smtps://resend:KEY@smtp.resend.com:465.
+      - key: SMTP_URL
+        sync: false
+      # A sender address the provider has verified.
+      - key: MAIL_FROM
+        sync: false
+      # Emails a day before sending stops until tomorrow: keep it below the provider's daily quota.
+      - key: MAIL_DAILY_LIMIT
+        value: "5000"
+      # The admin website, for invite and reset links.
+      - key: ADMIN_SITE_URL
         sync: false
       # The first super admin, created on the first start. Remove FIRST_ADMIN_PASSWORD afterwards.
       - key: FIRST_ADMIN_NAME
         sync: false
       - key: FIRST_ADMIN_EMAIL
         sync: false
-      - key: FIRST_ADMIN_PHONE
-        sync: false
       - key: FIRST_ADMIN_PASSWORD
         sync: false
+# ── Scaling past one instance (paid plans) ──
+# 1. Raise this service to plan: starter (or higher) and set numInstances (or autoscaling) for the API.
+# 2. Add RUN_JOBS=false to the web service above, so API instances only answer requests.
+# 3. Add a background worker from the same image; it runs every job, exactly once across workers:
+#  - type: worker
+#    name: meri-worker
+#    runtime: docker
+#    dockerfilePath: ./Dockerfile
+#    region: frankfurt
+#    plan: starter
+#    envVars:
+#      - key: APP_ROLE
+#        value: worker
+#      - key: NODE_ENV
+#        value: production
+#      (plus DATABASE_URL, APP_SECRET, HASH_PEPPER and the provider keys, same values as the web service)
+# 4. Keep DB_POOL_SIZE x (API instances + workers) under the database pooler's connection limit.

@@ -23,10 +23,3 @@ test('CORS origins are split and trimmed', () => {
   assert.deepEqual(JSON.parse(result.stdout).CORS_ORIGINS, ['https://a.example', 'https://b.example'])
 })
 
-test('AfroMessage needs its token', () => {
-  const base = { DATABASE_URL: 'postgresql://u:p@localhost:5432/db', APP_SECRET: 'a'.repeat(32), HASH_PEPPER: 'b'.repeat(32), SMS_PROVIDER: 'afromessage' }
-  const missing = load(base)
-  assert.notEqual(missing.status, 0)
-  assert.match(missing.stderr, /AFROMESSAGE_TOKEN: Set AFROMESSAGE_TOKEN/)
-  assert.equal(load({ ...base, AFROMESSAGE_TOKEN: 'token' }).status, 0)
-})

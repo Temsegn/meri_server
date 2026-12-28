@@ -1,0 +1,15 @@
+# Scrapes every Meri API instance. Set METRICS_TOKEN on the API and put the same value in metrics-token
+# (a file next to this one, never committed). Replace the target with your instances (or service discovery).
+global:
+  scrape_interval: 15s
+rule_files:
+  - alerts.yml
+scrape_configs:
+  - job_name: meri-api
+    metrics_path: /api/v1/metrics
+    scheme: https
+    authorization:
+      type: Bearer
+      credentials_file: metrics-token
+    static_configs:
+      - targets: ['meri-3vh7.onrender.com']

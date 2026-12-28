@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { PrismaService } from '../../../src/core/database/prisma.service'
 import { EventBus } from '../../../src/core/queue/event-bus.service'
-import { SmsService } from '../../../src/core/sms/sms.service'
+import { MailService } from '../../../src/core/mail/mail.service'
 import { PinChanged } from '../../../src/modules/auth/events/pin-changed.event'
 import { provider, startApi, type TestApi } from '../../support/app'
-import { authHelpers, errorCode, newPhone } from '../../support/auth'
+import { authHelpers, errorCode, newEmail } from '../../support/auth'
 import { waitFor } from '../../support/wait'
 
 let api: TestApi
@@ -26,8 +26,8 @@ test('signed-in routes need a live access token', async () => {
 })
 
 test('devices: list, sign one out, sign out here', async () => {
-  const first = await helpers.register(undefined, '2580', 'Test phone')
-  const second = await helpers.signIn(first.phone, '2580', 'Tecno Spark')
+  const first = await helpers.register(undefined, '258036', 'Test phone')
+  const second = await helpers.signIn(first.email, '258036', 'Tecno Spark')
 
   const list = await api.call('GET', '/auth/sessions', undefined, first.accessToken)
   assert.equal(list.status, 200)
@@ -53,52 +53,52 @@ test('devices: nobody can sign out someone else’s device', async () => {
   assert.equal(await signedIn(theirs.accessToken), true)
 })
 
-test('pin/reset: unlocks a locked PIN and signs out every other device', async () => {
-  const { phone, accessToken, user } = await helpers.register(undefined, '2580')
-  const { proof: lockProof } = await helpers.proveNumber(phone)
-  for (let i = 0; i < 5; i++) await api.call('POST', '/auth/sign-in', { proof: lockProof, pin: '9999' })
-  assert.equal((await helpers.proveNumber(phone)).pinLocked, true)
+test('pin/reset: an emailed code unlocks a locked PIN and signs out every other device', async () => {
+  const { email, accessToken, user } = await helpers.register(undefined, '258036')
+  for (let i = 0; i < 5; i++) await api.call('POST', '/auth/sign-in', { email, pin: '999999' })
+  assert.equal(errorCode(await api.call('POST', '/auth/sign-in', { email, pin: '258036' })), 'PIN_LOCKED')
+  assert.equal((await helpers.proveEmail(email)).pinLocked, true)
 
-  const { proof } = await helpers.proveNumber(phone)
-  assert.equal(errorCode(await api.call('POST', '/auth/pin/reset', { proof, pin: '1111' })), 'VALIDATION')
-  const reset = await api.call('POST', '/auth/pin/reset', { proof, pin: '4071', device: 'New phone' })
+  const { proof } = await helpers.proveEmail(email)
+  assert.equal(errorCode(await api.call('POST', '/auth/pin/reset', { proof, pin: '12345' })), 'VALIDATION')
+  const reset = await api.call('POST', '/auth/pin/reset', { proof, pin: '407162', device: 'New phone' })
   assert.equal(reset.status, 200, JSON.stringify(reset.data))
   assert.equal(reset.data.user.id, user.id)
   assert.equal(await signedIn(accessToken), false, 'the old device is signed out')
   assert.equal(await signedIn(reset.data.accessToken), true)
-  assert.equal(errorCode(await api.call('POST', '/auth/pin/reset', { proof, pin: '4071' })), 'VERIFY_AGAIN', 'the proof works once')
+  assert.equal(errorCode(await api.call('POST', '/auth/pin/reset', { proof, pin: '407162' })), 'VERIFY_AGAIN', 'the proof works once')
 
-  await helpers.signIn(phone, '4071', 'Another phone')
+  await helpers.signIn(email, '407162', 'Another phone')
   await waitFor(async () => changes.some((change) => change.userId === user.id && change.how === 'reset'))
 })
 
 test('pin/change: needs the current PIN, counts wrong tries, keeps this device and signs out the others', async () => {
-  const { phone, accessToken, user } = await helpers.register(undefined, '2580', 'This phone')
-  const other = await helpers.signIn(phone, '2580', 'Other phone')
+  const { email, accessToken, user } = await helpers.register(undefined, '258036', 'This phone')
+  const other = await helpers.signIn(email, '258036', 'Other phone')
 
-  const same = await api.call('POST', '/auth/pin/change', { currentPin: '2580', newPin: '2580' }, accessToken)
+  const same = await api.call('POST', '/auth/pin/change', { currentPin: '258036', newPin: '258036' }, accessToken)
   assert.deepEqual(same.data.error.fields, { newPin: 'Choose a PIN different from the current one.' })
-  const wrong = await api.call('POST', '/auth/pin/change', { currentPin: '0000', newPin: '4071' }, accessToken)
+  const wrong = await api.call('POST', '/auth/pin/change', { currentPin: '000000', newPin: '407162' }, accessToken)
   assert.deepEqual([wrong.status, errorCode(wrong)], [400, 'WRONG_PIN'])
 
-  assert.equal((await api.call('POST', '/auth/pin/change', { currentPin: '2580', newPin: '4071' }, accessToken)).status, 204)
+  assert.equal((await api.call('POST', '/auth/pin/change', { currentPin: '258036', newPin: '407162' }, accessToken)).status, 204)
   assert.equal(await signedIn(accessToken), true, 'this device stays signed in')
   assert.equal(await signedIn(other.accessToken), false, 'other devices are signed out')
-  await helpers.signIn(phone, '4071', 'Third phone')
+  await helpers.signIn(email, '407162', 'Third phone')
   await waitFor(async () => changes.some((change) => change.userId === user.id && change.how === 'change'))
 
   // Five wrong current PINs lock the PIN, exactly like sign-in.
-  for (let i = 0; i < 4; i++) await api.call('POST', '/auth/pin/change', { currentPin: '0000', newPin: '1357' }, accessToken)
-  assert.equal(errorCode(await api.call('POST', '/auth/pin/change', { currentPin: '0000', newPin: '1357' }, accessToken)), 'PIN_LOCKED')
-  assert.equal(errorCode(await api.call('POST', '/auth/pin/change', { currentPin: '4071', newPin: '1357' }, accessToken)), 'PIN_LOCKED')
+  for (let i = 0; i < 4; i++) await api.call('POST', '/auth/pin/change', { currentPin: '000000', newPin: '135790' }, accessToken)
+  assert.equal(errorCode(await api.call('POST', '/auth/pin/change', { currentPin: '000000', newPin: '135790' }, accessToken)), 'PIN_LOCKED')
+  assert.equal(errorCode(await api.call('POST', '/auth/pin/change', { currentPin: '407162', newPin: '135790' }, accessToken)), 'PIN_LOCKED')
 })
 
-const confirm = (token: string, pin = '2580') => api.call('POST', '/auth/confirm', { pin }, token)
+const confirm = (token: string, pin = '258036') => api.call('POST', '/auth/confirm', { pin }, token)
 
 test('confirm: the PIN again gives a 5-minute token; a wrong PIN counts like at sign-in but keeps the session', async () => {
   const user = await helpers.register()
   assert.equal(errorCode(await api.call('POST', '/auth/confirm', {}, user.accessToken)), 'VALIDATION')
-  const wrong = await confirm(user.accessToken, '9999')
+  const wrong = await confirm(user.accessToken, '999999')
   assert.deepEqual([wrong.status, wrong.data.error.message], [400, 'Wrong PIN. 4 tries left.'])
   assert.equal(await signedIn(user.accessToken), true)
   const right = await confirm(user.accessToken)
@@ -106,39 +106,40 @@ test('confirm: the PIN again gives a 5-minute token; a wrong PIN counts like at 
   assert.deepEqual(Object.keys(right.data).sort(), ['confirmToken', 'expiresInSeconds'])
 })
 
-test('phone change: the new number by SMS plus a confirm token from this device; the old number is told', async () => {
-  const sms = provider(api, 'core/sms/sms.service', SmsService)
-  const texts: { phone: string; text: string }[] = []
-  const send = sms.send.bind(sms)
-  sms.send = async (message) => {
-    texts.push(message)
-    return send(message)
+test('email change: the new address by emailed code plus a confirm token from this device; the old address is told', async () => {
+  const mail = provider(api, 'core/mail/mail.service', MailService)
+  const outbox: { to: string; text: string }[] = []
+  const send = mail.send
+  mail.send = async (message) => {
+    outbox.push(message)
+    return send.call(mail, message)
   }
   try {
     const user = await helpers.register()
-    const elsewhere = await helpers.signIn(user.phone, '2580', 'Other phone')
+    const elsewhere = await helpers.signIn(user.email, '258036', 'Other phone')
     const otherAccount = await helpers.register()
     const { confirmToken } = (await confirm(user.accessToken)).data
-    const change = (proof: string, token = confirmToken) => api.call('POST', '/auth/phone/change', { proof, confirmToken: token }, user.accessToken)
+    const change = (proof: string, token = confirmToken) => api.call('POST', '/auth/email/change', { proof, confirmToken: token }, user.accessToken)
 
-    const newNumber = newPhone()
-    const { proof } = await helpers.proveNumber(newNumber)
+    const newAddress = newEmail()
+    const { proof } = await helpers.proveEmail(newAddress)
     assert.equal(errorCode(await change(proof, 'x'.repeat(40))), 'CONFIRM_AGAIN')
     assert.equal(errorCode(await change(proof, (await confirm(elsewhere.accessToken)).data.confirmToken)), 'CONFIRM_AGAIN', 'another device’s token')
-    assert.equal(errorCode(await change((await helpers.proveNumber(user.phone)).proof)), 'SAME_PHONE')
-    assert.equal(errorCode(await change((await helpers.proveNumber(otherAccount.phone)).proof)), 'PHONE_TAKEN')
+    assert.equal(errorCode(await change((await helpers.proveEmail(user.email)).proof)), 'SAME_EMAIL')
+    assert.equal(errorCode(await change((await helpers.proveEmail(otherAccount.email)).proof)), 'EMAIL_TAKEN')
 
-    texts.length = 0
+    outbox.length = 0
     const changed = await change(proof)
     assert.equal(changed.status, 200, JSON.stringify(changed.data))
-    assert.equal(changed.data.user.phone, newNumber)
+    assert.equal(changed.data.user.email, newAddress)
     assert.equal(errorCode(await change(proof)), 'VERIFY_AGAIN', 'a proof works once')
-    assert.deepEqual(texts.map((text) => text.phone), [user.phone], 'one text, to the old number')
-    assert.match(texts[0].text, /new phone number/)
+    assert.deepEqual(outbox.map((message) => message.to), [user.email], 'one email, to the old address')
+    assert.match(outbox[0].text, /new email address/)
 
-    await helpers.signIn(newNumber, '2580', 'Test phone')
-    assert.equal((await helpers.proveNumber(user.phone)).registered, false, 'the old number is free')
+    await helpers.signIn(newAddress, '258036', 'Test phone')
+    assert.equal(errorCode(await api.call('POST', '/auth/sign-in', { email: user.email, pin: '258036' })), 'WRONG_EMAIL_OR_PIN', 'the old address no longer signs in')
+    assert.equal((await helpers.proveEmail(user.email)).registered, false, 'the old address is free')
   } finally {
-    sms.send = SmsService.prototype.send.bind(sms)
+    mail.send = send
   }
 })

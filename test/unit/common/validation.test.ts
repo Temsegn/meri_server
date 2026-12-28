@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { isGuessablePin, newPinSchema } from '../../../src/common/validation/pin'
+import { emailSchema } from '../../../src/common/validation/email'
+import { newPinSchema } from '../../../src/common/validation/pin'
 import { normalizePhone, phoneSchema } from '../../../src/common/validation/phone'
 
 test('phone: every common spelling becomes +251…', () => {
@@ -14,9 +15,12 @@ test('phone: landlines, foreign and short numbers are refused', () => {
   assert.equal(phoneSchema.safeParse('0111223344').error?.issues[0].message, 'Enter an Ethiopian mobile number, like 0911 223344.')
 })
 
-test('PIN: guessable ones are refused when choosing', () => {
-  for (const pin of ['1111', '0000', '1234', '6789', '9876', '3210']) assert.ok(isGuessablePin(pin), pin)
-  for (const pin of ['2580', '1357', '4071', '1123', '9087']) assert.ok(!isGuessablePin(pin), pin)
-  assert.equal(newPinSchema.safeParse('12a4').success, false)
-  assert.equal(newPinSchema.safeParse('2580').success, true)
+test('PIN: exactly 6 digits, any digits', () => {
+  for (const pin of ['111111', '123456', '000000', '258036']) assert.ok(newPinSchema.safeParse(pin).success, pin)
+  for (const pin of ['12345', '1234567', '12a456', '']) assert.equal(newPinSchema.safeParse(pin).success, false, pin)
+})
+
+test('email: trimmed and lower-cased; bad addresses refused', () => {
+  assert.equal(emailSchema.parse('  Abebe@Example.COM '), 'abebe@example.com')
+  for (const input of ['abebe', 'abebe@', '@example.com', 'a b@example.com', '']) assert.equal(emailSchema.safeParse(input).success, false, input)
 })

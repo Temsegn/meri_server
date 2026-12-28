@@ -24,10 +24,10 @@ async function rush<T extends { status: number }>(name: string, work: (() => Pro
 
 async function main() {
   const block = String(randomInt(0, 10_000)).padStart(4, '0')
-  const phones = Array.from({ length: PEOPLE }, (_, i) => `+2517${block}${String(i).padStart(4, '0')}`)
-  const codes = await rush(`${PEOPLE} codes`, phones.map((phone) => () => post('/auth/phone/code', { phone })))
-  const proofs = await rush(`${PEOPLE} checks`, phones.map((phone, i) => () => post('/auth/phone/verify', { phone, code: codes[i].data.devCode })))
-  const people = await rush(`${PEOPLE} sign-ups`, proofs.map((p) => () => post('/auth/register', { proof: p.data.proof, name: 'Rush Tester', pin: '2580' })))
+  const emails = Array.from({ length: PEOPLE }, (_, i) => `rush-${block}-${i}@load.meri`)
+  const codes = await rush(`${PEOPLE} codes`, emails.map((email) => () => post('/auth/email/code', { email })))
+  const proofs = await rush(`${PEOPLE} checks`, emails.map((email, i) => () => post('/auth/email/verify', { email, code: codes[i].data.devCode })))
+  const people = await rush(`${PEOPLE} sign-ups`, proofs.map((p) => () => post('/auth/register', { proof: p.data.proof, name: 'Rush Tester', pin: '258036' })))
   const joined = people.filter((res) => res.status === 201).length
   if (joined !== PEOPLE) throw new Error(`Only ${joined} of ${PEOPLE} signed up.`)
   console.log(`OK: all ${PEOPLE} signed up.`)

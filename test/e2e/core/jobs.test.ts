@@ -43,6 +43,41 @@ test('a failing job is retried later, and kept with its error once it gives up',
   assert.equal(job.attempts, 1)
 })
 
+test('a failing job waits longer each time, then succeeds', async () => {
+  const type = unique('test.flaky')
+  let calls = 0
+  const flaky = async () => {
+    if (++calls === 1) throw new Error('busy')
+  }
+  for (const api of [one, two]) queue(api).handle(type, flaky, { maxAttempts: 3 })
+  await queue(one).add(type, {})
+  await waitFor(async () => (await prisma.job.findFirst({ where: { type, lastError: 'busy' } })) !== null)
+  const waiting = await prisma.job.findFirstOrThrow({ where: { type } })
+  const delay = waiting.runAt.getTime() - Date.now()
+  assert.ok(delay > 5_000 && delay <= 10_000, `first retry about 10 s later, was ${delay} ms`)
+  assert.equal(waiting.lockedUntil, null)
+  await prisma.job.update({ where: { id: waiting.id }, data: { runAt: new Date() } })
+  await waitFor(async () => (await jobsLeft(type)) === 0)
+  assert.equal(calls, 2)
+})
+
+test('a worker that dies mid-job: the job waits out its lease, then another worker runs it once', async () => {
+  const type = unique('test.orphan')
+  const ran: string[] = []
+  for (const api of [one, two]) queue(api).handle<{ name: string }>(type, async ({ name }) => void ran.push(name), { maxAttempts: 3 })
+  // Claimed by a worker that was killed: one lease has run out, the other has not.
+  await prisma.job.createMany({
+    data: [
+      { type, payload: { name: 'expired' }, attempts: 1, lockedUntil: new Date(Date.now() - 1_000) },
+      { type, payload: { name: 'leased' }, attempts: 1, lockedUntil: new Date(Date.now() + 60_000) },
+    ],
+  })
+  await waitFor(async () => ran.includes('expired'))
+  await new Promise((resolve) => setTimeout(resolve, 1_500))
+  assert.deepEqual(ran, ['expired'], 'a job still under its lease is left alone')
+  assert.equal(await jobsLeft(type), 1)
+})
+
 test('events reach every subscriber, and only if the publishing change was saved', async () => {
   const Paid = defineEvent<{ id: string }>(unique('test.paid'))
   const heard: string[] = []

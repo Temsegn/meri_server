@@ -6,20 +6,23 @@ import { PIN_MAX_TRIES } from '../constants/auth.constants'
 import { AuthErrors } from '../constants/auth.errors'
 import { PinChanged } from '../events/pin-changed.event'
 import { SignedIn } from '../events/signed-in.event'
-import { PhoneVerificationService } from './phone-verification.service'
 import { CredentialService } from './credential.service'
+import { EmailVerificationService } from './email-verification.service'
 import { SessionService } from './session.service'
 
 /** Deleted comes first: a deleted account can be restored, and restore then tells about a suspension. */
 const unusableError = (account: { deleted: boolean; suspendReason: string | null }) =>
   account.deleted ? AuthErrors.accountDeleted() : AuthErrors.accountSuspended(account.suspendReason)
 
-/** App users: SMS code, then name and PIN to register, or the PIN to sign in. */
+/**
+ * App users. Sign-up: an emailed code proves the address, then name and a 6-digit PIN. Sign-in, on any device:
+ * email and PIN, no code. A forgotten or locked PIN, and restoring a deleted account, go through an emailed code.
+ */
 @Injectable()
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly phone: PhoneVerificationService,
+    private readonly email: EmailVerificationService,
     private readonly sessions: SessionService,
     private readonly users: UsersService,
     private readonly credentials: CredentialService,
@@ -27,14 +30,14 @@ export class AuthService {
   ) {}
 
   /**
-   * Only the person holding the phone learns whether it has an account, so the app shows "create account",
-   * "enter PIN" or, for a deleted account, "restore".
+   * Only the person holding the inbox learns whether it has an account, so the app shows "create account",
+   * "reset PIN" or, for a deleted account, "restore".
    */
-  async verifyCode(phone: string, code: string) {
-    const proof = await this.phone.issueProof(await this.phone.confirm(phone, code))
-    const user = await this.users.find({ phone })
+  async verifyCode(email: string, code: string) {
+    const proof = await this.email.issueProof(await this.email.confirm(email, code))
+    const user = await this.users.find({ email })
     if (!user) {
-      const unusable = await this.users.findUnusable(phone)
+      const unusable = await this.users.findUnusable(email)
       if (!unusable) return { ...proof, registered: false }
       const firstName = unusable.name.split(' ')[0]
       if (unusable.deleted) return { ...proof, registered: true, deleted: true, firstName }
@@ -45,42 +48,47 @@ export class AuthService {
   }
 
   async register(input: { proof: string; name: string; pin: string; device: string }) {
-    const proof = await this.phone.readProof(input.proof)
-    await this.phone.assertUnused(proof)
-    const unusable = await this.users.findUnusable(proof.phone)
+    const proof = await this.email.readProof(input.proof)
+    await this.email.assertUnused(proof)
+    const unusable = await this.users.findUnusable(proof.email)
     if (unusable) throw unusableError(unusable)
     const pin = await this.credentials.hash('pin', input.pin)
     return this.prisma.$transaction(async (tx) => {
-      await this.phone.use(tx, proof)
-      const user = await this.users.create(tx, { phone: proof.phone, name: input.name })
+      await this.email.use(tx, proof)
+      const user = await this.users.create(tx, { email: proof.email, name: input.name })
       await this.credentials.save(tx, user.id, pin)
       const { tokens } = await this.sessions.start(tx, user.id, input.device)
       return { user, ...tokens }
     })
   }
 
-  /** A wrong PIN doesn't use up the proof, so a typo doesn't cost another SMS. */
-  async signIn(input: { proof: string; pin: string; device: string }) {
-    const proof = await this.phone.readProof(input.proof)
-    await this.phone.assertUnused(proof)
-    const user = await this.appUser(proof.phone)
-    await this.credentials.assertPin(user.id, input.pin, 'pin', false)
+  /**
+   * Email and PIN. An unknown email, an admin's email and a wrong PIN get the same answer in the same time, so
+   * sign-in never tells who has an account. Only after the right PIN does it say an account is deleted or suspended.
+   * Wrong PINs count against the account; the 5th locks it until a reset with an emailed code.
+   */
+  async signIn(input: { email: string; pin: string; device: string }) {
+    const user = await this.users.find({ email: input.email })
+    const unusable = user ? null : await this.users.findUnusable(input.email)
+    const accountId = user?.role === 'USER' ? user.id : unusable?.role === 'USER' ? unusable.id : null
+    const result = await this.credentials.check(accountId, 'pin', input.pin, PIN_MAX_TRIES)
+    if (!result.ok) throw accountId && (result.locked || result.triesLeft === 0) ? AuthErrors.pinLocked() : AuthErrors.wrongEmailOrPin()
+    if (!user) throw unusableError(unusable!)
     return this.prisma.$transaction(async (tx) => {
-      await this.phone.use(tx, proof)
       const { sessionId, tokens } = await this.sessions.start(tx, user.id, input.device)
       await this.events.publish(tx, SignedIn, { userId: user.id, sessionId, device: input.device })
       return { user, ...tokens }
     })
   }
 
-  /** Forgot or locked PIN: the SMS proof is enough. Every device is signed out, then this one is signed in. */
+  /** Forgot or locked PIN: the emailed code is enough. Every device is signed out, then this one is signed in. */
   async resetPin(input: { proof: string; pin: string; device: string }) {
-    const proof = await this.phone.readProof(input.proof)
-    await this.phone.assertUnused(proof)
-    const user = await this.appUser(proof.phone)
+    const proof = await this.email.readProof(input.proof)
+    await this.email.assertUnused(proof)
+    const user = await this.appUser(proof.email)
     const pin = await this.credentials.hash('pin', input.pin)
     return this.prisma.$transaction(async (tx) => {
-      await this.phone.use(tx, proof)
+      await this.email.use(tx, proof)
       await this.credentials.save(tx, user.id, pin)
       await this.sessions.signOutOthers(tx, user.id)
       const { tokens } = await this.sessions.start(tx, user.id, input.device)
@@ -91,14 +99,14 @@ export class AuthService {
 
   /** A deleted account, back with a new PIN: users restores its record, auth sets the PIN and signs this device in. */
   async restore(input: { proof: string; pin: string; device: string }) {
-    const proof = await this.phone.readProof(input.proof)
-    await this.phone.assertUnused(proof)
-    const account = await this.users.findUnusable(proof.phone)
+    const proof = await this.email.readProof(input.proof)
+    await this.email.assertUnused(proof)
+    const account = await this.users.findUnusable(proof.email)
     if (!account?.deleted) throw AuthErrors.nothingToRestore()
     if (account.suspended) throw AuthErrors.accountSuspended(account.suspendReason)
     const pin = await this.credentials.hash('pin', input.pin)
     return this.prisma.$transaction(async (tx) => {
-      await this.phone.use(tx, proof)
+      await this.email.use(tx, proof)
       const user = await this.users.restore(tx, account.id)
       await this.credentials.save(tx, user.id, pin)
       const { sessionId, tokens } = await this.sessions.start(tx, user.id, input.device)
@@ -120,11 +128,11 @@ export class AuthService {
     })
   }
 
-  /** The app account for this number. Super admins use the admin sign-in. */
-  private async appUser(phone: string) {
-    const user = await this.users.find({ phone })
+  /** The app account for this email. Super admins use the admin sign-in. */
+  private async appUser(email: string) {
+    const user = await this.users.find({ email })
     if (!user) {
-      const unusable = await this.users.findUnusable(phone)
+      const unusable = await this.users.findUnusable(email)
       throw unusable ? unusableError(unusable) : AuthErrors.notRegistered()
     }
     if (user.role !== 'USER') throw AuthErrors.useAdminSignIn()

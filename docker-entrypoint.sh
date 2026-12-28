@@ -12,6 +12,12 @@ if [ -z "${DIRECT_URL:-}" ]; then
 fi
 
 npx prisma migrate deploy
+
+# APP_ROLE=worker runs background jobs only (no HTTP); anything else serves the API.
+if [ "${APP_ROLE:-api}" = "worker" ]; then
+  exec node dist/worker.js
+fi
+
 # Creates the first super admin from FIRST_ADMIN_* when none exists; does nothing afterwards.
 node dist/seed.js
 exec node dist/main.js

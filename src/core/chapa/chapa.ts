@@ -9,6 +9,8 @@ export type Checkout = {
   amountSantim: number
   /** Local format, 09… or 07…, so the payment page is filled in. */
   phone?: string
+  /** Fills in the payment page's email field. */
+  email?: string
   description: string
   returnUrl?: string
 }
@@ -76,6 +78,7 @@ export function chapaClient(secretKey: string, request: typeof fetch = fetch) {
           currency: 'ETB',
           tx_ref: payment.txRef,
           phone_number: payment.phone,
+          email: payment.email,
           return_url: payment.returnUrl,
           customization: { title: 'Meri Premium', description: payment.description },
         }),

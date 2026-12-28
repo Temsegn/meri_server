@@ -20,7 +20,7 @@ import {
 } from '../dto/admin.dto'
 import { AdminAuthService } from '../services/admin-auth.service'
 
-/** Admin website: sign-in (password, then SMS), invites, forgotten and changed passwords. */
+/** Admin website: sign-in (password, then an emailed code), invites, forgotten and changed passwords. */
 @ApiTags('Admin')
 @Throttle(ADMIN_RATE_LIMIT)
 @Controller('auth/admin')

@@ -16,14 +16,14 @@ export class UserRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   /** A usable account; deleted and suspended ones are not found. */
-  find(where: { id: string } | { phone: string } | { email: string }) {
+  find(where: { id: string } | { email: string }) {
     return this.prisma.user.findUnique({ where: { ...where, ...usable }, select: profile })
   }
 
-  /** A deleted or suspended account on this number, with its state. */
-  findUnusable(phone: string) {
+  /** A deleted or suspended account with this email, with its state. */
+  findUnusable(email: string) {
     return this.prisma.user.findFirst({
-      where: { phone, OR: [{ deletedAt: { not: null } }, { suspendedAt: { not: null } }] },
+      where: { email, OR: [{ deletedAt: { not: null } }, { suspendedAt: { not: null } }] },
       select: { id: true, name: true, role: true, deletedAt: true, suspendedAt: true, suspendReason: true },
     })
   }
@@ -46,18 +46,18 @@ export class UserRepository {
   /** App users, newest first, 50 at a time. `after` is the last id of the previous page. */
   list(filter: { search?: string; after?: string }, take: number) {
     const where: Prisma.UserWhereInput = { role: 'USER' }
-    // Text that looks like a phone number (0911…, +251 911…) searches numbers; anything else searches names.
+    // Text that looks like a phone number (0911…, +251 911…) searches numbers; anything else names and emails.
     if (filter.search && /^[\d\s+()-]+$/.test(filter.search)) {
       where.phone = { contains: filter.search.replace(/\D/g, '').replace(/^(251|0)/, '') }
     } else if (filter.search) {
-      where.name = { contains: filter.search, mode: 'insensitive' }
+      where.OR = [{ name: { contains: filter.search, mode: 'insensitive' } }, { email: { contains: filter.search.toLowerCase() } }]
     }
     return this.prisma.user.findMany({
       where,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take,
       ...(filter.after ? { cursor: { id: filter.after }, skip: 1 } : {}),
-      select: { id: true, name: true, phone: true, createdAt: true, deletedAt: true, suspendedAt: true },
+      select: { id: true, name: true, email: true, phone: true, createdAt: true, deletedAt: true, suspendedAt: true },
     })
   }
 
@@ -77,11 +77,11 @@ export class UserRepository {
     return db.user.count({ where: { role: 'SUPER_ADMIN', deletedAt: null } })
   }
 
-  create(db: Db, data: { phone: string; name: string }) {
+  create(db: Db, data: { email: string; name: string }) {
     return db.user.create({ data, select: profile })
   }
 
-  createAdmin(db: Db, data: { email: string; phone: string; name: string }) {
+  createAdmin(db: Db, data: { email: string; name: string }) {
     return db.user.create({ data: { ...data, role: 'SUPER_ADMIN' }, select: profile })
   }
 
@@ -89,21 +89,21 @@ export class UserRepository {
     return db.user.findFirst({ where: { email, role: 'SUPER_ADMIN', deletedAt: { not: null } }, select: { id: true } })
   }
 
-  /** A removed super admin invited again: back, with the invite's name and phone. */
-  reinstateAdmin(db: Db, id: string, data: { phone: string; name: string }) {
+  /** A removed super admin invited again: back, with the invite's name. */
+  reinstateAdmin(db: Db, id: string, data: { name: string }) {
     return db.user.update({ where: { id }, data: { ...data, deletedAt: null }, select: profile })
   }
 
-  update(id: string, data: { name?: string; language?: Language; calendar?: Calendar }) {
+  update(id: string, data: { name?: string; language?: Language; calendar?: Calendar; phone?: string | null }) {
     return this.prisma.user.update({ where: { id, ...usable }, data, select: profile })
   }
 
-  changePhone(db: Db, id: string, phone: string) {
-    return db.user.update({ where: { id, ...usable }, data: { phone }, select: profile })
+  changeEmail(db: Db, id: string, email: string) {
+    return db.user.update({ where: { id, ...usable }, data: { email }, select: profile })
   }
 
-  /** A re-invited admin may come with a new name or phone. */
-  updateAdmin(db: Db, id: string, data: { phone: string; name: string }) {
+  /** A re-invited admin may come with a new name. */
+  updateAdmin(db: Db, id: string, data: { name: string }) {
     return db.user.update({ where: { id }, data, select: profile })
   }
 
