@@ -13,6 +13,7 @@ import { PointEntryRepository } from './repositories/point-entry.repository'
 import { YoutubeCheckRepository } from './repositories/youtube-check.repository'
 import { AdRewardsService } from './services/ad-rewards.service'
 import { InvitationsService } from './services/invitations.service'
+import { RewardCreditChecks } from './services/reward-credit-checks'
 import { YoutubeService } from './services/youtube.service'
 
 @Module({
@@ -27,6 +28,7 @@ import { YoutubeService } from './services/youtube.service'
     YoutubeService,
     AdRewardsService,
     InviteRewardHandler,
+    RewardCreditChecks,
   ],
 })
 export class RewardsModule {}

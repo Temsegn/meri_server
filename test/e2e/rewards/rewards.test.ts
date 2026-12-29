@@ -66,8 +66,9 @@ test('rewards: an invited friend buying Premium earns the inviter ETB 50, once, 
 
   await buyPremium(friend.user.id, 'ONE_YEAR')
   await waitFor(async () => (await rewardsFor(inviter.user.id)) === 1)
-  const { balanceSantim, entries } = await wallet(inviter.accessToken)
+  const { balanceSantim, verified, entries } = await wallet(inviter.accessToken)
   assert.equal(balanceSantim, 5_000)
+  assert.equal(verified, true, 'a real invite reward checks out')
   assert.deepEqual(entries.map((entry: { kind: string; amountSantim: number }) => [entry.kind, entry.amountSantim]), [['invite_reward', 5_000]])
   await waitFor(async () => Boolean(await prisma.notification.findFirst({ where: { userId: inviter.user.id, type: 'reward' } })))
   assert.deepEqual((await invite(inviter.accessToken)).data.rewarded, 1)

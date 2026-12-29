@@ -11,5 +11,8 @@ export const WalletErrors = {
   inProgress: () => new AppError(HttpStatus.CONFLICT, 'WITHDRAWAL_IN_PROGRESS', 'Wait for your last withdrawal to finish.'),
   notFound: () => new AppError(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'There is no such withdrawal.'),
   settled: () => new AppError(HttpStatus.CONFLICT, 'WITHDRAWAL_SETTLED', 'This withdrawal is already paid or failed.'),
+  underReview: () => new AppError(HttpStatus.CONFLICT, 'WALLET_UNDER_REVIEW', 'Your wallet is being checked by our team. Withdrawals are paused until then.'),
+  noSuchUser: () => new AppError(HttpStatus.NOT_FOUND, 'USER_NOT_FOUND', 'There is no such app user.'),
+  platformTooLow: () => new AppError(HttpStatus.CONFLICT, 'PLATFORM_BALANCE_LOW', 'The platform balance is lower than this amount.'),
   tooMany: () => new AppError(HttpStatus.TOO_MANY_REQUESTS, 'TOO_MANY_WITHDRAWALS', 'You can withdraw 3 times a day. Try again tomorrow.'),
 }

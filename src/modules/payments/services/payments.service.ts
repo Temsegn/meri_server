@@ -7,6 +7,7 @@ import { PrismaService } from '../../../core/database/prisma.service'
 import { EventBus } from '../../../core/queue/event-bus.service'
 import { SubscriptionsService } from '../../subscriptions/services/subscriptions.service'
 import { UsersService } from '../../users/services/users.service'
+import { PlatformLedger } from '../../wallet/services/platform-ledger.service'
 import { CHECKOUTS_PER_HOUR, PAY_WITHIN_HOURS } from '../constants/payments.constants'
 import { PaymentsErrors } from '../constants/payments.errors'
 import { chapaPayoutWebhookSchema, chapaWebhookSchema } from '../dto/payments.dto'
@@ -30,6 +31,7 @@ export class PaymentsService {
     private readonly users: UsersService,
     private readonly subscriptions: SubscriptionsService,
     private readonly events: EventBus,
+    private readonly platform: PlatformLedger,
   ) {}
 
   /** Starts a payment at the plan's current price and returns Chapa's payment page for the app to open. */
@@ -93,6 +95,9 @@ export class PaymentsService {
       if (!(await this.payments.settle(tx, id, { status: genuine ? 'paid' : 'failed', chapaRef: verdict.reference }))) return
       if (!genuine) return
       await this.subscriptions.addPeriod(tx, payment.userId, { plan: payment.plan }, `payment:${id}`)
+      await this.platform.record(tx, { kind: 'premium_payment', amountSantim: payment.amountSantim, source: `payment:${id}`, userId: payment.userId })
+      const fee = verdict.status === 'success' ? verdict.chargeSantim : undefined
+      if (fee) await this.platform.record(tx, { kind: 'payment_fee', amountSantim: -fee, source: `payment-fee:${id}`, userId: payment.userId })
       await this.events.publish(tx, PremiumPurchased, { userId: payment.userId, paymentId: id })
     })
   }

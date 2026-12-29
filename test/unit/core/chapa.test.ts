@@ -77,10 +77,20 @@ test('chapa transfer: sends the payout in birr; a clear refusal is PayoutRefused
 })
 
 test('chapa verify transfer: success and failure as Chapa says; anything unclear is unknown', async () => {
-  const status = (res: Response) => chapaClient(KEY, answering(() => res).request).verifyTransfer('w-1')
+  const status = async (res: Response) => (await chapaClient(KEY, answering(() => res).request).verifyTransfer('w-1')).status
   assert.equal(await status(Response.json({ data: { status: 'success' } })), 'success')
   assert.equal(await status(Response.json({ data: [{ status: 'failed/cancelled' }] })), 'failed')
   assert.equal(await status(Response.json({ data: [null] })), 'unknown')
   assert.equal(await status(Response.json({ data: { status: 'pending' } })), 'unknown')
   assert.equal(await status(new Response('', { status: 500 })), 'unknown')
+})
+
+test('chapa fees: read from verify answers in santim; absent or odd values are no fee', async () => {
+  const payment = (data: object) => chapaClient(KEY, answering(() => Response.json({ status: 'success', data })).request).verify('ref-1')
+  const paid = { status: 'success', amount: '420.00', currency: 'ETB', mode: 'test', tx_ref: 'ref-1' }
+  assert.equal(((await payment({ ...paid, charge: '14.70' })) as { chargeSantim?: number }).chargeSantim, 1_470)
+  assert.equal(((await payment({ ...paid, charge: null })) as { chargeSantim?: number }).chargeSantim, undefined)
+  const payout = (data: unknown) => chapaClient(KEY, answering(() => Response.json({ data })).request).verifyTransfer('w-1')
+  assert.deepEqual(await payout({ status: 'success', charge: 5 }), { status: 'success', chargeSantim: 500 })
+  assert.deepEqual(await payout([{ status: 'success', charge: 'n/a' }]), { status: 'success', chargeSantim: undefined })
 })

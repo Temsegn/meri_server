@@ -19,7 +19,7 @@ let withdrawals: WithdrawalsService
 const { PayoutRefused } = require('../../../dist/core/chapa/chapa') as { PayoutRefused: typeof Refused }
 
 /** A fake Chapa: what it was sent, and what it answers. */
-const fake = { enabled: true, sent: [] as Payout[], transfer: async (_: Payout) => {}, status: (): PayoutStatus => 'unknown' }
+const fake = { enabled: true, sent: [] as Payout[], transfer: async (_: Payout) => {}, status: (): PayoutStatus => 'unknown', charge: undefined as number | undefined }
 before(async () => {
   api = await startApi()
   prisma = provider(api, 'core/database/prisma.service', PrismaService)
@@ -36,12 +36,13 @@ before(async () => {
     fake.sent.push(payout)
     await fake.transfer(payout)
   }
-  chapa.verifyTransfer = async () => fake.status()
+  chapa.verifyTransfer = async () => ({ status: fake.status(), chargeSantim: fake.charge })
 })
 beforeEach(() => {
   fake.enabled = true
   fake.transfer = async () => {}
   fake.status = () => 'unknown'
+  fake.charge = undefined
 })
 after(() => api.app.close())
 
@@ -50,7 +51,11 @@ const toTelebirr = (fields: Record<string, unknown> = {}) => ({ amountSantim: 5_
 /** A user with `santim` in their wallet and a fresh PIN confirmation. */
 async function walletUser(santim = 10_000) {
   const user = await helpers.register()
-  await prisma.walletEntry.create({ data: { userId: user.user.id, amountSantim: santim, kind: 'invite_reward', source: `invite:test-${user.user.id}` } })
+  // Earned the real way: a friend this user invited bought Premium.
+  const friendId = randomUUID()
+  await prisma.invitation.create({ data: { invitedId: friendId, inviterId: user.user.id, rewardedAt: new Date(), rewardSantim: santim } })
+  await prisma.walletEntry.create({ data: { userId: user.user.id, amountSantim: santim, kind: 'invite_reward', source: `invite:${friendId}` } })
+  await prisma.platformEntry.create({ data: { kind: 'invite_reward', amountSantim: -santim, source: `invite:${friendId}`, userId: user.user.id } })
   const { confirmToken } = (await api.call('POST', '/auth/confirm', { pin: user.pin }, user.accessToken)).data
   const withdraw = (body: Record<string, unknown>) => api.call('POST', '/wallet/withdrawals', { confirmToken, ...body }, user.accessToken)
   const balance = async () => (await api.call('GET', '/wallet', undefined, user.accessToken)).data.balanceSantim
@@ -76,9 +81,12 @@ test('withdrawals: the money is held at once, sent once, and paid when Chapa con
 
   await age(res.data.id, 5)
   fake.status = () => 'success'
+  fake.charge = 250
   await withdrawals.recheck(res.data.id)
   assert.equal(await statusOf(res.data.id), 'paid')
   assert.equal(await user.balance(), 5_000)
+  const fee = await prisma.platformEntry.findUnique({ where: { source: `payout-fee:${res.data.id}` } })
+  assert.deepEqual([fee?.kind, fee?.amountSantim], ['payout_fee', -250], 'Chapa’s fee comes from the platform, not the user')
   await waitFor(async () => Boolean(await prisma.notification.findFirst({ where: { userId: user.user.id, type: 'withdrawal', title: 'Withdrawal sent' } })))
   assert.equal((await api.call('GET', '/wallet/withdrawals', undefined, user.accessToken)).data.items[0].status, 'paid')
 })
@@ -201,4 +209,35 @@ test('withdrawals: a worker that dies while sending never causes a second payout
   hangUp(new Error('socket hang up')) // the stuck call ends; an unknown outcome changes nothing
   await new Promise((resolve) => setTimeout(resolve, 100))
   assert.equal(await statusOf(id), 'paid')
+})
+
+test('wallet: a balance that doesn’t match its rewards is held, shown unverified, and can’t be withdrawn', async () => {
+  const user = await walletUser(10_000)
+  const wallet = async () => (await api.call('GET', '/wallet', undefined, user.accessToken)).data
+  assert.equal((await wallet()).verified, true)
+
+  // Money with no reward behind it, as if written straight into the database.
+  await prisma.walletEntry.create({ data: { userId: user.user.id, amountSantim: 100_000, kind: 'invite_reward', source: `invite:${randomUUID()}` } })
+  const held = await wallet()
+  assert.deepEqual([held.verified, held.balanceSantim], [false, 110_000])
+  const res = await user.withdraw(toTelebirr())
+  assert.equal(res.status, 409)
+  assert.equal(errorCode(res), 'WALLET_UNDER_REVIEW')
+  assert.equal(await prisma.withdrawal.count({ where: { userId: user.user.id } }), 0, 'no money left')
+  assert.equal(await prisma.auditLog.count({ where: { action: 'wallet.held', targetId: user.user.id } }), 1)
+})
+
+test('wallet: a reward amount changed after it was paid is caught', async () => {
+  const user = await walletUser(5_000)
+  await prisma.walletEntry.updateMany({ where: { userId: user.user.id, kind: 'invite_reward' }, data: { amountSantim: 50_000 } })
+  assert.equal((await api.call('GET', '/wallet', undefined, user.accessToken)).data.verified, false)
+  assert.equal(errorCode(await user.withdraw(toTelebirr())), 'WALLET_UNDER_REVIEW')
+})
+
+test('wallet: money held for a withdrawal must match the withdrawal', async () => {
+  const user = await walletUser(10_000)
+  const res = await user.withdraw(toTelebirr())
+  assert.equal(res.status, 201)
+  await prisma.walletEntry.updateMany({ where: { source: `withdrawal:${res.data.id}` }, data: { amountSantim: -1 } })
+  assert.equal((await api.call('GET', '/wallet', undefined, user.accessToken)).data.verified, false)
 })

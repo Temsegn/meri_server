@@ -21,11 +21,16 @@ export class InvitationRepository {
     return { invited, rewarded }
   }
 
-  /** Marks the invitation rewarded, once; returns the inviter only to the call that marked it. */
-  async markRewarded(db: Db, invitedId: string) {
+  /** Marks the invitation rewarded with its amount, once; returns the inviter only to the call that marked it. */
+  async markRewarded(db: Db, invitedId: string, rewardSantim: number) {
     const invitation = await db.invitation.findUnique({ where: { invitedId }, select: { inviterId: true } })
     if (!invitation) return null
-    const { count } = await db.invitation.updateMany({ where: { invitedId, rewardedAt: null }, data: { rewardedAt: new Date() } })
+    const { count } = await db.invitation.updateMany({ where: { invitedId, rewardedAt: null }, data: { rewardedAt: new Date(), rewardSantim } })
     return count === 1 ? invitation.inviterId : null
+  }
+
+  /** Rewarded invitations by invited user, for checking wallet entries. */
+  paid(db: Db, invitedIds: string[]) {
+    return db.invitation.findMany({ where: { invitedId: { in: invitedIds }, rewardedAt: { not: null } }, select: { invitedId: true, inviterId: true, rewardSantim: true } })
   }
 }

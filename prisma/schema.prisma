@@ -650,6 +650,8 @@ enum WalletEntryKind {
   invite_reward
   /// For following the Meri YouTube channel, checked with Google.
   youtube_reward
+  /// Sent by a super admin from the platform balance.
+  admin_transfer
   /// Money held for a withdrawal (negative).
   withdrawal
   /// A failed withdrawal's money, back in the wallet.
@@ -710,9 +712,11 @@ model InviteCode {
 /// Owned by the rewards module: who invited whom. Rewarded once, when the invited user first buys Premium.
 model Invitation {
   invitedId  String    @id @db.Uuid
-  inviterId  String    @db.Uuid
-  createdAt  DateTime  @default(now())
-  rewardedAt DateTime?
+  inviterId    String    @db.Uuid
+  createdAt    DateTime  @default(now())
+  rewardedAt   DateTime?
+  /// What the inviter was paid, so the wallet can check its entry against it.
+  rewardSantim Int?
 
   @@index([inviterId])
 }
@@ -821,4 +825,35 @@ model PointEntry {
   createdAt DateTime       @default(now())
 
   @@index([userId, createdAt])
+}
+
+enum PlatformEntryKind {
+  /// A Premium payment Chapa confirmed (positive).
+  premium_payment
+  /// Chapa's fee on a payment.
+  payment_fee
+  /// Paid into users' wallets.
+  invite_reward
+  youtube_reward
+  admin_transfer
+  /// Chapa's fee on a withdrawal sent to a user.
+  payout_fee
+}
+
+/// Owned by the wallet module: the platform's own balance. Premium payments add to it; rewards, admin transfers and
+/// Chapa's fees take from it. Entries are never edited; the balance is their sum.
+model PlatformEntry {
+  id           String            @id @default(uuid()) @db.Uuid
+  kind         PlatformEntryKind
+  /// Santim; positive adds to the platform balance.
+  amountSantim Int
+  /// What caused it, such as "payment:<id>" or the wallet entry it paid for: the same cause never counts twice.
+  source       String            @unique
+  userId       String?           @db.Uuid
+  /// Why, for admin transfers.
+  note         String?
+  createdAt    DateTime          @default(now())
+
+  @@index([createdAt])
+  @@index([kind, createdAt])
 }

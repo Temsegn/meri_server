@@ -49,4 +49,9 @@ export class WithdrawalRepository {
     const { count } = await db.withdrawal.updateMany({ where: { id, status: { in: from } }, data: { status: to, settledAt: final ? new Date() : undefined } })
     return count === 1 ? db.withdrawal.findUniqueOrThrow({ where: { id }, select: fields }) : null
   }
+
+  /** Every withdrawal of a user, for the balance check. */
+  ofUser(db: Db, userId: string) {
+    return db.withdrawal.findMany({ where: { userId }, select: { id: true, amountSantim: true, status: true } })
+  }
 }

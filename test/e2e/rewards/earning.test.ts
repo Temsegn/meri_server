@@ -134,8 +134,9 @@ test('youtube: a subscribed account matching the email earns the reward once, au
 
   const after = (await youtube(user.accessToken)).data
   assert.deepEqual([after.status, after.earnedSantim, Boolean(after.rewardedAt)], ['subscribed', 500, true])
-  const { balanceSantim, entries } = await wallet(user.accessToken)
+  const { balanceSantim, verified, entries } = await wallet(user.accessToken)
   assert.equal(balanceSantim, 500)
+  assert.equal(verified, true, 'a real YouTube reward checks out')
   assert.equal(entries[0].kind, 'youtube_reward')
   assert.equal(await prisma.auditLog.count({ where: { action: 'rewards.youtube', targetId: user.user.id } }), 1)
 

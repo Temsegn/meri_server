@@ -54,7 +54,7 @@ export class InvitationsService {
   async rewardInviter(invitedId: string) {
     const { inviteRewardSantim: amountSantim } = await this.settings.current()
     await this.prisma.$transaction(async (tx) => {
-      const inviterId = await this.invitations.markRewarded(tx, invitedId)
+      const inviterId = await this.invitations.markRewarded(tx, invitedId, amountSantim)
       if (!inviterId) return
       await this.wallet.credit(tx, inviterId, amountSantim, 'invite_reward', `invite:${invitedId}`)
       await this.events.publish(tx, InviteRewarded, { userId: inviterId, amountSantim })

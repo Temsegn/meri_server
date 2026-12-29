@@ -38,4 +38,9 @@ export class YoutubeCheckRepository {
     const now = new Date()
     return db.youtubeCheck.update({ where: { userId_channelId: { userId, channelId } }, data: { ...data, status: 'subscribed', checkedAt: now, rewardedAt: now } })
   }
+
+  /** A user's paid YouTube rewards, for checking wallet entries. */
+  paid(db: Db, userId: string) {
+    return db.youtubeCheck.findMany({ where: { userId, rewardedAt: { not: null } }, select: { channelId: true, rewardSantim: true } })
+  }
 }

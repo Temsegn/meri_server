@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common'
 import type { WithdrawalStatus } from '@prisma/client'
 import type { AccessUser } from '../../../core/access/access'
+import { AuditService } from '../../../core/audit/audit.service'
 import { PayoutRefused, type PayoutBank } from '../../../core/chapa/chapa'
 import { ChapaService } from '../../../core/chapa/chapa.service'
 import type { Db } from '../../../core/database/db'
@@ -15,7 +16,9 @@ import type { WithdrawDto } from '../dto/wallet.dto'
 import { withdrawalView } from '../dto/wallet.view'
 import { WithdrawalSettled } from '../events/withdrawal-settled.event'
 import { WalletEntryRepository } from '../repositories/wallet-entry.repository'
+import { PlatformEntryRepository } from '../repositories/platform-entry.repository'
 import { WithdrawalRepository } from '../repositories/withdrawal.repository'
+import { WalletCheck } from './wallet-check.service'
 
 const HOUR_MS = 3_600_000
 /** Chapa's bank list changes rarely; asking once an hour is plenty. */
@@ -40,6 +43,9 @@ export class WithdrawalsService {
     private readonly confirmation: IdentityConfirmation,
     private readonly entries: WalletEntryRepository,
     private readonly withdrawals: WithdrawalRepository,
+    private readonly check: WalletCheck,
+    private readonly audit: AuditService,
+    private readonly platform: PlatformEntryRepository,
   ) {}
 
   async banks() {
@@ -58,16 +64,27 @@ export class WithdrawalsService {
     if (!bank) throw WalletErrors.unknownBank()
     if (dto.accountNumber.length !== bank.accountLength) throw WalletErrors.badAccount(bank.accountLength)
 
+    let problems: string[] = []
     const withdrawal = await this.prisma.$transaction(async (tx) => {
       await lock(tx, `wallet:${user.userId}`)
       if (await this.withdrawals.hasOpen(tx, user.userId)) throw WalletErrors.inProgress()
       if ((await this.withdrawals.countSince(tx, user.userId, new Date(Date.now() - 24 * HOUR_MS))) >= WITHDRAWAL_LIMITS.perDay) throw WalletErrors.tooMany()
-      if ((await this.entries.balance(user.userId, tx)) < dto.amountSantim) throw WalletErrors.notEnough()
+      // The balance is cross-checked entry by entry before any money leaves.
+      const check = await this.check.run(user.userId, tx)
+      if (!check.ok) {
+        problems = check.problems
+        return null
+      }
+      if (check.balanceSantim < dto.amountSantim) throw WalletErrors.notEnough()
       const created = await this.withdrawals.create(tx, { ...dto, userId: user.userId, bankCode, bankName: bank.name })
       await this.entries.add(tx, { userId: user.userId, amountSantim: -dto.amountSantim, kind: 'withdrawal', source: `withdrawal:${created.id}` })
       await this.jobs.add(SEND_PAYOUT_JOB, { id: created.id } satisfies SendPayoutJob, { tx })
       return created
     })
+    if (!withdrawal) {
+      await this.audit.record({ actorId: user.userId, action: 'wallet.held', targetId: user.userId, detail: { problems } })
+      throw WalletErrors.underReview()
+    }
     return withdrawalView(withdrawal)
   }
 
@@ -93,8 +110,12 @@ export class WithdrawalsService {
   /** Asks Chapa about payouts waiting for an answer; a webhook only makes this happen sooner. */
   async recheck(id?: string) {
     for (const withdrawal of await this.withdrawals.unsettled(new Date(Date.now() - 60_000), 100, id)) {
-      const status = await this.chapa.verifyTransfer(withdrawal.id)
-      if (status !== 'unknown') await this.settle(withdrawal.id, ['sending', 'sent'], status === 'success' ? 'paid' : 'failed')
+      const { status, chargeSantim } = await this.chapa.verifyTransfer(withdrawal.id)
+      // Chapa's fee for sending it comes out of the platform balance, not the user's.
+      const fee = chargeSantim
+        ? (tx: Db) => this.platform.add(tx, { kind: 'payout_fee', amountSantim: -chargeSantim, source: `payout-fee:${withdrawal.id}`, userId: withdrawal.userId }).then(() => undefined)
+        : undefined
+      if (status !== 'unknown') await this.settle(withdrawal.id, ['sending', 'sent'], status === 'success' ? 'paid' : 'failed', status === 'success' ? fee : undefined)
       else if (withdrawal.createdAt.getTime() < Date.now() - WITHDRAWAL_LIMITS.reviewAfterHours * HOUR_MS) {
         await this.withdrawals.move(this.prisma, withdrawal.id, ['sending', 'sent'], 'review')
         this.logger.error(`Withdrawal ${withdrawal.id}: no answer from Chapa in ${WITHDRAWAL_LIMITS.reviewAfterHours} hours; a super admin must check it.`)

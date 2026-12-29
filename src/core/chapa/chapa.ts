@@ -16,13 +16,17 @@ export type Checkout = {
 }
 
 /** What Chapa says about a payment. Anything it hasn't settled yet, or doesn't know yet, is `pending`. */
-export type Verdict = { status: 'pending' } | { status: 'success' | 'failed'; amountSantim: number; currency: string; mode?: string; reference?: string }
+export type Verdict =
+  | { status: 'pending' }
+  | { status: 'success' | 'failed'; amountSantim: number; currency: string; mode?: string; reference?: string; chargeSantim?: number }
 
 /** Money sent out to a bank or mobile-money account. `reference` is ours and must never be sent twice: Chapa accepts repeats. */
 export type Payout = { reference: string; amountSantim: number; bankCode: number; accountNumber: string; accountName: string }
 export type PayoutBank = { code: number; name: string; mobileMoney: boolean; accountLength: number }
 /** What Chapa says about a payout; `unknown` when it can't tell (always, in test mode). */
 export type PayoutStatus = 'success' | 'failed' | 'unknown'
+/** A payout's outcome, and Chapa's fee for it when Chapa reports one. */
+export type PayoutResult = { status: PayoutStatus; chargeSantim?: number }
 
 /** Chapa refused a payout outright, so nothing was sent. Any other error leaves the outcome unknown. */
 export class PayoutRefused extends Error {}
@@ -44,6 +48,13 @@ const queued = z.object({ status: z.literal('success') })
 const statusOf = (data: unknown): string | undefined =>
   Array.isArray(data) ? data.map(statusOf).find(Boolean) : typeof data === 'object' && data ? ((data as { status?: unknown }).status as string | undefined) : undefined
 
+const chargeOf = (data: unknown): unknown => (Array.isArray(data) ? data.map(chargeOf).find((c) => c != null) : typeof data === 'object' && data ? (data as { charge?: unknown }).charge : undefined)
+/** A fee in ETB as Chapa writes it ("3.50", 3.5) in santim; nothing when absent or not a number. */
+const toSantim = (value: unknown) => {
+  const etb = typeof value === 'string' || typeof value === 'number' ? Number(value) : Number.NaN
+  return Number.isFinite(etb) && etb > 0 ? Math.round(etb * 100) : undefined
+}
+
 const initialized = z.object({ status: z.literal('success'), data: z.object({ checkout_url: z.string().url() }) })
 const verified = z.object({
   status: z.literal('success'),
@@ -53,6 +64,8 @@ const verified = z.object({
     currency: z.string(),
     mode: z.string().optional(),
     reference: z.string().nullish(),
+    /** Chapa's fee, when it reports one. */
+    charge: z.coerce.number().nullish(),
   }),
 })
 
@@ -96,10 +109,11 @@ export function chapaClient(secretKey: string, request: typeof fetch = fetch) {
       if (res.status === 400 || res.status === 404) return { status: 'pending' }
       const parsed = verified.safeParse(answer)
       if (!res.ok || !parsed.success) throw new Error(`Chapa couldn't verify the payment (HTTP ${res.status}): ${reason(answer)}`)
-      const { status, amount, currency, mode, reference } = parsed.data.data
+      const { status, amount, currency, mode, reference, charge } = parsed.data.data
       const outcome = status === 'success' ? 'success' : /fail|cancel|revers|refund/i.test(status) ? 'failed' : 'pending'
       if (outcome === 'pending') return { status: 'pending' }
-      return { status: outcome, amountSantim: Math.round(amount * 100), currency, mode, reference: reference ?? undefined }
+      const chargeSantim = toSantim(charge)
+      return { status: outcome, amountSantim: Math.round(amount * 100), currency, mode, reference: reference ?? undefined, ...(chargeSantim ? { chargeSantim } : {}) }
     },
 
     /** Where payouts can go now, in ETB. */
@@ -131,12 +145,12 @@ export function chapaClient(secretKey: string, request: typeof fetch = fetch) {
       throw new (refused ? PayoutRefused : Error)(`Chapa didn't queue the payout (HTTP ${res.status}): ${reason(answer)}`)
     },
 
-    async verifyTransfer(reference: string): Promise<PayoutStatus> {
+    async verifyTransfer(reference: string): Promise<PayoutResult> {
       const res = await call(`/transfers/verify/${encodeURIComponent(reference)}`)
       const answer = res.ok ? ((await res.json().catch(() => null)) as { data?: unknown } | null) : null
       const status = statusOf(answer?.data)
-      if (status === 'success') return 'success'
-      return status && /fail|cancel|revers/i.test(status) ? 'failed' : 'unknown'
+      if (status === 'success') return { status: 'success', chargeSantim: toSantim(chargeOf(answer?.data)) }
+      return { status: status && /fail|cancel|revers/i.test(status) ? 'failed' : 'unknown' }
     },
   }
 }
