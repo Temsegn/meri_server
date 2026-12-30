@@ -2,15 +2,17 @@ import { Injectable, Logger } from '@nestjs/common'
 import type { PremiumPlan } from '@prisma/client'
 import { toEtb } from '../../../common/money/etb'
 import { localPhone } from '../../../common/validation/phone'
+import { ChargeRefused } from '../../../core/chapa/chapa'
 import { ChapaService } from '../../../core/chapa/chapa.service'
+import { lock } from '../../../core/database/locks'
 import { PrismaService } from '../../../core/database/prisma.service'
 import { EventBus } from '../../../core/queue/event-bus.service'
 import { SubscriptionsService } from '../../subscriptions/services/subscriptions.service'
 import { UsersService } from '../../users/services/users.service'
 import { PlatformLedger } from '../../wallet/services/platform-ledger.service'
-import { CHECKOUTS_PER_HOUR, PAY_WITHIN_HOURS } from '../constants/payments.constants'
+import { CHARGE_WAIT_MINUTES, CHECKOUTS_PER_HOUR, PAY_WITHIN_HOURS } from '../constants/payments.constants'
 import { PaymentsErrors } from '../constants/payments.errors'
-import { chapaPayoutWebhookSchema, chapaWebhookSchema } from '../dto/payments.dto'
+import { chapaPayoutWebhookSchema, chapaWebhookSchema, type PayDto } from '../dto/payments.dto'
 import { PayoutReported } from '../events/payout-reported.event'
 import { PremiumPurchased } from '../events/premium-purchased.event'
 import { PaymentRepository } from '../repositories/payment.repository'
@@ -55,6 +57,51 @@ export class PaymentsService {
       this.logger.error(`Checkout ${payment.id} failed: ${(error as Error).message}`)
       throw PaymentsErrors.providerFailed()
     }
+  }
+
+  /**
+   * Premium paid in the app: Chapa sends a prompt to the phone and the app waits on GET /payments/:id. The same
+   * `requestKey` again returns the same payment; while a prompt waits, no second one is sent; only Chapa's verify
+   * answer (asked by the app, the webhook or the recheck job) ever makes it paid.
+   */
+  async pay(userId: string, { plan, method, phone, requestKey }: PayDto) {
+    if (!this.chapa.configured) throw PaymentsErrors.unavailable()
+    const made = await this.payments.byRequestKey(userId, requestKey)
+    if (made) return this.view(made)
+    const { priceSantim } = await this.subscriptions.plan(plan)
+    const result = await this.prisma.$transaction(async (tx) => {
+      await lock(tx, `payment:${userId}`)
+      const again = await this.payments.byRequestKey(userId, requestKey, tx)
+      if (again) return { again }
+      if (await this.payments.openCharge(userId, new Date(Date.now() - CHARGE_WAIT_MINUTES * 60_000), tx)) throw PaymentsErrors.inProgress()
+      if ((await this.payments.countSince(userId, new Date(Date.now() - 3_600_000), tx)) >= CHECKOUTS_PER_HOUR) throw PaymentsErrors.tooManyCheckouts()
+      return { created: await this.payments.create({ userId, plan, amountSantim: priceSantim, method, requestKey }, tx) }
+    })
+    if (result.again) return this.view(result.again)
+    const id = result.created.id
+    const user = await this.users.find({ id: userId })
+    try {
+      await this.chapa.charge({ txRef: id, amountSantim: priceSantim, method, phone: localPhone(phone), email: user?.email })
+    } catch (error) {
+      if (error instanceof ChargeRefused) {
+        await this.payments.settle(this.prisma, id, { status: 'failed' })
+        this.logger.warn(`Payment ${id}: ${error.message}`)
+        throw PaymentsErrors.chargeRefused()
+      }
+      // The prompt may or may not have gone out: the payment stays pending and Chapa's verify answer decides.
+      this.logger.error(`Payment ${id}: outcome unknown after charging. ${(error as Error).message}`)
+    }
+    return this.view((await this.payments.findOwn(userId, id))!)
+  }
+
+  /** The in-app payment still waiting for the customer, so a reopened app picks it up instead of charging again. */
+  async open(userId: string) {
+    const payment = await this.payments.openCharge(userId, new Date(Date.now() - PAY_WITHIN_HOURS * 3_600_000))
+    return { payment: payment ? this.view(payment) : null }
+  }
+
+  private view({ amountSantim, ...payment }: { id: string; plan: PremiumPlan; amountSantim: number; status: string; createdAt: Date; settledAt: Date | null }) {
+    return { ...payment, amountEtb: toEtb(amountSantim) }
   }
 
   /** The app calls this after the payment page closes; a payment still pending is confirmed with Chapa first. */

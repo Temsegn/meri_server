@@ -622,10 +622,15 @@ model Payment {
   status       PaymentStatus @default(pending)
   /// Chapa's own reference, for support questions.
   chapaRef     String?
+  /// Paid in the app by mobile money (telebirr, mpesa, cbebirr); null for Chapa's payment page.
+  method       String?
+  /// The app's own id for this payment request: sending it again returns the same payment, never a second charge.
+  requestKey   String?
   createdAt    DateTime      @default(now())
   /// When it became paid or failed.
   settledAt    DateTime?
 
+  @@unique([userId, requestKey])
   @@index([userId, createdAt])
   @@index([status, createdAt])
 }
@@ -681,9 +686,12 @@ model Withdrawal {
   accountNumber String
   accountName   String
   status        WithdrawalStatus @default(pending)
+  /// The app's own id for this request: a repeat of the same request (a lost answer, a double tap) gets the same withdrawal back.
+  requestKey    String?
   createdAt     DateTime         @default(now())
   settledAt     DateTime?
 
+  @@unique([userId, requestKey])
   @@index([userId, createdAt])
   @@index([status, createdAt])
 }

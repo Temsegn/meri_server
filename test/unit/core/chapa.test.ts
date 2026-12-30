@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
 import { test } from 'node:test'
-import { chapaClient, PayoutRefused, signedByChapa } from '../../../src/core/chapa/chapa'
+import { ChargeRefused, chapaClient, PayoutRefused, signedByChapa } from '../../../src/core/chapa/chapa'
 
 const KEY = 'CHASECK_TEST-secret-value'
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
@@ -93,4 +93,23 @@ test('chapa fees: read from verify answers in santim; absent or odd values are n
   const payout = (data: unknown) => chapaClient(KEY, answering(() => Response.json({ data })).request).verifyTransfer('w-1')
   assert.deepEqual(await payout({ status: 'success', charge: 5 }), { status: 'success', chargeSantim: 500 })
   assert.deepEqual(await payout([{ status: 'success', charge: 'n/a' }]), { status: 'success', chargeSantim: undefined })
+})
+
+test('chapa charge: a USSD prompt by form, the key only in the header; a clear refusal is ChargeRefused, anything else unknown', async () => {
+  // As Chapa answers in test mode.
+  const started = { message: 'Charge initiated', status: 'success', data: { auth_type: 'ussd', requestID: 'abc', payment_status: 'PENDING', meta: { ref_id: 'CH3RDcBm1R5lF', verification_type: 'ussd' } } }
+  const { request, calls } = answering(() => Response.json(started))
+  await chapaClient(KEY, request).charge({ txRef: 'ref-1', amountSantim: 42_000, method: 'telebirr', phone: '0900123456', email: 'a@b.et' })
+  assert.equal(calls[0].url, 'https://api.chapa.co/v1/charges?type=telebirr')
+  const form = calls[0].init.body as FormData
+  assert.deepEqual(Object.fromEntries(form.entries()), { amount: '420.00', currency: 'ETB', tx_ref: 'ref-1', mobile: '0900123456', email: 'a@b.et' })
+  assert.equal((calls[0].init.headers as Record<string, string>).Authorization, `Bearer ${KEY}`)
+
+  const charge = (res: Response) => chapaClient(KEY, answering(() => res).request).charge({ txRef: 'r', amountSantim: 100, method: 'mpesa', phone: '0700123456' })
+  const badNumber = { message: 'Charge failed to initiate', status: 'failed', data: { meta: { message: 'Invalid Test Number', status: 'failed' } } }
+  await assert.rejects(charge(Response.json(badNumber)), (error: Error) => error instanceof ChargeRefused && /Invalid Test Number/.test(error.message) && !error.message.includes(KEY))
+  await assert.rejects(charge(Response.json({ message: 'EBirr is disabled temporarily.', status: 'failed', data: null }, { status: 400 })), ChargeRefused)
+  for (const res of [new Response('', { status: 502 }), Response.json({}, { status: 429 }), Response.json({ status: 'odd' })]) {
+    await assert.rejects(charge(res), (error: Error) => !(error instanceof ChargeRefused))
+  }
 })

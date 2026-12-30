@@ -10,12 +10,22 @@ const view = { id: true, plan: true, amountSantim: true, status: true, createdAt
 export class PaymentRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(data: { userId: string; plan: PremiumPlan; amountSantim: number }) {
-    return this.prisma.payment.create({ data, select: { id: true } })
+  create(data: { userId: string; plan: PremiumPlan; amountSantim: number; method?: string; requestKey?: string }, db: Db = this.prisma) {
+    return db.payment.create({ data, select: { id: true } })
   }
 
-  countSince(userId: string, since: Date) {
-    return this.prisma.payment.count({ where: { userId, createdAt: { gte: since } } })
+  countSince(userId: string, since: Date, db: Db = this.prisma) {
+    return db.payment.count({ where: { userId, createdAt: { gte: since } } })
+  }
+
+  /** The payment this app request already made, if any. */
+  byRequestKey(userId: string, requestKey: string, db: Db = this.prisma) {
+    return db.payment.findUnique({ where: { userId_requestKey: { userId, requestKey } }, select: view })
+  }
+
+  /** The newest in-app payment still waiting for the customer, started after `since`. */
+  openCharge(userId: string, since: Date, db: Db = this.prisma) {
+    return db.payment.findFirst({ where: { userId, status: 'pending', method: { not: null }, createdAt: { gte: since } }, orderBy: { createdAt: 'desc' }, select: view })
   }
 
   /** The user's own payment; someone else's is not found. */

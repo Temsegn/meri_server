@@ -1,7 +1,9 @@
-import { Controller, Get, Post } from '@nestjs/common'
+import { Controller, Get, Param, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger'
+import { idSchema } from '../../../common/validation/id'
 import { type AccessUser, CurrentUser } from '../../../core/access/access'
 import { ZodBody } from '../../../core/http/zod-body'
+import { ZodPipe } from '../../../core/http/zod.pipe'
 import { type WithdrawDto, withdrawSchema } from '../dto/wallet.dto'
 import { WalletService } from '../services/wallet.service'
 import { WithdrawalsService } from '../services/withdrawals.service'
@@ -30,6 +32,12 @@ export class WalletController {
   @Get('withdrawals')
   listWithdrawals(@CurrentUser() user: AccessUser) {
     return this.withdrawals.list(user.userId)
+  }
+
+  /** One withdrawal, for the app's "Sending…" screen: processing, paid or failed. */
+  @Get('withdrawals/:id')
+  oneWithdrawal(@CurrentUser() user: AccessUser, @Param('id', new ZodPipe(idSchema)) id: string) {
+    return this.withdrawals.one(user.userId, id)
   }
 
   /** 201: the money is held and sent shortly; needs a confirm token from POST /auth/confirm. */

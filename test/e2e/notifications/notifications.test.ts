@@ -101,31 +101,28 @@ test('settings: all on at first; change some; security alerts can’t be turned 
   assert.equal(errorCode(await api.call('GET', '/notifications/settings')), 'UNAUTHENTICATED')
 })
 
-test('push: a new sign-in alerts the other devices, not the one that signed in; a turned-off kind stays in the list only', async () => {
+test('push: a new sign-in ends the other phone (so it gets no push) and is in the list; a turned-off kind stays in the list only', async () => {
   const first = await helpers.register(undefined, '258036', 'Tecno Spark')
   const firstToken = await register(first.accessToken)
   const second = await helpers.signIn(first.email, first.pin, 'Samsung A15')
   const secondToken = await register(second.accessToken)
+  const titles = async () => (await api.call('GET', '/notifications', undefined, second.accessToken)).data.items.map((item: { title: string }) => item.title)
+  await waitFor(async () => (await titles()).includes('New sign-in'))
 
-  await waitFor(async () => pushedTo(firstToken).length === 1)
-  assert.equal(pushedTo(firstToken)[0].message.title, 'New sign-in')
-  assert.match(pushedTo(firstToken)[0].message.body, /Samsung A15/)
-  assert.equal(pushedTo(firstToken)[0].message.data?.type, 'security')
-
-  await api.call('PATCH', '/notifications/settings', { message: false }, first.accessToken)
+  await api.call('PATCH', '/notifications/settings', { message: false }, second.accessToken)
   await notify(first.user.id, 'Muted kind')
   await prisma.$transaction((tx) => notifications.notify(tx, first.user.id, { type: 'payment', title: 'Paid', body: 'Your payment went through.' }))
   await waitFor(async () => pushedTo(secondToken).some((push) => push.message.title === 'Paid'))
   assert.ok(!pushes.some((push) => push.message.title === 'Muted kind'), 'turned off: no push')
   assert.ok(!pushedTo(secondToken).some((push) => push.message.title === 'New sign-in'), 'the new device isn’t told about itself')
-  const titles = (await api.call('GET', '/notifications', undefined, first.accessToken)).data.items.map((item: { title: string }) => item.title)
-  assert.deepEqual(titles.slice(0, 3), ['Paid', 'Muted kind', 'New sign-in'], 'every item is in the list')
+  assert.equal(pushedTo(firstToken).length, 0, 'the signed-out phone gets nothing')
+  assert.deepEqual((await titles()).slice(0, 3), ['Paid', 'Muted kind', 'New sign-in'], 'every item is in the list')
 })
 
 test('push: a signed-out device or an uninstalled app is forgotten, not pushed to', async () => {
   const user = await helpers.register()
   const signedOutToken = await register(user.accessToken)
-  const other = await helpers.signIn(user.email, user.pin, 'Second phone')
+  const other = await helpers.otherDevice(user.user.id, 'Second phone')
   const goneToken = await register(other.accessToken)
   gone.add(goneToken)
   assert.equal((await api.call('POST', '/auth/sign-out', undefined, user.accessToken)).status, 204)

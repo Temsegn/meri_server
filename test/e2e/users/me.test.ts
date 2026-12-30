@@ -29,7 +29,7 @@ test('profile: read it, then change name, language and calendar', async () => {
 
 test('delete: needs a fresh confirm; the account disappears at once; signing up again restores it with its data', async () => {
   const user = await helpers.register()
-  const elsewhere = await helpers.signIn(user.email, '258036', 'Other phone')
+  const elsewhere = await helpers.otherDevice(user.user.id, 'Other phone')
   await api.call('PATCH', '/me', { name: 'Hanna Girma', language: 'am' }, user.accessToken)
 
   assert.equal(errorCode(await api.call('POST', '/me/delete', { confirmToken: 'x'.repeat(40) }, user.accessToken)), 'CONFIRM_AGAIN')

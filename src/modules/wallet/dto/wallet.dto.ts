@@ -11,6 +11,8 @@ export const withdrawSchema = z
     accountName: z.string().trim().min(2).max(100),
     /** From POST /auth/confirm: the PIN, moments ago. */
     confirmToken: z.string().min(20).max(2_000),
+    /** A new UUID per withdrawal, made by the app before sending: sending it again returns the same withdrawal. */
+    requestKey: z.string().uuid().optional(),
   })
   .strict()
 

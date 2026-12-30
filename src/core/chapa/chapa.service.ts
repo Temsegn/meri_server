@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { env } from '../config/env'
-import { type Checkout, chapaClient, type Payout, type PayoutBank, type PayoutResult, signedByChapa, type Verdict } from './chapa'
+import { type Charge, type Checkout, chapaClient, type Payout, type PayoutBank, type PayoutResult, signedByChapa, type Verdict } from './chapa'
 
 /** Chapa for the app: payments are on only when CHAPA_SECRET_KEY is set. */
 @Injectable()
@@ -23,6 +23,10 @@ export class ChapaService {
 
   checkout(payment: Omit<Checkout, 'returnUrl'>): Promise<string> {
     return this.ready().checkout({ ...payment, returnUrl: env.CHAPA_RETURN_URL })
+  }
+
+  charge(payment: Charge): Promise<void> {
+    return this.ready().charge(payment)
   }
 
   verify(txRef: string): Promise<Verdict> {

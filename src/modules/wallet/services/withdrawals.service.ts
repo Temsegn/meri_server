@@ -58,8 +58,22 @@ export class WithdrawalsService {
     return { items: (await this.withdrawals.latest(userId, HISTORY_SIZE)).map(withdrawalView) }
   }
 
-  async request(user: AccessUser, { confirmToken, bankCode, ...dto }: WithdrawDto) {
+  async one(userId: string, id: string) {
+    const withdrawal = await this.withdrawals.ofUserById(userId, id)
+    if (!withdrawal) throw WalletErrors.notFound()
+    return withdrawalView(withdrawal)
+  }
+
+  /**
+   * The same `requestKey` again (the app lost the answer, or a double tap) returns the withdrawal it already made,
+   * so one request can never take money twice; `hasOpen` under the wallet lock stops a second request anyway.
+   */
+  async request(user: AccessUser, { confirmToken, bankCode, requestKey, ...dto }: WithdrawDto) {
     await this.confirmation.assert(user, confirmToken)
+    if (requestKey) {
+      const made = await this.withdrawals.byRequestKey(this.prisma, user.userId, requestKey)
+      if (made) return withdrawalView(made)
+    }
     const bank = (await this.banks()).items.find((item) => item.code === bankCode)
     if (!bank) throw WalletErrors.unknownBank()
     if (dto.accountNumber.length !== bank.accountLength) throw WalletErrors.badAccount(bank.accountLength)
@@ -67,6 +81,8 @@ export class WithdrawalsService {
     let problems: string[] = []
     const withdrawal = await this.prisma.$transaction(async (tx) => {
       await lock(tx, `wallet:${user.userId}`)
+      const made = requestKey ? await this.withdrawals.byRequestKey(tx, user.userId, requestKey) : null
+      if (made) return made
       if (await this.withdrawals.hasOpen(tx, user.userId)) throw WalletErrors.inProgress()
       if ((await this.withdrawals.countSince(tx, user.userId, new Date(Date.now() - 24 * HOUR_MS))) >= WITHDRAWAL_LIMITS.perDay) throw WalletErrors.tooMany()
       // The balance is cross-checked entry by entry before any money leaves.
@@ -76,7 +92,7 @@ export class WithdrawalsService {
         return null
       }
       if (check.balanceSantim < dto.amountSantim) throw WalletErrors.notEnough()
-      const created = await this.withdrawals.create(tx, { ...dto, userId: user.userId, bankCode, bankName: bank.name })
+      const created = await this.withdrawals.create(tx, { ...dto, userId: user.userId, bankCode, bankName: bank.name, requestKey })
       await this.entries.add(tx, { userId: user.userId, amountSantim: -dto.amountSantim, kind: 'withdrawal', source: `withdrawal:${created.id}` })
       await this.jobs.add(SEND_PAYOUT_JOB, { id: created.id } satisfies SendPayoutJob, { tx })
       return created

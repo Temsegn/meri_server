@@ -66,6 +66,7 @@ export class AuthService {
    * Email and PIN. An unknown email, an admin's email and a wrong PIN get the same answer in the same time, so
    * sign-in never tells who has an account. Only after the right PIN does it say an account is deleted or suspended.
    * Wrong PINs count against the account; the 5th locks it until a reset with an emailed code.
+   * An account is signed in on one device at a time: every other session ends here.
    */
   async signIn(input: { email: string; pin: string; device: string }) {
     const user = await this.users.find({ email: input.email })
@@ -76,6 +77,8 @@ export class AuthService {
     if (!user) throw unusableError(unusable!)
     return this.prisma.$transaction(async (tx) => {
       const { sessionId, tokens } = await this.sessions.start(tx, user.id, input.device)
+      // One phone at a time: signing in here ends the session on every other device.
+      await this.sessions.signOutOthers(tx, user.id, sessionId)
       await this.events.publish(tx, SignedIn, { userId: user.id, sessionId, device: input.device })
       return { user, ...tokens }
     })
@@ -110,6 +113,7 @@ export class AuthService {
       const user = await this.users.restore(tx, account.id)
       await this.credentials.save(tx, user.id, pin)
       const { sessionId, tokens } = await this.sessions.start(tx, user.id, input.device)
+      await this.sessions.signOutOthers(tx, user.id, sessionId)
       await this.events.publish(tx, SignedIn, { userId: user.id, sessionId, device: input.device })
       return { user, ...tokens }
     })

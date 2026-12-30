@@ -122,9 +122,10 @@ test('sign-in: email and PIN on a new device, no code; any spelling of the email
   assert.deepEqual(heard, ['Tecno Spark', 'Tecno Spark'])
 
   const sessions = provider(api, 'modules/auth/services/session.service', SessionService)
-  const [live] = await prisma.session.findMany({ where: { userId: user.id, device: 'Tecno Spark' } })
-  assert.deepEqual(await sessions.check(live.id, user.id), { role: 'USER' })
-  assert.equal(await sessions.check(live.id, 'f4c1f7c4-0000-4000-8000-000000000000'), null)
+  const live = await prisma.session.findMany({ where: { userId: user.id, revokedAt: null } })
+  assert.equal(live.length, 1, 'one phone at a time: each sign-in ends the one before')
+  assert.deepEqual(await sessions.check(live[0].id, user.id), { role: 'USER' })
+  assert.equal(await sessions.check(live[0].id, 'f4c1f7c4-0000-4000-8000-000000000000'), null)
 })
 
 test('sign-in: five wrong PINs lock it, even guessed in parallel; the answer never says how many are left', async () => {

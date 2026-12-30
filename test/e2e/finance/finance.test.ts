@@ -30,7 +30,7 @@ const budget = (fields: Record<string, unknown> = {}) => base({ category: 'Food'
 
 async function twoPhones() {
   const first = await helpers.register(undefined, '258036', 'Phone A')
-  const second = await helpers.signIn(first.email, first.pin, 'Phone B')
+  const second = await helpers.otherDevice(first.user.id, 'Phone B')
   return { userId: first.user.id, a: first.accessToken, b: second.accessToken }
 }
 

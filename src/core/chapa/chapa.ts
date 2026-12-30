@@ -20,6 +20,14 @@ export type Verdict =
   | { status: 'pending' }
   | { status: 'success' | 'failed'; amountSantim: number; currency: string; mode?: string; reference?: string; chargeSantim?: number }
 
+/** Mobile money Chapa can charge in the app: the customer approves a USSD prompt on their phone. */
+export const CHARGE_METHODS = ['telebirr', 'mpesa', 'cbebirr'] as const
+export type ChargeMethod = (typeof CHARGE_METHODS)[number]
+export type Charge = { txRef: string; amountSantim: number; method: ChargeMethod; /** 09… or 07… */ phone: string; email?: string }
+
+/** Chapa refused to start a charge (wrong number, method off), so nothing can be paid on it. Any other error is unknown. */
+export class ChargeRefused extends Error {}
+
 /** Money sent out to a bank or mobile-money account. `reference` is ours and must never be sent twice: Chapa accepts repeats. */
 export type Payout = { reference: string; amountSantim: number; bankCode: number; accountNumber: string; accountName: string }
 export type PayoutBank = { code: number; name: string; mobileMoney: boolean; accountLength: number }
@@ -55,6 +63,7 @@ const toSantim = (value: unknown) => {
   return Number.isFinite(etb) && etb > 0 ? Math.round(etb * 100) : undefined
 }
 
+const charged = z.object({ status: z.literal('success') })
 const initialized = z.object({ status: z.literal('success'), data: z.object({ checkout_url: z.string().url() }) })
 const verified = z.object({
   status: z.literal('success'),
@@ -100,6 +109,30 @@ export function chapaClient(secretKey: string, request: typeof fetch = fetch) {
       const parsed = initialized.safeParse(answer)
       if (!res.ok || !parsed.success) throw new Error(`Chapa refused the checkout (HTTP ${res.status}): ${reason(answer)}`)
       return parsed.data.data.checkout_url
+    },
+
+    /**
+     * Asks Chapa to send a payment prompt (USSD) to the customer's phone. Resolves once it was sent; the payment itself
+     * is known only from `verify`. Throws `ChargeRefused` when Chapa clearly said no.
+     */
+    async charge(payment: Charge) {
+      const form = new FormData()
+      form.append('amount', (payment.amountSantim / 100).toFixed(2))
+      form.append('currency', 'ETB')
+      form.append('tx_ref', payment.txRef)
+      form.append('mobile', payment.phone)
+      if (payment.email) form.append('email', payment.email)
+      const res = await request(`${API}/charges?type=${payment.method}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${secretKey}`, Accept: 'application/json' },
+        body: form,
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      })
+      const answer = await res.json().catch(() => null)
+      if (res.ok && charged.safeParse(answer).success) return
+      const message = (answer as { data?: { meta?: { message?: unknown } } } | null)?.data?.meta?.message ?? (answer as { message?: unknown } | null)?.message
+      const refused = (res.ok && (answer as { status?: unknown } | null)?.status === 'failed') || (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429)
+      throw new (refused ? ChargeRefused : Error)(`Chapa didn't start the charge (HTTP ${res.status}): ${JSON.stringify(message ?? 'no readable answer').slice(0, 300)}`)
     },
 
     async verify(txRef: string): Promise<Verdict> {

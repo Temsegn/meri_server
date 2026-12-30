@@ -91,6 +91,27 @@ test('withdrawals: the money is held at once, sent once, and paid when Chapa con
   assert.equal((await api.call('GET', '/wallet/withdrawals', undefined, user.accessToken)).data.items[0].status, 'paid')
 })
 
+test('withdrawals: the same request sent again (lost answer, double tap) makes one withdrawal and takes the money once', async () => {
+  const user = await walletUser()
+  const requestKey = randomUUID()
+  const together = await Promise.all([user.withdraw(toTelebirr({ requestKey })), user.withdraw(toTelebirr({ requestKey })), user.withdraw(toTelebirr({ requestKey }))])
+  const ids = new Set(together.map((res) => res.data.id))
+  assert.equal(ids.size, 1, JSON.stringify(together.map((res) => res.data)))
+  assert.ok(together.every((res) => res.status === 201))
+  const later = await user.withdraw(toTelebirr({ requestKey }))
+  assert.equal(later.data.id, [...ids][0], 'asked again later: the same one')
+  assert.equal(await user.balance(), 5_000, 'held once')
+  assert.equal(await prisma.withdrawal.count({ where: { userId: user.user.id } }), 1)
+  assert.equal(errorCode(await user.withdraw(toTelebirr({ requestKey: randomUUID() }))), 'WITHDRAWAL_IN_PROGRESS', 'a new request waits for the open one')
+
+  const id = [...ids][0]
+  const one = await api.call('GET', `/wallet/withdrawals/${id}`, undefined, user.accessToken)
+  assert.deepEqual([one.status, one.data.id, one.data.status], [200, id, 'processing'])
+  const stranger = await helpers.register()
+  assert.equal(errorCode(await api.call('GET', `/wallet/withdrawals/${id}`, undefined, stranger.accessToken)), 'NOT_FOUND', 'only the owner sees it')
+  assert.equal(errorCode(await user.withdraw(toTelebirr({ requestKey: 'not-a-uuid' }))), 'VALIDATION')
+})
+
 test('withdrawals: a refusal or a verified failure puts the money back; no answer goes to review, never refunded on a guess', async () => {
   const refused = await walletUser()
   fake.transfer = async () => {

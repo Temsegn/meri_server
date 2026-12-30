@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { randomInt, randomUUID } from 'node:crypto'
 import type { PrismaService } from '../../src/core/database/prisma.service'
-import type { TestApi } from './app'
+import { SessionService } from '../../src/modules/auth/services/session.service'
+import { provider, type TestApi } from './app'
 
 /** An optional profile phone number. */
 export const newPhone = () => `+2519${String(randomInt(0, 100_000_000)).padStart(8, '0')}`
@@ -38,5 +39,14 @@ export function authHelpers(api: TestApi, prisma: PrismaService) {
     return res.data as { accessToken: string; refreshToken: string }
   }
 
-  return { forgetCodes, proveEmail, register, signIn }
+  /**
+   * A second device that is already signed in, for tests of syncing between phones. Signing in ends every other
+   * session (one phone at a time), so this opens the session directly instead of through `/auth/sign-in`.
+   */
+  async function otherDevice(userId: string, device: string) {
+    const { tokens } = await provider(api, 'modules/auth/services/session.service', SessionService).start(prisma, userId, device)
+    return tokens as { accessToken: string; refreshToken: string }
+  }
+
+  return { forgetCodes, proveEmail, register, signIn, otherDevice }
 }

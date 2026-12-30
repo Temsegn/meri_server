@@ -6,7 +6,7 @@ import { PrismaService } from '../../../core/database/prisma.service'
 const fields = { id: true, userId: true, amountSantim: true, bankCode: true, bankName: true, accountNumber: true, accountName: true, status: true, createdAt: true, settledAt: true } as const
 const open: WithdrawalStatus[] = ['pending', 'sending', 'sent', 'review']
 
-export type NewWithdrawal = { userId: string; amountSantim: number; bankCode: number; bankName: string; accountNumber: string; accountName: string }
+export type NewWithdrawal = { userId: string; amountSantim: number; bankCode: number; bankName: string; accountNumber: string; accountName: string; requestKey?: string }
 
 /** The only code that touches the Withdrawal table. Status only moves forward, each step taken by one caller. */
 @Injectable()
@@ -19,6 +19,16 @@ export class WithdrawalRepository {
 
   async hasOpen(db: Db, userId: string) {
     return Boolean(await db.withdrawal.findFirst({ where: { userId, status: { in: open } }, select: { id: true } }))
+  }
+
+  /** The withdrawal this app request already made, if any. */
+  byRequestKey(db: Db, userId: string, requestKey: string) {
+    return db.withdrawal.findUnique({ where: { userId_requestKey: { userId, requestKey } }, select: fields })
+  }
+
+  /** One of the user's own withdrawals; null for anyone else's. */
+  ofUserById(userId: string, id: string) {
+    return this.prisma.withdrawal.findFirst({ where: { id, userId }, select: fields })
   }
 
   countSince(db: Db, userId: string, since: Date) {

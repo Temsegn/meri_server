@@ -5,7 +5,7 @@ import { idSchema } from '../../../common/validation/id'
 import { type AccessUser, CurrentUser, Public } from '../../../core/access/access'
 import { ZodBody } from '../../../core/http/zod-body'
 import { ZodPipe } from '../../../core/http/zod.pipe'
-import { type CheckoutDto, checkoutSchema } from '../dto/payments.dto'
+import { type CheckoutDto, checkoutSchema, type PayDto, paySchema } from '../dto/payments.dto'
 import { PaymentsService } from '../services/payments.service'
 
 /** Paying for Premium with Chapa. */
@@ -19,6 +19,20 @@ export class PaymentsController {
   @Post('checkout')
   checkout(@CurrentUser() user: AccessUser, @ZodBody(checkoutSchema) body: CheckoutDto) {
     return this.payments.checkout(user.userId, body.plan)
+  }
+
+  /** 201: a payment prompt was sent to the phone (telebirr, M-Pesa, CBE Birr); wait on GET /payments/:id until paid or failed. */
+  @ApiBearerAuth()
+  @Post('pay')
+  pay(@CurrentUser() user: AccessUser, @ZodBody(paySchema) body: PayDto) {
+    return this.payments.pay(user.userId, body)
+  }
+
+  /** The in-app payment still waiting for approval, if any. */
+  @ApiBearerAuth()
+  @Get('open')
+  open(@CurrentUser() user: AccessUser) {
+    return this.payments.open(user.userId)
   }
 
   @ApiBearerAuth()
