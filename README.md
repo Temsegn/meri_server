@@ -235,7 +235,7 @@ Each user shares an invite code. A new user enters it within 7 days of joining, 
 first buy Premium (either plan, confirmed by Chapa), the inviter earns ETB 50 in their wallet and a `reward`
 notification. Once per person invited; renewals don't pay again.
 
-Withdrawals send wallet money through Chapa payouts, only when `CHAPA_PAYOUTS_ENABLED=true`. Chapa accepts the same
+Withdrawals send wallet money through Chapa payouts, whenever `CHAPA_SECRET_KEY` is set. Chapa accepts the same
 payout reference twice, so: the money is held in the same transaction as the request, each payout is sent at most
 once, and only Chapa's verify answer settles it (a webhook just makes the server ask sooner). A clear refusal or a
 verified failure refunds the wallet; no answer within 72 hours goes to `review` for a super admin, never a guess.

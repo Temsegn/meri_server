@@ -50,7 +50,6 @@ const schema = z.object({
   /** Where Chapa sends the user after paying. Unset: Chapa's own receipt page. */
   CHAPA_RETURN_URL: optionalUrl,
   /** Withdrawals send real money through Chapa only when this is true. */
-  CHAPA_PAYOUTS_ENABLED: flag.default('false'),
   /** Google sign-in, only to check that a user follows the YouTube channel. Unset: that check is off. */
   GOOGLE_CLIENT_ID: optionalText,
   /** Secret. */

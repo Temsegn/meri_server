@@ -11,9 +11,9 @@ export class ChapaService {
     return Boolean(this.client)
   }
 
-  /** Sending real money out is off unless CHAPA_PAYOUTS_ENABLED is true. */
+  /** Withdrawals are always on once CHAPA_SECRET_KEY is set. */
   get payoutsEnabled() {
-    return this.configured && env.CHAPA_PAYOUTS_ENABLED
+    return this.configured
   }
 
   /** Test keys pay in Chapa's test mode; a live payment must never be accepted by a test setup, or the reverse. */
