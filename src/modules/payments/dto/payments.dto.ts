@@ -4,7 +4,7 @@ import { CHARGE_METHODS } from '../../../core/chapa/chapa'
 
 export const checkoutSchema = z.object({ plan: z.enum(['SIX_MONTHS', 'ONE_YEAR']) }).strict()
 
-/** Paying in the app: the phone gets a prompt from telebirr, M-Pesa or CBE Birr. */
+/** Paying in the app: the phone gets a prompt from telebirr or CBE Birr (Ethio telecom numbers, 09…). */
 export const paySchema = z
   .object({
     plan: z.enum(['SIX_MONTHS', 'ONE_YEAR']),
@@ -14,11 +14,8 @@ export const paySchema = z
     requestKey: z.string().uuid(),
   })
   .strict()
-  .superRefine(({ method, phone }, ctx) => {
-    const safaricom = phone.startsWith('+2517')
-    if ((method === 'mpesa') !== safaricom) {
-      ctx.addIssue({ code: 'custom', path: ['phone'], message: method === 'mpesa' ? 'M-Pesa numbers start with 07.' : 'Use an Ethio telecom number that starts with 09.' })
-    }
+  .superRefine(({ phone }, ctx) => {
+    if (!phone.startsWith('+2519')) ctx.addIssue({ code: 'custom', path: ['phone'], message: 'Use an Ethio telecom number that starts with 09.' })
   })
 
 /** Only the reference is read from a webhook; the outcome always comes from asking Chapa. */

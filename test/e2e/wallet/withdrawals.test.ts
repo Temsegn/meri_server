@@ -31,6 +31,12 @@ before(async () => {
   chapa.banks = async () => [
     { code: 855, name: 'telebirr', mobileMoney: true, accountLength: 10 },
     { code: 946, name: 'Commercial Bank of Ethiopia (CBE)', mobileMoney: false, accountLength: 13 },
+    { code: 656, name: 'Awash Bank', mobileMoney: false, accountLength: 14 },
+    { code: 347, name: 'Bank of Abyssinia', mobileMoney: false, accountLength: 8 },
+    { code: 214, name: 'Dashen Bank', mobileMoney: false, accountLength: 13 },
+    { code: 657, name: 'Awash Birr', mobileMoney: true, accountLength: 10 },
+    { code: 128, name: 'CBEBirr', mobileMoney: true, accountLength: 10 },
+    { code: 701, name: 'M-Pesa', mobileMoney: true, accountLength: 10 },
   ]
   chapa.transfer = async (payout) => {
     fake.sent.push(payout)
@@ -110,6 +116,19 @@ test('withdrawals: the same request sent again (lost answer, double tap) makes o
   const stranger = await helpers.register()
   assert.equal(errorCode(await api.call('GET', `/wallet/withdrawals/${id}`, undefined, stranger.accessToken)), 'NOT_FOUND', 'only the owner sees it')
   assert.equal(errorCode(await user.withdraw(toTelebirr({ requestKey: 'not-a-uuid' }))), 'VALIDATION')
+})
+
+test('withdrawals: only telebirr, CBE, Dashen and Awash, in that order; the holder is the user unless named', async () => {
+  const user = await walletUser()
+  const banks = (await api.call('GET', '/wallet/banks', undefined, user.accessToken)).data.items.map((bank: { name: string }) => bank.name)
+  assert.deepEqual(banks, ['telebirr', 'Commercial Bank of Ethiopia (CBE)', 'Dashen Bank', 'Awash Bank'])
+  assert.equal(errorCode(await user.withdraw(toTelebirr({ bankCode: 347, accountNumber: '12345678' }))), 'VALIDATION', 'Abyssinia is not offered')
+  assert.equal(errorCode(await user.withdraw(toTelebirr({ bankCode: 128, accountNumber: '0911223344' }))), 'VALIDATION', 'CBE Birr is not offered')
+  const { accountName: _, ...noName } = toTelebirr()
+  const res = await user.withdraw(noName)
+  assert.equal(res.status, 201, JSON.stringify(res.data))
+  const row = await prisma.withdrawal.findUniqueOrThrow({ where: { id: res.data.id } })
+  assert.equal(row.accountName, 'Abebe Kebede', 'the user’s own name')
 })
 
 test('withdrawals: a refusal or a verified failure puts the money back; no answer goes to review, never refunded on a guess', async () => {

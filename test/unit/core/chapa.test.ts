@@ -105,7 +105,7 @@ test('chapa charge: a USSD prompt by form, the key only in the header; a clear r
   assert.deepEqual(Object.fromEntries(form.entries()), { amount: '420.00', currency: 'ETB', tx_ref: 'ref-1', mobile: '0900123456', email: 'a@b.et' })
   assert.equal((calls[0].init.headers as Record<string, string>).Authorization, `Bearer ${KEY}`)
 
-  const charge = (res: Response) => chapaClient(KEY, answering(() => res).request).charge({ txRef: 'r', amountSantim: 100, method: 'mpesa', phone: '0700123456' })
+  const charge = (res: Response) => chapaClient(KEY, answering(() => res).request).charge({ txRef: 'r', amountSantim: 100, method: 'cbebirr', phone: '0900123456' })
   const badNumber = { message: 'Charge failed to initiate', status: 'failed', data: { meta: { message: 'Invalid Test Number', status: 'failed' } } }
   await assert.rejects(charge(Response.json(badNumber)), (error: Error) => error instanceof ChargeRefused && /Invalid Test Number/.test(error.message) && !error.message.includes(KEY))
   await assert.rejects(charge(Response.json({ message: 'EBirr is disabled temporarily.', status: 'failed', data: null }, { status: 400 })), ChargeRefused)

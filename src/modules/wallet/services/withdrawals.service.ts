@@ -18,9 +18,14 @@ import { WithdrawalSettled } from '../events/withdrawal-settled.event'
 import { WalletEntryRepository } from '../repositories/wallet-entry.repository'
 import { PlatformEntryRepository } from '../repositories/platform-entry.repository'
 import { WithdrawalRepository } from '../repositories/withdrawal.repository'
+import { UsersService } from '../../users/services/users.service'
 import { WalletCheck } from './wallet-check.service'
 
 const HOUR_MS = 3_600_000
+
+/** Where money can go, in this order: telebirr, Commercial Bank of Ethiopia, Dashen Bank, Awash Bank. */
+const PAYOUT_PLACES = [/^tele ?birr$/i, /commercial bank of ethiopia|^cbe$/i, /^dashen( bank)?$/i, /^awash( bank)?$/i]
+const placeOf = (name: string) => PAYOUT_PLACES.findIndex((pattern) => pattern.test(name.trim()))
 /** Chapa's bank list changes rarely; asking once an hour is plenty. */
 const BANKS_TTL_MS = HOUR_MS
 
@@ -46,11 +51,15 @@ export class WithdrawalsService {
     private readonly check: WalletCheck,
     private readonly audit: AuditService,
     private readonly platform: PlatformEntryRepository,
+    private readonly users: UsersService,
   ) {}
 
   async banks() {
     if (!this.chapa.payoutsEnabled) throw WalletErrors.unavailable()
-    if (!this.bankList || Date.now() - this.bankList.at > BANKS_TTL_MS) this.bankList = { banks: await this.chapa.banks(), at: Date.now() }
+    if (!this.bankList || Date.now() - this.bankList.at > BANKS_TTL_MS) {
+      const banks = (await this.chapa.banks()).filter((bank) => placeOf(bank.name) >= 0).sort((a, b) => placeOf(a.name) - placeOf(b.name))
+      this.bankList = { banks, at: Date.now() }
+    }
     return { items: this.bankList.banks }
   }
 
@@ -68,7 +77,7 @@ export class WithdrawalsService {
    * The same `requestKey` again (the app lost the answer, or a double tap) returns the withdrawal it already made,
    * so one request can never take money twice; `hasOpen` under the wallet lock stops a second request anyway.
    */
-  async request(user: AccessUser, { confirmToken, bankCode, requestKey, ...dto }: WithdrawDto) {
+  async request(user: AccessUser, { confirmToken, bankCode, requestKey, accountName, ...dto }: WithdrawDto) {
     await this.confirmation.assert(user, confirmToken)
     if (requestKey) {
       const made = await this.withdrawals.byRequestKey(this.prisma, user.userId, requestKey)
@@ -77,6 +86,8 @@ export class WithdrawalsService {
     const bank = (await this.banks()).items.find((item) => item.code === bankCode)
     if (!bank) throw WalletErrors.unknownBank()
     if (dto.accountNumber.length !== bank.accountLength) throw WalletErrors.badAccount(bank.accountLength)
+    // The holder's name is asked by Chapa; the app sends money to the user's own account, so their name is used.
+    const holder = accountName ?? (await this.users.find({ id: user.userId }))?.name ?? 'Meri user'
 
     let problems: string[] = []
     const withdrawal = await this.prisma.$transaction(async (tx) => {
@@ -92,7 +103,7 @@ export class WithdrawalsService {
         return null
       }
       if (check.balanceSantim < dto.amountSantim) throw WalletErrors.notEnough()
-      const created = await this.withdrawals.create(tx, { ...dto, userId: user.userId, bankCode, bankName: bank.name, requestKey })
+      const created = await this.withdrawals.create(tx, { ...dto, accountName: holder, userId: user.userId, bankCode, bankName: bank.name, requestKey })
       await this.entries.add(tx, { userId: user.userId, amountSantim: -dto.amountSantim, kind: 'withdrawal', source: `withdrawal:${created.id}` })
       await this.jobs.add(SEND_PAYOUT_JOB, { id: created.id } satisfies SendPayoutJob, { tx })
       return created

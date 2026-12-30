@@ -21,9 +21,9 @@ export type Verdict =
   | { status: 'success' | 'failed'; amountSantim: number; currency: string; mode?: string; reference?: string; chargeSantim?: number }
 
 /** Mobile money Chapa can charge in the app: the customer approves a USSD prompt on their phone. */
-export const CHARGE_METHODS = ['telebirr', 'mpesa', 'cbebirr'] as const
+export const CHARGE_METHODS = ['telebirr', 'cbebirr'] as const
 export type ChargeMethod = (typeof CHARGE_METHODS)[number]
-export type Charge = { txRef: string; amountSantim: number; method: ChargeMethod; /** 09… or 07… */ phone: string; email?: string }
+export type Charge = { txRef: string; amountSantim: number; method: ChargeMethod; /** 09… */ phone: string; email?: string }
 
 /** Chapa refused to start a charge (wrong number, method off), so nothing can be paid on it. Any other error is unknown. */
 export class ChargeRefused extends Error {}

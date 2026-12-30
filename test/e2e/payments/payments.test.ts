@@ -205,10 +205,10 @@ test('pay in the app: a refused number fails at once; an unknown answer stays pe
   fake.charge = async () => {
     throw new Error('timeout')
   }
-  const unknown = await pay(user.accessToken, { method: 'mpesa', phone: '0711223344' })
+  const unknown = await pay(user.accessToken, { method: 'cbebirr', phone: '0911223355' })
   assert.deepEqual([unknown.status, unknown.data.status], [201, 'pending'], 'maybe sent: never failed on a guess')
 
-  for (const body of [{ method: 'mpesa', phone: '0911223344' }, { method: 'cbebirr', phone: '0711223344' }, { method: 'ebirr' }, { requestKey: 'x' }, { amount: 1 }]) {
+  for (const body of [{ method: 'mpesa' }, { method: 'cbebirr', phone: '0711223344' }, { method: 'ebirr' }, { requestKey: 'x' }, { amount: 1 }]) {
     assert.equal(errorCode(await pay(user.accessToken, body)), 'VALIDATION', JSON.stringify(body))
   }
   fake.configured = false

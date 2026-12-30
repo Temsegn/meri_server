@@ -8,7 +8,8 @@ export const withdrawSchema = z
     bankCode: z.number().int().positive(),
     /** Digits only; a telebirr or M-Pesa number as 09… or 07…. */
     accountNumber: z.string().regex(/^\d{8,20}$/, 'Digits only.'),
-    accountName: z.string().trim().min(2).max(100),
+    /** The account holder; leave out to use the user's own name. */
+    accountName: z.string().trim().min(2).max(100).optional(),
     /** From POST /auth/confirm: the PIN, moments ago. */
     confirmToken: z.string().min(20).max(2_000),
     /** A new UUID per withdrawal, made by the app before sending: sending it again returns the same withdrawal. */
