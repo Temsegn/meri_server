@@ -49,7 +49,6 @@ const schema = z.object({
   CHAPA_WEBHOOK_SECRET: optionalText,
   /** Where Chapa sends the user after paying. Unset: Chapa's own receipt page. */
   CHAPA_RETURN_URL: optionalUrl,
-  /** Withdrawals send real money through Chapa only when this is true. */
   /** Google sign-in, only to check that a user follows the YouTube channel. Unset: that check is off. */
   GOOGLE_CLIENT_ID: optionalText,
   /** Secret. */
