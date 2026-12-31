@@ -118,10 +118,11 @@ test('withdrawals: the same request sent again (lost answer, double tap) makes o
   assert.equal(errorCode(await user.withdraw(toTelebirr({ requestKey: 'not-a-uuid' }))), 'VALIDATION')
 })
 
-test('withdrawals: only telebirr, CBE, Dashen and Awash, in that order; the holder is the user unless named', async () => {
+test('withdrawals: only telebirr, CBE and Awash, in that order; the holder is the user unless named', async () => {
   const user = await walletUser()
   const banks = (await api.call('GET', '/wallet/banks', undefined, user.accessToken)).data.items.map((bank: { name: string }) => bank.name)
-  assert.deepEqual(banks, ['telebirr', 'Commercial Bank of Ethiopia (CBE)', 'Dashen Bank', 'Awash Bank'])
+  assert.deepEqual(banks, ['telebirr', 'Commercial Bank of Ethiopia (CBE)', 'Awash Bank'])
+  assert.equal(errorCode(await user.withdraw(toTelebirr({ bankCode: 214, accountNumber: '1234567890123' }))), 'VALIDATION', 'Dashen is not offered')
   assert.equal(errorCode(await user.withdraw(toTelebirr({ bankCode: 347, accountNumber: '12345678' }))), 'VALIDATION', 'Abyssinia is not offered')
   assert.equal(errorCode(await user.withdraw(toTelebirr({ bankCode: 128, accountNumber: '0911223344' }))), 'VALIDATION', 'CBE Birr is not offered')
   const { accountName: _, ...noName } = toTelebirr()

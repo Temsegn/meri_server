@@ -23,8 +23,8 @@ import { WalletCheck } from './wallet-check.service'
 
 const HOUR_MS = 3_600_000
 
-/** Where money can go, in this order: telebirr, Commercial Bank of Ethiopia, Dashen Bank, Awash Bank. */
-const PAYOUT_PLACES = [/^tele ?birr$/i, /commercial bank of ethiopia|^cbe$/i, /^dashen( bank)?$/i, /^awash( bank)?$/i]
+/** Where money can go, in this order: telebirr, Commercial Bank of Ethiopia, Awash Bank. */
+const PAYOUT_PLACES = [/^tele ?birr$/i, /commercial bank of ethiopia|^cbe$/i, /^awash( bank)?$/i]
 const placeOf = (name: string) => PAYOUT_PLACES.findIndex((pattern) => pattern.test(name.trim()))
 /** Chapa's bank list changes rarely; asking once an hour is plenty. */
 const BANKS_TTL_MS = HOUR_MS
