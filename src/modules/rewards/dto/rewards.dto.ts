@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { CODE_ALPHABET, CODE_LENGTH } from '../constants/rewards.constants'
+import { CODE_PATTERN } from '../constants/rewards.constants'
 
 export const claimInviteSchema = z
   .object({
@@ -7,7 +7,7 @@ export const claimInviteSchema = z
       .string()
       .trim()
       .toUpperCase()
-      .regex(new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`), 'Enter the 7-character invite code.'),
+      .regex(CODE_PATTERN, 'Enter the invite code, like M482915.'),
   })
   .strict()
 

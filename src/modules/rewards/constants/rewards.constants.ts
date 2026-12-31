@@ -1,9 +1,13 @@
+import { randomInt } from 'node:crypto'
+
 /** A new user has this long after signing up to say who invited them. */
 export const CLAIM_DAYS = 7
 
-/** Invite codes: easy to read aloud and type, without look-alikes such as 0/O and 1/I. */
-export const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
-export const CODE_LENGTH = 7
+/** Invite codes: a capital M and six digits, like M482915. Easy to read aloud and type on a phone. */
+export const CODE_PATTERN = /^M\d{6}$/
+
+/** A new code: M and six random digits from a secure source. Unique per user: the database refuses a taken one. */
+export const newInviteCode = () => `M${String(randomInt(1_000_000)).padStart(6, '0')}`
 
 /** A YouTube check must come back from Google within this time. */
 export const YOUTUBE_STATE_MINUTES = 10

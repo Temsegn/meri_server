@@ -1,18 +1,16 @@
 import { Injectable } from '@nestjs/common'
-import { randomInt } from 'node:crypto'
 import { PrismaService } from '../../../core/database/prisma.service'
 import { EventBus } from '../../../core/queue/event-bus.service'
 import { SubscriptionsService } from '../../subscriptions/services/subscriptions.service'
 import { UsersService } from '../../users/services/users.service'
 import { WalletService } from '../../wallet/services/wallet.service'
 import { SettingsService } from '../../settings/services/settings.service'
-import { CLAIM_DAYS, CODE_ALPHABET, CODE_LENGTH } from '../constants/rewards.constants'
+import { CLAIM_DAYS, newInviteCode } from '../constants/rewards.constants'
 import { RewardsErrors } from '../constants/rewards.errors'
 import { InviteRewarded } from '../events/invite-rewarded.event'
 import { InvitationRepository } from '../repositories/invitation.repository'
 import { InviteCodeRepository } from '../repositories/invite-code.repository'
 
-const newCode = () => Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('')
 
 /**
  * Inviting friends: each user shares a code, a new user enters it soon after joining, and when that new user first
@@ -61,12 +59,12 @@ export class InvitationsService {
     })
   }
 
-  /** A fresh code on a collision, which is rare: 31^7 codes. */
+  /** A fresh code on a collision: the code is unique in the database, so a taken one is skipped and another drawn. */
   private async codeOf(userId: string): Promise<string> {
     for (;;) {
       const existing = await this.codes.ofUser(userId)
       if (existing) return existing.code
-      await this.codes.create(userId, newCode())
+      await this.codes.create(userId, newInviteCode())
     }
   }
 }

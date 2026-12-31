@@ -55,7 +55,7 @@ test('rewards: only Premium users get an invite code to share', async () => {
 test('rewards: an invited friend buying Premium earns the inviter ETB 50, once, with a notification', async () => {
   const inviter = await premiumUser()
   const { data } = await invite(inviter.accessToken)
-  assert.match(data.code, /^[2-9A-HJKMNP-Z]{7}$/)
+  assert.match(data.code, /^M\d{6}$/)
   assert.deepEqual(data, { code: data.code, rewardSantim: 5_000, invited: 0, rewarded: 0 })
   assert.equal((await invite(inviter.accessToken)).data.code, data.code, 'the code stays the same')
 
@@ -90,8 +90,9 @@ test('rewards: codes are entered soon after joining, before buying Premium, neve
   const inviter = await premiumUser()
   const { code } = (await invite(inviter.accessToken)).data
   assert.equal(errorCode(await claim(inviter.accessToken, code)), 'OWN_INVITE')
-  assert.equal(errorCode(await claim(inviter.accessToken, 'ABCDEFG')), 'INVITE_NOT_FOUND')
-  assert.equal(errorCode(await claim(inviter.accessToken, 'ABC0EFG')), 'VALIDATION')
+  const unused = code === 'M000000' ? 'M000001' : 'M000000'
+  assert.equal(errorCode(await claim(inviter.accessToken, unused)), 'INVITE_NOT_FOUND')
+  for (const bad of ['ABCDEFG', 'M12345', 'M1234567', 'N482915']) assert.equal(errorCode(await claim(inviter.accessToken, bad)), 'VALIDATION', bad)
 
   const veteran = await helpers.register()
   await prisma.user.update({ where: { id: veteran.user.id }, data: { createdAt: new Date(Date.now() - 8 * 86_400_000) } })
