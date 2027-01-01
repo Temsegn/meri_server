@@ -282,3 +282,29 @@ test('wallet: money held for a withdrawal must match the withdrawal', async () =
   await prisma.walletEntry.updateMany({ where: { source: `withdrawal:${res.data.id}` }, data: { amountSantim: -1 } })
   assert.equal((await api.call('GET', '/wallet', undefined, user.accessToken)).data.verified, false)
 })
+
+test('withdrawals turned off: no new ones, but one already made still finishes, and a failed one comes back', async () => {
+  const admins = adminHelpers(api, prisma, helpers)
+  const admin = await admins.adminSignIn((await admins.createAdmin()).email)
+  const turn = async (on: boolean) => assert.equal((await admins.call('PATCH', '/admin/settings', { withdrawalsEnabled: on }, admin.accessToken)).status, 200)
+  const user = await walletUser()
+  const requestKey = randomUUID()
+  const { id } = (await user.withdraw(toTelebirr({ requestKey }))).data
+  await sentOnce(id)
+  const other = await walletUser()
+  await turn(false)
+  try {
+    assert.equal(errorCode(await other.withdraw(toTelebirr())), 'WITHDRAWALS_UNAVAILABLE')
+    assert.equal(await other.balance(), 10_000, 'nothing is taken')
+    assert.equal((await user.withdraw(toTelebirr({ requestKey }))).data.id, id, 'a lost answer still finds its withdrawal')
+    assert.equal((await api.call('GET', `/wallet/withdrawals/${id}`, undefined, user.accessToken)).data.status, 'processing')
+    await age(id, 5)
+    fake.status = () => 'failed'
+    await withdrawals.recheck(id)
+    assert.equal(await statusOf(id), 'failed')
+    assert.equal(await user.balance(), 10_000, 'the money is back')
+  } finally {
+    await turn(true)
+  }
+  assert.equal((await other.withdraw(toTelebirr())).status, 201, 'on again')
+})

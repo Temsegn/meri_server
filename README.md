@@ -243,7 +243,13 @@ Meri pays Chapa's payout fee.
 
 | Endpoint | Body | Answer |
 |---|---|---|
+| `GET /rewards/ways` | | `ads`, `youtube`, `invites`, `withdrawals`: what super admins have on. The app hides what is off |
 | `GET /rewards/invite` | | `code` (7 characters, made on first ask), `rewardSantim` (5000), `invited`, `rewarded` |
+| `GET /rewards/youtube` | | `available`, `rewardSantim` (for each channel), `earnedSantim`, `channels`: `id`, `name`, `url`, `status`, `email`, `earnedSantim` |
+| `POST /rewards/youtube/start` | `channelId`, `email` (Gmail) | `authUrl`: Google's sign-in. Google confirms the account and the subscription, then the reward is paid **once for each user and channel**, whatever email is used, and once for each Google account and channel. 409 `YOUTUBE_ALREADY_REWARDED`, 404 `CHANNEL_NOT_FOUND` |
+| `GET /admin/youtube-channels` | (super admin) | `items`: every channel with `verified`, how many users were paid |
+| `PUT /admin/youtube-channels/:id` | (super admin) `name`, `active`, `position` | adds or changes a channel (`:id` starts with UC). Turn it off with `active: false`; audited |
+| `GET /admin/youtube-channels/:id/subscribers` | (super admin) | `items`: latest 500 `userId`, `email`, `rewardSantim`, `rewardedAt` |
 | `POST /rewards/invitation` | `code` (any case) | 204; 404 `INVITE_NOT_FOUND`, 400 `OWN_INVITE`, 409 `ALREADY_INVITED` or `INVITE_TOO_LATE` |
 | `GET /wallet` | | `balanceSantim`, `entries`: latest 50 (`id`, `kind`: `invite_reward`, `withdrawal`, `withdrawal_refund`; `amountSantim`, `createdAt`) |
 | `GET /wallet/banks` | | `items`: `code`, `name`, `mobileMoney`, `accountLength` (telebirr, M-Pesa, CBE Birr, banks); 503 `WITHDRAWALS_UNAVAILABLE` |
@@ -251,6 +257,28 @@ Meri pays Chapa's payout fee.
 | `GET /wallet/withdrawals` | | `items`: latest 50 (`id`, `amountSantim`, `bankName`, `account` (last 4 digits), `status`: `processing`/`paid`/`failed`, `createdAt`, `settledAt`) |
 | `GET /admin/withdrawals` | (super admin) query `status` (`review` for the ones to check) | `items`: latest 50 with the full account |
 | `POST /admin/withdrawals/:id/resolve` | `outcome` (`paid` or `failed`: refunds), `reason`; check Chapa's dashboard first | the withdrawal; 409 `WITHDRAWAL_SETTLED`; audited |
+
+### Meri Assistant (Google Gemini)
+
+Only this server talks to Google: the key never goes in the app. The server answers with words and **actions**; the phone
+checks and runs them on its own data (`assistant_actions.dart`; the same names and arguments are in
+`src/modules/ai/constants/actions.ts`). Saved passwords are never sent, and no question or answer is stored or logged: only
+a count with the tokens used (`AiUsage`).
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `GET /assistant/usage` | | `enabled`, `premium`, `period` (`total`, `day` or `month`), `limit`, `used`, `remaining` |
+| `POST /assistant/chat` | `messages` (last 20, ending with the user's), `context` (app data), `today`, `now`, `language`, `voice` | `reply`, `actions` (`name`, `args`), `usage`. One question |
+| `POST /assistant/transcribe` | multipart: `audio` (M4A, 1 MB), `phrases` (one a line) | `text`, empty if nothing clear was said. Not a question; 60 a day |
+| `POST /assistant/notes` | `action` (`summarize`, `improve`, `continue`, `checklist`, `title`, `ask`), `title`, `content`, `question` | `text`, `usage`. One question |
+
+Free users have 5 questions in total, Premium users 10 a day. Super admins change this, set a monthly limit, or turn the
+assistant off in `PATCH /admin/settings`: `aiEnabled`, `aiFreeAsks`, `aiPremiumPerDay`, `aiPremiumPerMonth` (null: none).
+A failed answer isn't counted. Errors: `AI_LIMIT_REACHED`, `AI_UNAVAILABLE` (no key, refused, or off), `AI_BUSY` (Google is
+down or over its rate limit), `AI_NO_ANSWER`, `AI_TOO_LONG`, `AUDIO_INVALID`.
+
+Set `GEMINI_API_KEY` (and `GEMINI_MODEL`, default `gemini-3.5-flash-lite`). **Use a paid-tier key for real users:** a free-tier
+key allows 15 requests a minute for everyone together, and Google may use what is sent to improve its products.
 
 ### Courses
 

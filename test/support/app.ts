@@ -13,6 +13,8 @@ process.env.METRICS_TOKEN = 'test-metrics-token-0123456789abcdef'
 // Never call Chapa from tests: payment tests replace the Chapa client, and no background job reaches it.
 process.env.CHAPA_SECRET_KEY = ''
 process.env.CHAPA_WEBHOOK_SECRET = 'test-webhook-secret'
+// Never call Gemini from tests: assistant tests replace the client.
+process.env.GEMINI_API_KEY = ''
 // Files go to the local s3mock from docker-compose (it accepts any keys), never to real storage.
 process.env.S3_ENDPOINT = 'http://127.0.0.1:9090'
 process.env.S3_BUCKET = 'meriboost-receipts'

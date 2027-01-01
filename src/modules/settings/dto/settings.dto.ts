@@ -9,10 +9,18 @@ export const updateSettingsSchema = z
     oneYearPriceSantim: santim(10_000_000),
     inviteRewardSantim: santim(1_000_000),
     youtubeRewardSantim: santim(1_000_000),
-    youtubeChannelId: z.string().trim().regex(/^UC[\w-]{22}$/, 'Use the channel id, which starts with UC (24 characters).').nullable(),
-    youtubeChannelName: z.string().trim().min(1).max(100).nullable(),
     adPoints: z.number().int().min(1).max(1_000),
     adsPerDay: z.number().int().min(0).max(100),
+    adsEnabled: z.boolean(),
+    youtubeEnabled: z.boolean(),
+    invitesEnabled: z.boolean(),
+    withdrawalsEnabled: z.boolean(),
+    aiEnabled: z.boolean(),
+    /** In total, not every day. */
+    aiFreeAsks: z.number().int().min(0).max(1_000),
+    aiPremiumPerDay: z.number().int().min(0).max(1_000),
+    /** null: no monthly limit. */
+    aiPremiumPerMonth: z.number().int().min(0).max(31_000).nullable(),
   })
   .partial()
   .strict()

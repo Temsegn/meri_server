@@ -774,12 +774,23 @@ model AppSettings {
   inviteRewardSantim   Int      @default(5000)
   /// Paid once for following the YouTube channel.
   youtubeRewardSantim  Int      @default(500)
-  /// Unset: YOUTUBE_CHANNEL_ID from the environment.
+  /// No longer read: channels are in YoutubeChannel. Drop both in a later migration.
   youtubeChannelId     String?
   youtubeChannelName   String?
   /// Points for one rewarded ad watched to the end.
   adPoints             Int      @default(10)
   adsPerDay            Int      @default(10)
+  /// Off: the server refuses it and the app hides it. Money already in wallets is not touched.
+  adsEnabled           Boolean  @default(true)
+  youtubeEnabled       Boolean  @default(true)
+  invitesEnabled       Boolean  @default(true)
+  withdrawalsEnabled   Boolean  @default(true)
+  /// The AI assistant. Free users get aiFreeAsks in total, not every day.
+  aiEnabled            Boolean  @default(true)
+  aiFreeAsks           Int      @default(5)
+  aiPremiumPerDay      Int      @default(10)
+  /// Unset: no monthly limit, only the daily one.
+  aiPremiumPerMonth    Int?
   updatedById          String?  @db.Uuid
   updatedAt            DateTime @updatedAt
 }
@@ -796,7 +807,19 @@ enum YoutubeCheckStatus {
   failed
 }
 
-/// Owned by the rewards module: a user's check that they follow the YouTube channel. Google tokens are never stored.
+/// Owned by the rewards module: a channel users can follow to earn. Turned off, never deleted.
+model YoutubeChannel {
+  /// YouTube's id, starting with UC.
+  id        String   @id
+  name      String
+  active    Boolean  @default(true)
+  /// Lowest first in the app.
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Owned by the rewards module: a user's check that they follow a YouTube channel, once per channel whatever the email. Google tokens are never stored.
 model YoutubeCheck {
   userId         String             @db.Uuid
   channelId      String
@@ -833,6 +856,25 @@ model PointEntry {
   createdAt DateTime       @default(now())
 
   @@index([userId, createdAt])
+}
+
+enum AiUsageKind {
+  /// A chat message or help with a note: counts toward the user's limit.
+  ask
+  /// Speech written down. The chat message that follows it is the ask.
+  transcription
+}
+
+/// Owned by the ai module: one request to the AI, for limits and cost. What was said is never stored.
+model AiUsage {
+  id           String      @id @default(uuid()) @db.Uuid
+  userId       String      @db.Uuid
+  kind         AiUsageKind
+  inputTokens  Int         @default(0)
+  outputTokens Int         @default(0)
+  createdAt    DateTime    @default(now())
+
+  @@index([userId, kind, createdAt])
 }
 
 enum PlatformEntryKind {

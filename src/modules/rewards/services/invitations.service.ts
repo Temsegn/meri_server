@@ -15,7 +15,7 @@ import { InviteCodeRepository } from '../repositories/invite-code.repository'
 /**
  * Inviting friends: each user shares a code, a new user enters it soon after joining, and when that new user first
  * buys Premium the inviter earns the invite reward (ETB 50 unless a super admin changed it), once per person invited.
- * Only Premium users get a code to share.
+ * Only Premium users get a code to share. Turned off, no code is shown or accepted, but friends already invited still pay.
  */
 @Injectable()
 export class InvitationsService {
@@ -32,6 +32,7 @@ export class InvitationsService {
 
   /** The user's code, made on first ask, and how their invitations went. Premium only. */
   async invite(userId: string) {
+    await this.requireOn()
     await this.subscriptions.requirePremium(userId)
     const [code, counts, settings] = await Promise.all([this.codeOf(userId), this.invitations.counts(userId), this.settings.current()])
     return { code, rewardSantim: settings.inviteRewardSantim, ...counts }
@@ -39,6 +40,7 @@ export class InvitationsService {
 
   /** Who invited this user. Only once, soon after joining and before buying Premium, so the reward follows a real invite. */
   async claim(userId: string, code: string) {
+    await this.requireOn()
     const inviter = await this.codes.owner(code)
     if (!inviter) throw RewardsErrors.unknownCode()
     if (inviter.userId === userId) throw RewardsErrors.ownCode()
@@ -48,7 +50,14 @@ export class InvitationsService {
     if (!(await this.invitations.create(userId, inviter.userId))) throw RewardsErrors.alreadyInvited()
   }
 
-  /** Called for every confirmed Premium payment; only an invited user's first one pays the inviter. */
+  private async requireOn() {
+    if (!(await this.settings.current()).invitesEnabled) throw RewardsErrors.invitesOff()
+  }
+
+  /**
+   * Called for every confirmed Premium payment; only an invited user's first one pays the inviter. Also when inviting
+   * is off: that reward was promised when the friend entered the code.
+   */
   async rewardInviter(invitedId: string) {
     const { inviteRewardSantim: amountSantim } = await this.settings.current()
     await this.prisma.$transaction(async (tx) => {

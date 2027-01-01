@@ -16,7 +16,8 @@ const startOfToday = () => {
 
 /**
  * Points for watching rewarded ads. The app only shows the ad: points are added when AdMob itself calls this server
- * with a signed reward, so an ad can't be claimed without being watched, or twice. Premium only, up to a daily limit.
+ * with a signed reward, so an ad can't be claimed without being watched, or twice. Premium only, up to a daily limit,
+ * and nothing while ads are turned off (points already earned stay).
  */
 @Injectable()
 export class AdRewardsService {
@@ -49,7 +50,11 @@ export class AdRewardsService {
       this.logger.warn(`Ad ${transactionId} skipped: not a Premium user`)
       return true
     }
-    const { adPoints, adsPerDay } = await this.settings.current()
+    const { adPoints, adsPerDay, adsEnabled } = await this.settings.current()
+    if (!adsEnabled) {
+      this.logger.warn(`Ad ${transactionId} skipped: ads are turned off`)
+      return true
+    }
     await this.prisma.$transaction(async (tx) => {
       await lock(tx, `ads:${userId}`)
       if ((await this.points.countSince(userId, 'ad_reward', startOfToday(), tx)) >= adsPerDay) return

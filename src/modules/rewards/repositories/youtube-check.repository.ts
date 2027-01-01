@@ -12,6 +12,26 @@ export class YoutubeCheckRepository {
     return db.youtubeCheck.findUnique({ where: { userId_channelId: { userId, channelId } } })
   }
 
+  /** All of a user's checks, one for each channel. */
+  ofUser(userId: string) {
+    return this.prisma.youtubeCheck.findMany({ where: { userId } })
+  }
+
+  /** How many users were verified and paid, by channel. */
+  async verifiedCounts() {
+    const rows = await this.prisma.youtubeCheck.groupBy({ by: ['channelId'], where: { rewardedAt: { not: null } }, _count: true })
+    return new Map(rows.map((row) => [row.channelId, row._count]))
+  }
+
+  verified(channelId: string, take: number) {
+    return this.prisma.youtubeCheck.findMany({
+      where: { channelId, rewardedAt: { not: null } },
+      orderBy: { rewardedAt: 'desc' },
+      take,
+      select: { userId: true, email: true, rewardSantim: true, rewardedAt: true },
+    })
+  }
+
   /** A new check replaces any unfinished one: only the latest state works. */
   start(userId: string, channelId: string, data: { email: string; stateHash: string; stateExpiresAt: Date }) {
     return this.prisma.youtubeCheck.upsert({

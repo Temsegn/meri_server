@@ -12,20 +12,29 @@ import { SubscriptionsService } from '../../subscriptions/services/subscriptions
 import { WalletService } from '../../wallet/services/wallet.service'
 import { YOUTUBE_STATE_MINUTES } from '../constants/rewards.constants'
 import { RewardsErrors } from '../constants/rewards.errors'
+import type { StartYoutubeDto } from '../dto/rewards.dto'
+import { YoutubeChannelRepository } from '../repositories/youtube-channel.repository'
 import { YoutubeCheckRepository } from '../repositories/youtube-check.repository'
 
-/** What the app shows on the YouTube card. */
+/** What the app shows for a channel. */
 export type YoutubeStatus = 'not_connected' | 'connecting' | YoutubeCheckStatus
 /** The page Google sends the user back to. */
 export type CallbackPage = { ok: boolean; title: string; message: string }
+
+/** A check waiting for Google counts only until it expires. */
+const statusOf = (check?: YoutubeCheck): YoutubeStatus => {
+  if (check?.status !== 'pending') return check?.status ?? 'not_connected'
+  return check.stateExpiresAt && check.stateExpiresAt > new Date() ? 'connecting' : 'not_connected'
+}
 
 /** PKCE: the verifier is derived from the state with APP_SECRET, so nothing secret needs storing between the two steps. */
 const verifierFor = (state: string) => digest('youtube-pkce', state)
 const challengeFor = (verifier: string) => createHash('sha256').update(verifier).digest('base64url')
 
-const PAGES: Record<'expired' | 'cancelled' | YoutubeCheckStatus, CallbackPage> = {
+const PAGES: Record<'expired' | 'cancelled' | 'off' | YoutubeCheckStatus, CallbackPage> = {
   expired: { ok: false, title: 'This link has expired', message: 'Go back to Meri and tap Check again.' },
   cancelled: { ok: false, title: 'Sign-in cancelled', message: 'Nothing was checked. Go back to Meri to try again.' },
+  off: { ok: false, title: 'Not available right now', message: 'Earning with YouTube is turned off for now. Nothing was checked. Go back to Meri.' },
   pending: { ok: false, title: 'Still checking', message: 'Go back to Meri.' },
   subscribed: { ok: true, title: 'You follow the channel', message: 'Your reward is in your Meri wallet. Go back to Meri.' },
   not_subscribed: { ok: false, title: 'Not subscribed yet', message: 'Subscribe to the channel on YouTube, then go back to Meri and check again.' },
@@ -35,7 +44,7 @@ const PAGES: Record<'expired' | 'cancelled' | YoutubeCheckStatus, CallbackPage> 
 }
 
 /**
- * Earning by following the YouTube channel. The user signs in with Google in the browser; this server alone talks to
+ * Earning by following YouTube channels, once for each. The user signs in with Google in the browser; this server alone talks to
  * Google, checks the account is the email they entered and that YouTube lists the subscription, then pays once.
  * Google tokens live only for the check and are revoked after it; the app never sees them.
  */
@@ -45,6 +54,7 @@ export class YoutubeService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly channels: YoutubeChannelRepository,
     private readonly checks: YoutubeCheckRepository,
     private readonly google: GoogleService,
     private readonly settings: SettingsService,
@@ -53,30 +63,36 @@ export class YoutubeService {
     private readonly audit: AuditService,
   ) {}
 
+  /** The channels on now, each with where this user stands on it. */
   async status(userId: string) {
-    const settings = await this.settings.current()
-    const channelId = settings.youtubeChannelId
-    const check = channelId ? await this.checks.find(userId, channelId) : null
-    const waiting = check?.status === 'pending' && check.stateExpiresAt && check.stateExpiresAt > new Date()
-    const status: YoutubeStatus = !check || (check.status === 'pending' && !waiting) ? 'not_connected' : waiting ? 'connecting' : check.status
+    const [settings, channels, checks] = await Promise.all([this.settings.current(), this.channels.active(), this.checks.ofUser(userId)])
     return {
-      available: Boolean(channelId && this.google.configured),
-      channel: channelId ? { id: channelId, name: settings.youtubeChannelName, url: `https://www.youtube.com/channel/${channelId}` } : null,
+      available: Boolean(settings.youtubeEnabled && channels.length && this.google.configured),
       rewardSantim: settings.youtubeRewardSantim,
-      status,
-      email: check?.email ?? null,
-      checkedAt: check?.checkedAt ?? null,
-      rewardedAt: check?.rewardedAt ?? null,
-      earnedSantim: check?.rewardSantim ?? 0,
+      earnedSantim: checks.reduce((sum, check) => sum + (check.rewardSantim ?? 0), 0),
+      channels: channels.map(({ id, name }) => {
+        const check = checks.find((one) => one.channelId === id)
+        return {
+          id,
+          name,
+          url: `https://www.youtube.com/channel/${id}`,
+          status: statusOf(check),
+          email: check?.email ?? null,
+          rewardedAt: check?.rewardedAt ?? null,
+          earnedSantim: check?.rewardSantim ?? 0,
+        }
+      }),
     }
   }
 
   /** Premium only. Returns Google's sign-in page for the app to open in the browser. */
-  async start(userId: string, email: string) {
+  async start(userId: string, { channelId, email }: StartYoutubeDto) {
+    if (!(await this.settings.current()).youtubeEnabled) throw RewardsErrors.youtubeUnavailable()
     await this.subscriptions.requirePremium(userId)
-    const { youtubeChannelId: channelId } = await this.settings.current()
     const client = this.google.client
-    if (!channelId || !client) throw RewardsErrors.youtubeUnavailable()
+    if (!client) throw RewardsErrors.youtubeUnavailable()
+    if (!(await this.channels.find(channelId))?.active) throw RewardsErrors.unknownChannel()
+    // Once per user and channel, whatever email they enter now.
     if ((await this.checks.find(userId, channelId))?.rewardedAt) throw RewardsErrors.youtubeRewarded()
     const state = randomToken()
     await this.checks.start(userId, channelId, { email, stateHash: sha256(state), stateExpiresAt: new Date(Date.now() + YOUTUBE_STATE_MINUTES * 60_000) })
@@ -87,6 +103,10 @@ export class YoutubeService {
   async callback(query: { state?: string; code?: string; error?: string }): Promise<CallbackPage> {
     const check = query.state ? await this.checks.takeState(sha256(query.state)) : null
     if (!check || !query.state) return PAGES.expired
+    if (!(await this.settings.current()).youtubeEnabled) {
+      await this.checks.finish(check.userId, check.channelId, 'failed')
+      return PAGES.off
+    }
     const client = this.google.client
     if (!client) return this.end(check, 'failed')
     if (query.error || !query.code) {

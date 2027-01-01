@@ -11,6 +11,7 @@ import { MetricsModule } from './metrics/metrics.module'
 import { AdmobModule } from './admob/admob.module'
 import { ChapaModule } from './chapa/chapa.module'
 import { GoogleModule } from './google/google.module'
+import { GeminiModule } from './gemini/gemini.module'
 import { PushModule } from './push/push.module'
 import { SyncModule } from './sync/sync.module'
 import { QueueModule } from './queue/queue.module'
@@ -23,7 +24,7 @@ import { StorageModule } from './storage/storage.module'
  * PIN tries) are kept in the database by the modules that own them, so they hold across servers.
  */
 @Module({
-  imports: [DatabaseModule, MetricsModule, AuditModule, SecurityModule, QueueModule, MailModule, PushModule, SyncModule, ChapaModule, GoogleModule, AdmobModule, StorageModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 600 }])],
+  imports: [DatabaseModule, MetricsModule, AuditModule, SecurityModule, QueueModule, MailModule, PushModule, SyncModule, ChapaModule, GoogleModule, GeminiModule, AdmobModule, StorageModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 600 }])],
   controllers: [HealthController],
   providers: [
     { provide: APP_FILTER, useClass: ErrorFilter },

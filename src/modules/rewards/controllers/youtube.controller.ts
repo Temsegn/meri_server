@@ -14,7 +14,7 @@ main{max-width:340px;margin:24px;padding:28px;background:#fff;border:1px solid #
 b{display:block;font-size:40px;color:${ok ? '#2f8f5b' : '#c0583c'}}h1{font-size:20px;margin:12px 0 8px}p{margin:0;color:#4f6f68;line-height:1.5}</style>
 </head><body><main><b>${ok ? '✓' : '!'}</b><h1>${title}</h1><p>${message}</p></main></body></html>`
 
-/** Earning by following the Meri YouTube channel, checked with Google. Premium only. */
+/** Earning by following YouTube channels, checked with Google. Premium only. */
 @ApiTags('App: Rewards')
 @Controller('rewards/youtube')
 export class YoutubeController {
@@ -30,7 +30,7 @@ export class YoutubeController {
   @ApiBearerAuth()
   @Post('start')
   start(@CurrentUser() user: AccessUser, @ZodBody(startYoutubeSchema) body: StartYoutubeDto) {
-    return this.youtube.start(user.userId, body.email)
+    return this.youtube.start(user.userId, body)
   }
 
   @ApiExcludeEndpoint()

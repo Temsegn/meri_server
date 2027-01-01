@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common'
 import { CoreModule } from './core/core.module'
+import { AiModule } from './modules/ai/ai.module'
 import { AuthModule } from './modules/auth/auth.module'
 import { FinanceModule } from './modules/finance/finance.module'
 import { FoodModule } from './modules/food/food.module'
@@ -18,5 +19,5 @@ import { SubscriptionsModule } from './modules/subscriptions/subscriptions.modul
 import { TasksModule } from './modules/tasks/tasks.module'
 import { UsersModule } from './modules/users/users.module'
 
-@Module({ imports: [CoreModule, UsersModule, AuthModule, NotificationsModule, HabitsModule, TasksModule, NotesModule, RemindersModule, FinanceModule, FoodModule, FilesModule, VaultModule, SubscriptionsModule, PaymentsModule, WalletModule, RewardsModule, CoursesModule, SettingsModule] })
+@Module({ imports: [CoreModule, UsersModule, AuthModule, NotificationsModule, HabitsModule, TasksModule, NotesModule, RemindersModule, FinanceModule, FoodModule, FilesModule, VaultModule, SubscriptionsModule, PaymentsModule, WalletModule, RewardsModule, CoursesModule, AiModule, SettingsModule] })
 export class AppModule {}

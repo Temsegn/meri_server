@@ -2,17 +2,16 @@ import { Injectable } from '@nestjs/common'
 import type { AppSettings } from '@prisma/client'
 import type { AccessUser } from '../../../core/access/access'
 import { AuditService } from '../../../core/audit/audit.service'
-import { env } from '../../../core/config/env'
 import { PrismaService } from '../../../core/database/prisma.service'
 import { SETTINGS_CACHE_MS } from '../constants/settings.constants'
 import type { UpdateSettingsDto } from '../dto/settings.dto'
 import { AppSettingsRepository } from '../repositories/app-settings.repository'
 
-export type Settings = Omit<AppSettings, 'id'>
+export type Settings = Omit<AppSettings, 'id' | 'youtubeChannelId' | 'youtubeChannelName'>
 
 /**
  * Prices, rewards and limits that super admins set. Read often, changed rarely, so each server keeps a copy for a
- * short while. The YouTube channel falls back to YOUTUBE_CHANNEL_ID / YOUTUBE_CHANNEL_NAME.
+ * short while.
  */
 @Injectable()
 export class SettingsService {
@@ -42,12 +41,7 @@ export class SettingsService {
     return this.remember(saved)
   }
 
-  private remember({ id: _id, ...row }: AppSettings) {
-    const settings = {
-      ...row,
-      youtubeChannelId: row.youtubeChannelId ?? env.YOUTUBE_CHANNEL_ID ?? null,
-      youtubeChannelName: row.youtubeChannelName ?? env.YOUTUBE_CHANNEL_NAME ?? null,
-    }
+  private remember({ id: _id, youtubeChannelId: _channelId, youtubeChannelName: _channelName, ...settings }: AppSettings) {
     this.cached = { settings, until: Date.now() + SETTINGS_CACHE_MS }
     return settings
   }

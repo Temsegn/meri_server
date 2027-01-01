@@ -5,7 +5,7 @@ import { ZodBody } from '../../../core/http/zod-body'
 import { type UpdateSettingsDto, updateSettingsSchema } from '../dto/settings.dto'
 import { SettingsService } from '../services/settings.service'
 
-/** Super admins: Premium prices, earning rewards, ad points and limits, the YouTube channel. Every change is audited. */
+/** Super admins: Premium prices, earning rewards, ad points and limits, AI limits, and what is on or off. Every change is audited. */
 @ApiTags('Admin: Settings')
 @ApiBearerAuth()
 @SuperAdmin()

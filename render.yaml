@@ -23,6 +23,9 @@ services:
         generateValue: true
       - key: CHAPA_SECRET_KEY
         sync: false
+      # The assistant. Use a paid-tier Google key; empty, the assistant is off.
+      - key: GEMINI_API_KEY
+        sync: false
       # Sign-in codes and admin links go by email. SMTP of any provider, for example
       # smtps://LOGIN:KEY@smtp-relay.brevo.com:465 (Brevo, 300 a day free) or smtps://resend:KEY@smtp.resend.com:465.
       - key: SMTP_URL

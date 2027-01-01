@@ -1,6 +1,7 @@
 import { ConsoleLogger } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import type { NestExpressApplication } from '@nestjs/platform-express'
+import { json } from 'express'
 import helmet from 'helmet'
 import { AppModule } from './app.module'
 import { env } from './core/config/env'
@@ -17,6 +18,8 @@ export async function createApp() {
   // One proxy (Render's load balancer) sits in front, so req.ip is the caller's address.
   app.set('trust proxy', 1)
   app.use(helmet())
+  // The assistant is sent the conversation and a summary of the user's data; Amharic takes 3 bytes a letter.
+  app.use('/api/v1/assistant', json({ limit: '512kb' }))
   app.useBodyParser('json', { limit: '100kb' })
   app.enableCors({ origin: env.CORS_ORIGINS, credentials: false })
   app.setGlobalPrefix('api/v1')

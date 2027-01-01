@@ -18,6 +18,7 @@ import { WithdrawalSettled } from '../events/withdrawal-settled.event'
 import { WalletEntryRepository } from '../repositories/wallet-entry.repository'
 import { PlatformEntryRepository } from '../repositories/platform-entry.repository'
 import { WithdrawalRepository } from '../repositories/withdrawal.repository'
+import { SettingsService } from '../../settings/services/settings.service'
 import { UsersService } from '../../users/services/users.service'
 import { WalletCheck } from './wallet-check.service'
 
@@ -52,10 +53,12 @@ export class WithdrawalsService {
     private readonly audit: AuditService,
     private readonly platform: PlatformEntryRepository,
     private readonly users: UsersService,
+    private readonly settings: SettingsService,
   ) {}
 
+  /** Refused while payouts are off, so no new withdrawal starts; those already made are still sent, settled and refunded. */
   async banks() {
-    if (!this.chapa.payoutsEnabled) throw WalletErrors.unavailable()
+    if (!this.chapa.payoutsEnabled || !(await this.settings.current()).withdrawalsEnabled) throw WalletErrors.unavailable()
     if (!this.bankList || Date.now() - this.bankList.at > BANKS_TTL_MS) {
       const banks = (await this.chapa.banks()).filter((bank) => placeOf(bank.name) >= 0).sort((a, b) => placeOf(a.name) - placeOf(b.name))
       this.bankList = { banks, at: Date.now() }

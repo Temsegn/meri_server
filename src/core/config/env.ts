@@ -55,9 +55,9 @@ const schema = z.object({
   GOOGLE_CLIENT_SECRET: optionalText,
   /** This server's callback, registered with Google: https://<host>/api/v1/rewards/youtube/callback */
   GOOGLE_REDIRECT_URI: optionalUrl,
-  /** The channel users follow to earn, until a super admin sets one (starts with UC). */
-  YOUTUBE_CHANNEL_ID: optionalText,
-  YOUTUBE_CHANNEL_NAME: optionalText,
+  /** Google Gemini, for the assistant. Secret: only this server has it, never the app. Unset: the assistant is off. */
+  GEMINI_API_KEY: optionalText,
+  GEMINI_MODEL: z.preprocess(unsetIfEmpty, z.string().trim().min(1).default('gemini-3.5-flash-lite')),
   /** S3-compatible file storage (Cloudflare R2 in production: https://<account>.r2.cloudflarestorage.com). Unset: Files is off. */
   S3_ENDPOINT: optionalUrl,
   S3_REGION: z.string().default('auto'),

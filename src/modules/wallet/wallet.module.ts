@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common'
+import { SettingsModule } from '../settings/settings.module'
 import { UsersModule } from '../users/users.module'
 import { AdminPlatformController } from './controllers/admin-platform.controller'
 import { AdminWithdrawalsController } from './controllers/admin-withdrawals.controller'
@@ -14,7 +15,7 @@ import { WalletService } from './services/wallet.service'
 import { WithdrawalsService } from './services/withdrawals.service'
 
 @Module({
-  imports: [UsersModule],
+  imports: [UsersModule, SettingsModule],
   controllers: [WalletController, AdminWithdrawalsController, AdminPlatformController],
   providers: [WalletEntryRepository, WithdrawalRepository, PlatformEntryRepository, PlatformLedger, WalletService, WalletCheck, WithdrawalsService, AdminWithdrawalsService, PayoutJobs],
   exports: [WalletService, WalletCheck, PlatformLedger],
