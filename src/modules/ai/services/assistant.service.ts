@@ -6,12 +6,12 @@ import { SettingsService } from '../../settings/services/settings.service'
 import { ACTION_ARGUMENTS, ASSISTANT_TOOLS, DELETES, REPLY } from '../constants/actions'
 import { CHAT, MAX_DATA_CHARS, NOTE, SPEECH } from '../constants/ai.constants'
 import { AiErrors } from '../constants/ai.errors'
-import { CHAT_SYSTEM, chatContext, confirmDeletes, isAmharic, noteSystem, TRANSCRIPT_SCHEMA, transcribePrompt } from '../constants/prompts'
+import { CHAT_SYSTEM, chatContext, confirmDeletes, isAmharic, noteSystem, takenTimes, TRANSCRIPT_SCHEMA, transcribePrompt } from '../constants/prompts'
 import type { ChatDto, NoteDto } from '../dto/ai.dto'
 import { AiLimitsService } from './ai-limits.service'
 
 /** Dropped first, in this order, when there is too much app data to send. */
-const LEAST_NEEDED = ['notes', 'clothes', 'contacts', 'foods', 'upcomingTasks', 'finance', 'habits', 'alarms', 'overdueTasks', 'memories', 'reviewToday', 'mealsTomorrow', 'mealsToday', 'tasksToday', 'habitsToday'] as const
+const LEAST_NEEDED = ['notes', 'clothes', 'contacts', 'foods', 'pastTasks', 'upcomingTasks', 'finance', 'habits', 'alarms', 'overdueTasks', 'memories', 'reviewToday', 'mealsTomorrow', 'mealsToday', 'tasksToday', 'habitsToday'] as const
 
 /** The app data as JSON, within MAX_DATA_CHARS. What was left out is named, so Meri says so and doesn't guess. */
 export function appData(context: ChatDto['context']) {
@@ -51,7 +51,7 @@ export class AssistantService {
     const answer = await this.ask(userId, 'ask', {
       system: CHAT_SYSTEM,
       contents: [
-        { role: 'user', parts: [{ text: chatContext({ today, now, language, voice, data: appData(context), lastMessage: messages.at(-1)?.text ?? '' }) }] },
+        { role: 'user', parts: [{ text: chatContext({ today, now, language, voice, data: appData(context), lastMessage: messages.at(-1)?.text ?? '', taken: takenTimes(today, context) }) }] },
         ...messages.map(({ role, text }) => ({ role: role === 'user' ? ('user' as const) : ('model' as const), parts: [{ text }] })),
       ],
       tools: ASSISTANT_TOOLS,
@@ -68,7 +68,8 @@ export class AssistantService {
     const deletes = actions.filter((action) => DELETES.has(action.name)).length
     const justAsked = /[?፧]\s*$/.test(messages.at(-2)?.text ?? '')
     if (deletes > 1 && !justAsked) return { reply: confirmDeletes(deletes, isAmharic(messages.at(-1)?.text ?? '')), actions: [], usage: left }
-    return { reply: (typeof said === 'string' ? said : answer.text).trim(), actions, usage: left }
+    return { // The model sometimes writes a line break as the two characters \n.
+      reply: (typeof said === 'string' ? said : answer.text).replaceAll('\\n', '\n').trim(), actions, usage: left }
   }
 
   async transcribe(userId: string, audio: Buffer, phrases: string[]) {

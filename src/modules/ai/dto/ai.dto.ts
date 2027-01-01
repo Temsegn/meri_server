@@ -17,6 +17,7 @@ const contextSchema = z.object({
   habits: data,
   overdueTasks: data,
   upcomingTasks: data,
+  pastTasks: data,
   alarms: data,
   finance: data,
   mealsToday: data,

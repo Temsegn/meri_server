@@ -20,6 +20,7 @@ const priority = oneOf('high', 'medium', 'low')
 const method = oneOf('cash', 'bank', 'mobile', 'other')
 const slot = oneOf('breakfast', 'lunch', 'dinner', 'snack', 'drink')
 const contactCategory = oneOf('Personal', 'Family', 'Friends', 'Work', 'Business', 'Clients', 'Other')
+const clothingCategory = oneOf('Shirt', 'T-shirt', 'Sweater', 'Jacket', 'Trousers', 'Jeans', 'Shoes', 'Accessories')
 const memoryCategory = oneOf('about', 'work', 'food', 'health', 'habits', 'goals', 'people', 'other')
 const habitCategory = oneOf('Health', 'Fitness', 'Mind', 'Learning', 'Productivity', 'Finance', 'Social', 'Other')
 
@@ -27,7 +28,7 @@ const action = (name: string, description: string, properties: Record<string, Fi
 
 const ACTIONS = [
   action('create_task', 'Add a task to the plan, today or later.', { title: text(), date, time, priority, category: text(), notes: text(), reminder: yes(), important: yes() }, ['title', 'date']),
-  action('update_task', 'Change a task, move it, or mark it done or not done.', { taskId: text(), title: text(), date, time, priority, important: yes(), done: yes() }, ['taskId']),
+  action('update_task', 'Change a task, move it, or mark it done or not done.', { taskId: text(), title: text(), date, time: text('24-hour HH:mm, or "none" to remove it'), priority, category: text(), notes: text(), reminder: yes(), important: yes(), done: yes() }, ['taskId']),
   action('delete_task', 'Delete a task.', { taskId: text() }, ['taskId']),
   action('save_daily_review', 'Save the review of a day.', { date, completed: text(), missed: text(), wentWell: text(), improve: text() }),
   action(
@@ -58,16 +59,37 @@ const ACTIONS = [
     { type: oneOf('expense', 'income'), amount: number(), category: text('One of the user’s own categories when one fits'), description: text(), date, method, note: text() },
     ['type', 'amount', 'category'],
   ),
+  action(
+    'update_transaction',
+    'Correct a transaction. Send only what changes.',
+    { transactionId: text(), type: oneOf('expense', 'income'), amount: number(), category: text(), description: text(), date, method, note: text() },
+    ['transactionId'],
+  ),
   action('delete_transaction', 'Delete a transaction.', { transactionId: text() }, ['transactionId']),
   action('set_budget', 'Set the monthly limit for a spending category.', { category: text(), amount: number(), month: whole('1–12'), year: whole() }, ['category', 'amount']),
+  action('delete_budget', 'Delete the budget of a category.', { category: text(), month: whole('1–12'), year: whole() }, ['category']),
   action(
     'add_loan',
     'Record money lent to someone or borrowed from someone. Ask who it is if the user didn’t say.',
     { direction: oneOf('lent', 'borrowed'), person: text('The person’s name, as the user said it'), amount: number(), date, dueDate: date, method, note: text() },
     ['direction', 'person', 'amount'],
   ),
+  action(
+    'update_loan',
+    'Correct a loan. Money paid back is record_loan_payment, not this.',
+    { loanId: text(), direction: oneOf('lent', 'borrowed'), person: text(), amount: number('The whole loan'), date, dueDate: text('YYYY-MM-DD, or "none" to remove it'), note: text() },
+    ['loanId'],
+  ),
+  action('delete_loan', 'Delete a loan and its payments.', { loanId: text() }, ['loanId']),
   action('record_loan_payment', 'Record money paid back on a loan.', { loanId: text(), amount: number(), date, method }, ['loanId', 'amount']),
   action('add_food', 'Add a food to the user’s foods.', { name: text(), description: text(), calories: whole(), protein: whole(), carbs: whole(), fat: whole(), slots: list(slot) }, ['name']),
+  action(
+    'update_food',
+    'Change one of the user’s foods.',
+    { foodId: text(), name: text(), description: text(), calories: whole(), protein: whole(), carbs: whole(), fat: whole(), slots: list(slot), favorite: yes() },
+    ['foodId'],
+  ),
+  action('delete_food', 'Delete a food from the user’s foods.', { foodId: text() }, ['foodId']),
   action('plan_meal', 'Plan one of the user’s foods for a meal.', { foodId: text(), slot, date, time }, ['foodId', 'slot', 'date']),
   action('remove_meal', 'Remove a planned meal.', { slot, date }, ['slot', 'date']),
   action('mark_meal_eaten', 'Mark one of today’s planned meals as eaten or not.', { slot, eaten: yes() }, ['slot', 'eaten']),
@@ -80,10 +102,11 @@ const ACTIONS = [
     ['contactId'],
   ),
   action('delete_contact', 'Delete a contact.', { contactId: text() }, ['contactId']),
-  action('set_alarm', 'Set an alarm that rings. There is no snooze.', { time, label: text(), days: weekdays }, ['time']),
+  action('set_alarm', 'Set an alarm that rings at the next time the clock shows `time`, or on `days` every week. For one date after tomorrow use create_task with a time: it rings too. There is no snooze.', { time, label: text(), days: weekdays }, ['time']),
   action('update_alarm', 'Change an alarm, or turn it on or off. “Turn off”, “stop” and “አጥፋ” mean on: false, not delete.', { alarmId: text(), time, label: text(), days: weekdays, on: yes() }, ['alarmId']),
   action('delete_alarm', 'Delete an alarm, only when the user says delete or remove (ሰርዝ).', { alarmId: text() }, ['alarmId']),
-  action('add_clothing', 'Add a piece of clothing.', { name: text(), category: oneOf('Shirt', 'T-shirt', 'Sweater', 'Jacket', 'Trousers', 'Jeans', 'Shoes', 'Accessories') }, ['name', 'category']),
+  action('add_clothing', 'Add a piece of clothing.', { name: text(), category: clothingCategory }, ['name', 'category']),
+  action('update_clothing', 'Change a piece of clothing.', { clothingId: text(), name: text(), category: clothingCategory }, ['clothingId']),
   action('plan_outfit', 'Plan what to wear on a day, from the user’s clothes.', { date, clothingIds: list(text()), reminder: time }, ['date', 'clothingIds']),
   action('delete_clothing', 'Delete a piece of clothing.', { clothingId: text() }, ['clothingId']),
   action(
@@ -114,4 +137,4 @@ export const ASSISTANT_TOOLS: GeminiTool[] = [
 export const ACTION_ARGUMENTS = new Map(ACTIONS.map(({ name, properties }) => [name, new Set(Object.keys(properties))]))
 
 /** Actions that take something away. Several in one answer need the user's yes first. */
-export const DELETES = new Set(['delete_task', 'delete_habit', 'delete_note', 'delete_transaction', 'delete_contact', 'delete_alarm', 'delete_clothing', 'remove_meal', 'forget'])
+export const DELETES = new Set(['delete_task', 'delete_habit', 'delete_note', 'delete_transaction', 'delete_budget', 'delete_loan', 'delete_food', 'delete_contact', 'delete_alarm', 'delete_clothing', 'remove_meal', 'forget'])

@@ -101,6 +101,19 @@ test('chat: Amharic gets an Amharic reply, with the days ahead and their Ethiopi
   assert.match(gemini.asked[0].system, /2→08:00/)
 })
 
+test('chat: the times already taken are shown on their day, and line breaks arrive as line breaks', async () => {
+  const user = await helpers.register()
+  gemini.answer = async () => ({ ...ANSWER, calls: [{ name: 'reply', args: { text: 'Your day:\\n- 08:00 Gym' } }] })
+  const context = {
+    tasksToday: [{ title: 'Done one', time: '09:00', done: true }, { title: 'Gym', time: '18:00' }, null],
+    upcomingTasks: [{ title: 'Meeting', date: '2027-01-02', time: '10:00' }, { title: 'No time', date: '2027-01-02' }],
+  }
+  const res = await chat(user.accessToken, body('plan tomorrow', { context }))
+  assert.equal(res.data.reply, 'Your day:\n- 08:00 Gym')
+  assert.match(sentData(), /today — already taken: 18:00 Gym\n/)
+  assert.match(sentData(), /tomorrow — already taken: 10:00 Meeting\n/)
+})
+
 test('chat: too much app data is trimmed, and a long Amharic conversation fits', async () => {
   const user = await helpers.register()
   const long = 'ሰላም '.repeat(1_000).trim()
