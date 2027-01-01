@@ -27,7 +27,8 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       # Sign-in codes and admin links go by email. SMTP of any provider, for example
-      # smtps://LOGIN:KEY@smtp-relay.brevo.com:465 (Brevo, 300 a day free) or smtps://resend:KEY@smtp.resend.com:465.
+      # smtp://LOGIN:KEY@smtp-relay.brevo.com:2525?requireTLS=true (Brevo, 300 a day free; write the @ in LOGIN as %40).
+      # Render's free plan blocks ports 25, 465 and 587, so Gmail's SMTP only works on a paid plan.
       - key: SMTP_URL
         sync: false
       # A sender address the provider has verified.

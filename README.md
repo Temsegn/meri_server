@@ -245,8 +245,8 @@ Meri pays Chapa's payout fee.
 |---|---|---|
 | `GET /rewards/ways` | | `ads`, `youtube`, `invites`, `withdrawals`: what super admins have on. The app hides what is off |
 | `GET /rewards/invite` | | `code` (7 characters, made on first ask), `rewardSantim` (5000), `invited`, `rewarded` |
-| `GET /rewards/youtube` | | `available`, `rewardSantim` (for each channel), `earnedSantim`, `channels`: `id`, `name`, `url`, `status`, `email`, `earnedSantim` |
-| `POST /rewards/youtube/start` | `channelId`, `email` (Gmail) | `authUrl`: Google's sign-in. Google confirms the account and the subscription, then the reward is paid **once for each user and channel**, whatever email is used, and once for each Google account and channel. 409 `YOUTUBE_ALREADY_REWARDED`, 404 `CHANNEL_NOT_FOUND` |
+| `GET /rewards/youtube` | | `available`, `rewardSantim` (for each channel), `earnedSantim`, `channels`: `id`, `name`, `handle` and `imageUrl` (from YouTube, at the first check, then weekly; null before that), `url`, `status`, `email`, `earnedSantim` |
+| `POST /rewards/youtube/start` | `channelId` | `authUrl`: Google's sign-in, with any Google account. Google confirms the account and the subscription, then the reward is paid **once for each user and channel**, whatever account is used, and once for each Google account and channel. 409 `YOUTUBE_ALREADY_REWARDED`, 404 `CHANNEL_NOT_FOUND` |
 | `GET /admin/youtube-channels` | (super admin) | `items`: every channel with `verified`, how many users were paid |
 | `PUT /admin/youtube-channels/:id` | (super admin) `name`, `active`, `position` | adds or changes a channel (`:id` starts with UC). Turn it off with `active: false`; audited |
 | `GET /admin/youtube-channels/:id/subscribers` | (super admin) | `items`: latest 500 `userId`, `email`, `rewardSantim`, `rewardedAt` |
@@ -261,7 +261,7 @@ Meri pays Chapa's payout fee.
 ### Meri Assistant (Google Gemini)
 
 Only this server talks to Google: the key never goes in the app. The server answers with words and **actions**; the phone
-checks and runs them on its own data (`assistant_actions.dart`; the same names and arguments are in
+checks and runs them at once on its own data, lists them with Undo, and asks first only before deleting (`assistant_actions.dart`; the same names and arguments are in
 `src/modules/ai/constants/actions.ts`). Saved passwords are never sent, and no question or answer is stored or logged: only
 a count with the tokens used (`AiUsage`).
 

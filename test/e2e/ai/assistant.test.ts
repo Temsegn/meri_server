@@ -125,15 +125,14 @@ test('chat: too much app data is trimmed, and a long Amharic conversation fits',
   assert.match(sentData(), /Gym/)
 })
 
-test('chat: deleting several things waits for the user’s yes', async () => {
+test('chat: a note the app writes about a card never comes back as words, and deletions go to the phone, which asks', async () => {
   const user = await helpers.register()
   const both = [{ name: 'delete_task', args: { taskId: 't1' } }, { name: 'delete_task', args: { taskId: 't2' } }]
-  gemini.answer = async () => ({ ...ANSWER, calls: [...ANSWER.calls, ...both] })
-  const first = await chat(user.accessToken, body('ሁሉንም ተግባራት ሰርዝ'))
-  assert.deepEqual(first.data.actions, [])
-  assert.match(first.data.reply, /2 ነገሮችን.*\?$/)
-  const messages = [{ role: 'user', text: 'ሁሉንም ተግባራት ሰርዝ' }, { role: 'assistant', text: first.data.reply }, { role: 'user', text: 'አዎ' }]
-  assert.deepEqual((await chat(user.accessToken, { ...body(), messages })).data.actions, both)
+  const text = 'I can delete these two:\n[Card: delete_task{"taskId":"t1","days":[1,2]}. The user has not answered yet.]'
+  gemini.answer = async () => ({ ...ANSWER, calls: [{ name: 'reply', args: { text } }, ...both] })
+  const res = await chat(user.accessToken, body('ሁሉንም ተግባራት ሰርዝ'))
+  assert.equal(res.data.reply, 'I can delete these two:')
+  assert.deepEqual(res.data.actions, both)
 })
 
 test('limits: free questions are counted in total, and the limit holds when many are sent at once', async () => {

@@ -4,7 +4,7 @@ import { after, before, beforeEach, test } from 'node:test'
 import { admobVerifier } from '../../../src/core/admob/admob'
 import { AdmobService } from '../../../src/core/admob/admob.service'
 import { PrismaService } from '../../../src/core/database/prisma.service'
-import { type GoogleAccount, type GoogleClient, GoogleRefused } from '../../../src/core/google/google'
+import { type ChannelDetails, type GoogleAccount, type GoogleClient, GoogleRefused } from '../../../src/core/google/google'
 import { GoogleService } from '../../../src/core/google/google.service'
 import { InvitationsService } from '../../../src/modules/rewards/services/invitations.service'
 import { adminHelpers } from '../../support/admin'
@@ -23,14 +23,16 @@ let adminToken: string
 
 /** A fake Google: who signs in, whether they follow the channel, and what was asked. */
 const google = {
-  account: { id: 'g-1', email: 'abebe@gmail.com', emailVerified: true } as GoogleAccount,
+  account: { id: 'g-1', email: 'abebe@gmail.com' } as GoogleAccount,
   follows: true,
+  details: { handle: '@merigo', imageUrl: 'https://yt3.ggpht.com/m.jpg' } as ChannelDetails,
+  described: 0,
   refuse: false,
   exchanged: [] as { code: string; verifier: string }[],
   revoked: [] as string[],
 }
 const fakeClient: GoogleClient = {
-  authUrl: ({ state, codeChallenge, loginHint }) => `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ state, code_challenge: codeChallenge, login_hint: loginHint ?? '' })}`,
+  authUrl: ({ state, codeChallenge }) => `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ state, code_challenge: codeChallenge })}`,
   exchange: async (code, verifier) => {
     google.exchanged.push({ code, verifier })
     if (google.refuse) throw new GoogleRefused('Google refused the sign-in code (HTTP 400).')
@@ -38,6 +40,10 @@ const fakeClient: GoogleClient = {
   },
   account: async () => google.account,
   follows: async () => google.follows,
+  channel: async () => {
+    google.described++
+    return google.details
+  },
   revoke: async (token) => void google.revoked.push(token),
 }
 
@@ -61,7 +67,7 @@ before(async () => {
   Object.defineProperty(provider(api, 'core/google/google.service', GoogleService), 'client', { value: fakeClient })
   Object.defineProperty(provider(api, 'core/admob/admob.service', AdmobService), 'verifier', { value: admobVerifier(adKeys) })
 })
-beforeEach(() => Object.assign(google, { account: { id: `g-${randomUUID()}`, email: 'abebe@gmail.com', emailVerified: true }, follows: true, refuse: false, exchanged: [], revoked: [] }))
+beforeEach(() => Object.assign(google, { account: { id: `g-${randomUUID()}`, email: 'abebe@gmail.com' }, follows: true, described: 0, refuse: false, exchanged: [], revoked: [] }))
 after(async () => {
   await settings(DEFAULTS)
   await api.app.close()
@@ -74,7 +80,7 @@ async function premiumUser() {
   return user
 }
 const youtube = (token: string) => api.call('GET', '/rewards/youtube', undefined, token)
-const start = (token: string, email = 'Abebe@Gmail.com', channelId = CHANNEL) => api.call('POST', '/rewards/youtube/start', { channelId, email }, token)
+const start = (token: string, channelId = CHANNEL) => api.call('POST', '/rewards/youtube/start', { channelId }, token)
 /** One channel as the user sees it. */
 const channel = async (token: string, id = CHANNEL) => (await youtube(token)).data.channels.find((one: { id: string }) => one.id === id)
 const saveChannel = (id: string, body: object, token = adminToken) => admins.call('PUT', `/admin/youtube-channels/${id}`, body, token)
@@ -83,7 +89,7 @@ const callback = (query: Record<string, string>) => api.call('GET', `/rewards/yo
 const wallet = async (token: string) => (await api.call('GET', '/wallet', undefined, token)).data
 /** Start, then come back from Google with a code. */
 async function check(token: string, channelId = CHANNEL) {
-  const started = await start(token, undefined, channelId)
+  const started = await start(token, channelId)
   assert.equal(started.status, 201, JSON.stringify(started.data))
   return callback({ state: stateOf(started.data.authUrl), code: randomUUID() })
 }
@@ -113,21 +119,19 @@ test('youtube: free users are asked to upgrade; only a channel on the list can b
   const free = await helpers.register()
   assert.equal(errorCode(await start(free.accessToken)), 'PREMIUM_REQUIRED')
   const premium = await premiumUser()
-  assert.equal(errorCode(await start(premium.accessToken, undefined, SECOND)), 'CHANNEL_NOT_FOUND', 'turned off')
-  assert.equal(errorCode(await start(premium.accessToken, undefined, 'UCmeriMeriMeriMeriMeri99')), 'CHANNEL_NOT_FOUND')
+  assert.equal(errorCode(await start(premium.accessToken, SECOND)), 'CHANNEL_NOT_FOUND', 'turned off')
+  assert.equal(errorCode(await start(premium.accessToken, 'UCmeriMeriMeriMeriMeri99')), 'CHANNEL_NOT_FOUND')
   assert.equal(await channel(premium.accessToken, SECOND), undefined)
-  assert.equal(errorCode(await start(premium.accessToken, 'not an email')), 'VALIDATION')
+  assert.equal(errorCode(await start(premium.accessToken, 'not a channel')), 'VALIDATION')
 })
 
-test('youtube: a subscribed account matching the email earns the reward once, audited; tokens are revoked', async () => {
+test('youtube: a subscribed account, any the user likes, earns the reward once, audited; tokens are revoked', async () => {
   const user = await premiumUser()
   const before = (await youtube(user.accessToken)).data
   assert.deepEqual([before.available, before.rewardSantim, before.earnedSantim], [true, 500, 0])
-  assert.deepEqual(before.channels, [{ id: CHANNEL, name: 'Meri', url: `https://www.youtube.com/channel/${CHANNEL}`, status: 'not_connected', email: null, rewardedAt: null, earnedSantim: 0 }])
+  assert.deepEqual(before.channels, [{ id: CHANNEL, name: 'Meri', handle: null, imageUrl: null, url: `https://www.youtube.com/channel/${CHANNEL}`, status: 'not_connected', email: null, rewardedAt: null, earnedSantim: 0 }])
 
   const started = await start(user.accessToken)
-  const authUrl = new URL(started.data.authUrl)
-  assert.equal(authUrl.searchParams.get('login_hint'), 'abebe@gmail.com')
   assert.equal((await channel(user.accessToken)).status, 'connecting')
   const state = stateOf(started.data.authUrl)
   const page = await callback({ state, code: 'code-1' })
@@ -139,7 +143,8 @@ test('youtube: a subscribed account matching the email earns the reward once, au
   assert.equal(google.exchanged[0].verifier.length, 64, 'PKCE verifier sent with the code')
 
   const after = await channel(user.accessToken)
-  assert.deepEqual([after.status, after.earnedSantim, Boolean(after.rewardedAt)], ['subscribed', 500, true])
+  assert.deepEqual([after.status, after.earnedSantim, Boolean(after.rewardedAt), after.email], ['subscribed', 500, true, 'abebe@gmail.com'])
+  assert.deepEqual([after.handle, after.imageUrl], ['@merigo', 'https://yt3.ggpht.com/m.jpg'], 'the channel’s own name and picture, from YouTube')
   const { balanceSantim, verified, entries } = await wallet(user.accessToken)
   assert.equal(balanceSantim, 500)
   assert.equal(verified, true, 'a real YouTube reward checks out')
@@ -148,11 +153,10 @@ test('youtube: a subscribed account matching the email earns the reward once, au
 
   assert.match((await callback({ state, code: 'code-2' })).data, /expired/, 'a state works once')
   assert.equal(errorCode(await start(user.accessToken)), 'YOUTUBE_ALREADY_REWARDED')
-  assert.equal(errorCode(await start(user.accessToken, 'another@gmail.com')), 'YOUTUBE_ALREADY_REWARDED', 'another email doesn’t earn it again')
   assert.equal((await wallet(user.accessToken)).balanceSantim, 500)
 })
 
-test('youtube: not subscribed, another Google account, cancelled or refused: no reward', async () => {
+test('youtube: not subscribed, cancelled or refused: no reward', async () => {
   const user = await premiumUser()
 
   google.follows = false
@@ -160,15 +164,11 @@ test('youtube: not subscribed, another Google account, cancelled or refused: no 
   assert.equal((await channel(user.accessToken)).status, 'not_subscribed')
   assert.equal(google.revoked.length, 1)
 
+  // A check an older server ended over the email can simply be made again.
+  await prisma.youtubeCheck.updateMany({ where: { userId: user.user.id }, data: { status: 'email_mismatch' } })
+  assert.equal((await channel(user.accessToken)).status, 'not_connected')
+
   google.follows = true
-  google.account = { id: 'g-other', email: 'someone@gmail.com', emailVerified: true }
-  await check(user.accessToken)
-  assert.equal((await channel(user.accessToken)).status, 'email_mismatch')
-
-  google.account = { id: 'g-unverified', email: 'abebe@gmail.com', emailVerified: false }
-  await check(user.accessToken)
-  assert.equal((await channel(user.accessToken)).status, 'email_mismatch')
-
   google.refuse = true
   await check(user.accessToken)
   assert.equal((await channel(user.accessToken)).status, 'failed')
@@ -187,14 +187,14 @@ test('youtube: not subscribed, another Google account, cancelled or refused: no 
 test('youtube: one Google account earns once, even across Meri accounts and repeated callbacks', async () => {
   const first = await premiumUser()
   const second = await premiumUser()
-  google.account = { id: `g-shared-${randomUUID()}`, email: 'abebe@gmail.com', emailVerified: true }
+  google.account = { id: `g-shared-${randomUUID()}`, email: 'abebe@gmail.com' }
   await check(first.accessToken)
   assert.match((await check(second.accessToken)).data, /Already rewarded/)
   assert.equal((await channel(second.accessToken)).status, 'account_used')
   assert.equal((await wallet(second.accessToken)).balanceSantim, 0)
 
   const third = await premiumUser()
-  google.account = { id: `g-${randomUUID()}`, email: 'abebe@gmail.com', emailVerified: true }
+  google.account = { id: `g-${randomUUID()}`, email: 'abebe@gmail.com' }
   const state = stateOf((await start(third.accessToken)).data.authUrl)
   google.exchanged = []
   await Promise.all([callback({ state, code: 'a' }), callback({ state, code: 'b' }), callback({ state, code: 'c' })])
@@ -207,6 +207,7 @@ test('youtube: several channels each pay once, and super admins see who was veri
   const user = await premiumUser()
   await check(user.accessToken)
   await check(user.accessToken, SECOND)
+  assert.equal(google.described, 1, 'only the channel YouTube hasn’t described yet')
   const mine = (await youtube(user.accessToken)).data
   assert.deepEqual(mine.channels.map((one: { name: string; status: string }) => [one.name, one.status]), [['Meri', 'subscribed'], ['Second', 'subscribed']])
   assert.equal(mine.earnedSantim, 1_000)
@@ -300,7 +301,7 @@ test('switches: what a super admin turns off is refused and reported as off; ear
   await settings(DEFAULTS)
   assert.equal((await invite(user.accessToken)).data.code, code, 'back on with the same code')
   assert.equal((await claim(free.accessToken, code)).status, 204)
-  google.account = { id: `g-${randomUUID()}`, email: 'abebe@gmail.com', emailVerified: true }
+  google.account = { id: `g-${randomUUID()}`, email: 'abebe@gmail.com' }
   assert.equal((await check(other.accessToken)).status, 200)
   assert.equal((await wallet(other.accessToken)).balanceSantim, 500)
   await settings(DEFAULTS)

@@ -800,7 +800,7 @@ enum YoutubeCheckStatus {
   pending
   subscribed
   not_subscribed
-  /// The Google account signed in isn't the email the user entered.
+  /// No longer given: any Google account can be used.
   email_mismatch
   /// This Google account already earned the reward for another Meri user.
   account_used
@@ -815,6 +815,10 @@ model YoutubeChannel {
   active    Boolean  @default(true)
   /// Lowest first in the app.
   position  Int      @default(0)
+  /// "@name" and the picture, as YouTube gave them at `detailsAt`; the app shows a YouTube icon until then.
+  handle    String?
+  imageUrl  String?
+  detailsAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -823,8 +827,8 @@ model YoutubeChannel {
 model YoutubeCheck {
   userId         String             @db.Uuid
   channelId      String
-  /// The Gmail address the user entered; the Google account must match it.
-  email          String
+  /// Of the Google account they signed in with, once seen.
+  email          String?
   /// Google's id for the account, once seen: one Google account earns once per channel.
   googleId       String?
   status         YoutubeCheckStatus @default(pending)

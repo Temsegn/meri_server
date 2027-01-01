@@ -22,8 +22,8 @@ export const saveChannelSchema = z
 
 export type SaveChannelDto = z.infer<typeof saveChannelSchema>
 
-/** The channel followed, and the Gmail address the user will sign in with; the Google account must match it. */
-export const startYoutubeSchema = z.object({ channelId: channelIdSchema, email: z.string().trim().toLowerCase().email('Enter your Gmail address.').max(254) }).strict()
+/** The channel to check. Any Google account can be used: the user chooses it on Google's page. */
+export const startYoutubeSchema = z.object({ channelId: channelIdSchema }).strict()
 
 export type StartYoutubeDto = z.infer<typeof startYoutubeSchema>
 

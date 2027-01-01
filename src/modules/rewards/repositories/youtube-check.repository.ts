@@ -33,7 +33,7 @@ export class YoutubeCheckRepository {
   }
 
   /** A new check replaces any unfinished one: only the latest state works. */
-  start(userId: string, channelId: string, data: { email: string; stateHash: string; stateExpiresAt: Date }) {
+  start(userId: string, channelId: string, data: { stateHash: string; stateExpiresAt: Date }) {
     return this.prisma.youtubeCheck.upsert({
       where: { userId_channelId: { userId, channelId } },
       create: { userId, channelId, ...data },
@@ -47,6 +47,11 @@ export class YoutubeCheckRepository {
     if (!check) return null
     const { count } = await this.prisma.youtubeCheck.updateMany({ where: { stateHash, stateExpiresAt: { gt: new Date() } }, data: { stateHash: null, stateExpiresAt: null } })
     return count === 1 ? check : null
+  }
+
+  /** The Google account they signed in with. */
+  signedIn(userId: string, channelId: string, email: string) {
+    return this.prisma.youtubeCheck.update({ where: { userId_channelId: { userId, channelId } }, data: { email } })
   }
 
   finish(userId: string, channelId: string, status: YoutubeCheckStatus, db: Db = this.prisma) {

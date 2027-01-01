@@ -3,10 +3,10 @@ import { type GeminiAnswer, GeminiNoAnswer, GeminiRefused, type GeminiRequest } 
 import { GeminiService } from '../../../core/gemini/gemini.service'
 import { AppError } from '../../../core/http/app-error'
 import { SettingsService } from '../../settings/services/settings.service'
-import { ACTION_ARGUMENTS, ASSISTANT_TOOLS, DELETES, REPLY } from '../constants/actions'
+import { ACTION_ARGUMENTS, ASSISTANT_TOOLS, REPLY } from '../constants/actions'
 import { CHAT, MAX_DATA_CHARS, NOTE, SPEECH } from '../constants/ai.constants'
 import { AiErrors } from '../constants/ai.errors'
-import { CHAT_SYSTEM, chatContext, confirmDeletes, isAmharic, noteSystem, takenTimes, TRANSCRIPT_SCHEMA, transcribePrompt } from '../constants/prompts'
+import { CHAT_SYSTEM, chatContext, noteSystem, takenTimes, TRANSCRIPT_SCHEMA, transcribePrompt } from '../constants/prompts'
 import type { ChatDto, NoteDto } from '../dto/ai.dto'
 import { AiLimitsService } from './ai-limits.service'
 
@@ -29,8 +29,8 @@ export function appData(context: ChatDto['context']) {
 }
 
 /**
- * The assistant, by Google Gemini. It answers and names actions; the phone runs them on the user's own data, which
- * this server doesn't change. Nothing said is stored or logged.
+ * The assistant, by Google Gemini. It answers and names actions; the phone runs them on its own data (asking the
+ * user before deletions), which this server doesn't change. Nothing said is stored or logged.
  */
 @Injectable()
 export class AssistantService {
@@ -62,14 +62,9 @@ export class AssistantService {
       const allowed = ACTION_ARGUMENTS.get(name)
       return allowed ? [{ name, args: Object.fromEntries(Object.entries(args).filter(([key]) => allowed.has(key))) }] : []
     })
-    const left = await this.limits.allowance(userId)
-    // The model is told to ask before deleting several things, but doesn't always: then nothing is done until the user
-    // has answered a question.
-    const deletes = actions.filter((action) => DELETES.has(action.name)).length
-    const justAsked = /[?፧]\s*$/.test(messages.at(-2)?.text ?? '')
-    if (deletes > 1 && !justAsked) return { reply: confirmDeletes(deletes, isAmharic(messages.at(-1)?.text ?? '')), actions: [], usage: left }
-    return { // The model sometimes writes a line break as the two characters \n.
-      reply: (typeof said === 'string' ? said : answer.text).replaceAll('\\n', '\n').trim(), actions, usage: left }
+    // The model sometimes writes a line break as the two characters \n, or copies the app's note about a card.
+    const reply = (typeof said === 'string' ? said : answer.text).replaceAll('\\n', '\n').replace(/\s*\[Card:[\s\S]*$/, '').trim()
+    return { reply, actions, usage: await this.limits.allowance(userId) }
   }
 
   async transcribe(userId: string, audio: Buffer, phrases: string[]) {

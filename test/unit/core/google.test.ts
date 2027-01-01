@@ -17,8 +17,8 @@ const google = (...answers: (Response | Error)[]) => {
   return { calls, client: googleClient(APP, request) }
 }
 
-test('google: the sign-in page asks only for email and read-only YouTube, with PKCE, state and the email hint', () => {
-  const url = new URL(google().client.authUrl({ state: 'state-1', codeChallenge: 'challenge-1', loginHint: 'abebe@gmail.com' }))
+test('google: the sign-in page asks only for email and read-only YouTube, with PKCE and state, and lets the user choose the account', () => {
+  const url = new URL(google().client.authUrl({ state: 'state-1', codeChallenge: 'challenge-1' }))
   assert.equal(url.origin + url.pathname, 'https://accounts.google.com/o/oauth2/v2/auth')
   const params = Object.fromEntries(url.searchParams)
   assert.equal(params.scope, SCOPES.join(' '))
@@ -26,7 +26,7 @@ test('google: the sign-in page asks only for email and read-only YouTube, with P
   assert.equal(params.state, 'state-1')
   assert.equal(params.code_challenge, 'challenge-1')
   assert.equal(params.code_challenge_method, 'S256')
-  assert.equal(params.login_hint, 'abebe@gmail.com')
+  assert.equal(params.prompt, 'select_account')
   assert.equal(params.redirect_uri, APP.redirectUri)
   assert.equal(params.access_type, 'online', 'no refresh token is asked for')
   assert.ok(!url.toString().includes(APP.clientSecret))
@@ -73,10 +73,18 @@ test('youtube: a timeout or 5xx is retried once', async () => {
   await assert.rejects(down.client.follows('t', CHANNEL), /HTTP 503/)
 })
 
-test('google: the account email is lower-cased; unverified emails are flagged', async () => {
+test('google: the account email is lower-cased', async () => {
   const account = await google(json(200, { sub: '1234', email: 'Abebe@Gmail.com', email_verified: true })).client.account('t')
-  assert.deepEqual(account, { id: '1234', email: 'abebe@gmail.com', emailVerified: true })
-  assert.equal((await google(json(200, { sub: '1', email: 'a@gmail.com' })).client.account('t')).emailVerified, false)
+  assert.deepEqual(account, { id: '1234', email: 'abebe@gmail.com' })
+})
+
+test('youtube: a channel comes with its handle and picture, or what it has of them', async () => {
+  const { calls, client } = google(json(200, { items: [{ snippet: { title: 'Meri', customUrl: '@merigo', thumbnails: { default: { url: 'https://yt3.ggpht.com/s.jpg' }, medium: { url: 'https://yt3.ggpht.com/m.jpg' } } } }] }))
+  assert.deepEqual(await client.channel('t', CHANNEL), { handle: '@merigo', imageUrl: 'https://yt3.ggpht.com/m.jpg' })
+  const url = new URL(calls[0].url)
+  assert.deepEqual([url.pathname, url.searchParams.get('id'), url.searchParams.get('part')], ['/youtube/v3/channels', CHANNEL, 'snippet'])
+  assert.deepEqual(await google(json(200, { items: [{ snippet: {} }] })).client.channel('t', CHANNEL), { handle: null, imageUrl: null })
+  assert.equal(await google(json(200, {})).client.channel('t', CHANNEL), null)
 })
 
 test('google: revoking never throws', async () => {

@@ -11,6 +11,8 @@ export const newInviteCode = () => `M${String(randomInt(1_000_000)).padStart(6, 
 
 /** A YouTube check must come back from Google within this time. */
 export const YOUTUBE_STATE_MINUTES = 10
+/** A channel's handle and picture are asked from YouTube again after this long. */
+export const CHANNEL_DETAILS_DAYS = 7
 /** How many verified users `GET /admin/youtube-channels/:id/subscribers` lists, newest first. */
 export const SUBSCRIBERS_SIZE = 500
 /** How many point entries `GET /rewards/ads` lists. */

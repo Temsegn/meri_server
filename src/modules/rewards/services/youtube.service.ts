@@ -4,26 +4,29 @@ import { Prisma, type YoutubeCheck, type YoutubeCheckStatus } from '@prisma/clie
 import { AuditService } from '../../../core/audit/audit.service'
 import { lock } from '../../../core/database/locks'
 import { PrismaService } from '../../../core/database/prisma.service'
-import { GoogleRefused } from '../../../core/google/google'
+import { type GoogleClient, GoogleRefused } from '../../../core/google/google'
 import { GoogleService } from '../../../core/google/google.service'
 import { digest, randomToken, sha256 } from '../../../core/security/secrets'
 import { SettingsService } from '../../settings/services/settings.service'
 import { SubscriptionsService } from '../../subscriptions/services/subscriptions.service'
 import { WalletService } from '../../wallet/services/wallet.service'
-import { YOUTUBE_STATE_MINUTES } from '../constants/rewards.constants'
+import { CHANNEL_DETAILS_DAYS, YOUTUBE_STATE_MINUTES } from '../constants/rewards.constants'
 import { RewardsErrors } from '../constants/rewards.errors'
 import type { StartYoutubeDto } from '../dto/rewards.dto'
 import { YoutubeChannelRepository } from '../repositories/youtube-channel.repository'
 import { YoutubeCheckRepository } from '../repositories/youtube-check.repository'
 
 /** What the app shows for a channel. */
-export type YoutubeStatus = 'not_connected' | 'connecting' | YoutubeCheckStatus
+type CheckStatus = Exclude<YoutubeCheckStatus, 'email_mismatch'>
+export type YoutubeStatus = 'not_connected' | 'connecting' | CheckStatus
 /** The page Google sends the user back to. */
 export type CallbackPage = { ok: boolean; title: string; message: string }
 
 /** A check waiting for Google counts only until it expires. */
 const statusOf = (check?: YoutubeCheck): YoutubeStatus => {
-  if (check?.status !== 'pending') return check?.status ?? 'not_connected'
+  // Older servers asked for an email that had to match; those checks start again.
+  if (!check || check.status === 'email_mismatch') return 'not_connected'
+  if (check.status !== 'pending') return check.status
   return check.stateExpiresAt && check.stateExpiresAt > new Date() ? 'connecting' : 'not_connected'
 }
 
@@ -31,21 +34,20 @@ const statusOf = (check?: YoutubeCheck): YoutubeStatus => {
 const verifierFor = (state: string) => digest('youtube-pkce', state)
 const challengeFor = (verifier: string) => createHash('sha256').update(verifier).digest('base64url')
 
-const PAGES: Record<'expired' | 'cancelled' | 'off' | YoutubeCheckStatus, CallbackPage> = {
+const PAGES: Record<'expired' | 'cancelled' | 'off' | CheckStatus, CallbackPage> = {
   expired: { ok: false, title: 'This link has expired', message: 'Go back to Meri and tap Check again.' },
   cancelled: { ok: false, title: 'Sign-in cancelled', message: 'Nothing was checked. Go back to Meri to try again.' },
   off: { ok: false, title: 'Not available right now', message: 'Earning with YouTube is turned off for now. Nothing was checked. Go back to Meri.' },
   pending: { ok: false, title: 'Still checking', message: 'Go back to Meri.' },
   subscribed: { ok: true, title: 'You follow the channel', message: 'Your reward is in your Meri wallet. Go back to Meri.' },
   not_subscribed: { ok: false, title: 'Not subscribed yet', message: 'Subscribe to the channel on YouTube, then go back to Meri and check again.' },
-  email_mismatch: { ok: false, title: 'A different Google account', message: 'Sign in with the Gmail address you entered in Meri.' },
   account_used: { ok: false, title: 'Already rewarded', message: 'This Google account already earned the reward on another Meri account.' },
   failed: { ok: false, title: 'We couldn’t check', message: 'Google didn’t answer. Go back to Meri and try again in a minute.' },
 }
 
 /**
- * Earning by following YouTube channels, once for each. The user signs in with Google in the browser; this server alone talks to
- * Google, checks the account is the email they entered and that YouTube lists the subscription, then pays once.
+ * Earning by following YouTube channels, once for each. The user signs in on Google's page with any account they like; this server
+ * alone talks to Google, checks that YouTube lists the subscription, then pays once.
  * Google tokens live only for the check and are revoked after it; the app never sees them.
  */
 @Injectable()
@@ -70,11 +72,13 @@ export class YoutubeService {
       available: Boolean(settings.youtubeEnabled && channels.length && this.google.configured),
       rewardSantim: settings.youtubeRewardSantim,
       earnedSantim: checks.reduce((sum, check) => sum + (check.rewardSantim ?? 0), 0),
-      channels: channels.map(({ id, name }) => {
+      channels: channels.map(({ id, name, handle, imageUrl }) => {
         const check = checks.find((one) => one.channelId === id)
         return {
           id,
           name,
+          handle,
+          imageUrl,
           url: `https://www.youtube.com/channel/${id}`,
           status: statusOf(check),
           email: check?.email ?? null,
@@ -86,17 +90,17 @@ export class YoutubeService {
   }
 
   /** Premium only. Returns Google's sign-in page for the app to open in the browser. */
-  async start(userId: string, { channelId, email }: StartYoutubeDto) {
+  async start(userId: string, { channelId }: StartYoutubeDto) {
     if (!(await this.settings.current()).youtubeEnabled) throw RewardsErrors.youtubeUnavailable()
     await this.subscriptions.requirePremium(userId)
     const client = this.google.client
     if (!client) throw RewardsErrors.youtubeUnavailable()
     if (!(await this.channels.find(channelId))?.active) throw RewardsErrors.unknownChannel()
-    // Once per user and channel, whatever email they enter now.
+    // Once per user and channel, whatever Google account they use now.
     if ((await this.checks.find(userId, channelId))?.rewardedAt) throw RewardsErrors.youtubeRewarded()
     const state = randomToken()
-    await this.checks.start(userId, channelId, { email, stateHash: sha256(state), stateExpiresAt: new Date(Date.now() + YOUTUBE_STATE_MINUTES * 60_000) })
-    return { authUrl: client.authUrl({ state, codeChallenge: challengeFor(verifierFor(state)), loginHint: email }) }
+    await this.checks.start(userId, channelId, { stateHash: sha256(state), stateExpiresAt: new Date(Date.now() + YOUTUBE_STATE_MINUTES * 60_000) })
+    return { authUrl: client.authUrl({ state, codeChallenge: challengeFor(verifierFor(state)) }) }
   }
 
   /** Google sends the browser back here. Never throws: whatever happens, the user gets a page and the check a status. */
@@ -117,7 +121,8 @@ export class YoutubeService {
     try {
       token = await client.exchange(query.code, verifierFor(query.state))
       const account = await client.account(token)
-      if (!account.emailVerified || account.email !== check.email) return await this.end(check, 'email_mismatch')
+      await this.checks.signedIn(check.userId, check.channelId, account.email)
+      await this.describe(client, token, check.channelId)
       if (!(await client.follows(token, check.channelId))) return await this.end(check, 'not_subscribed')
       return await this.reward(check, account.id)
     } catch (error) {
@@ -128,7 +133,18 @@ export class YoutubeService {
     }
   }
 
-  private async end(check: YoutubeCheck, status: YoutubeCheckStatus) {
+  /** Keeps the channel's handle and picture fresh, with the access just given. The check goes on without them. */
+  private async describe(client: GoogleClient, token: string, channelId: string) {
+    const asked = (await this.channels.find(channelId))?.detailsAt
+    if (asked && asked.getTime() > Date.now() - CHANNEL_DETAILS_DAYS * 86_400_000) return
+    try {
+      await this.channels.describe(channelId, await client.channel(token, channelId))
+    } catch (error) {
+      this.logger.warn(`No details for YouTube channel ${channelId}: ${(error as Error).message}`)
+    }
+  }
+
+  private async end(check: YoutubeCheck, status: CheckStatus) {
     await this.checks.finish(check.userId, check.channelId, status)
     return PAGES[status]
   }

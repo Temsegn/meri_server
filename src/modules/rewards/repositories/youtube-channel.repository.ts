@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import type { Db } from '../../../core/database/db'
 import { PrismaService } from '../../../core/database/prisma.service'
+import type { ChannelDetails } from '../../../core/google/google'
 import type { SaveChannelDto } from '../dto/rewards.dto'
 
 const ORDER = [{ position: 'asc' as const }, { createdAt: 'asc' as const }]
@@ -20,6 +21,11 @@ export class YoutubeChannelRepository {
 
   find(id: string) {
     return this.prisma.youtubeChannel.findUnique({ where: { id } })
+  }
+
+  /** What YouTube says about the channel now; `null` only notes that it was asked. */
+  describe(id: string, details: ChannelDetails | null) {
+    return this.prisma.youtubeChannel.update({ where: { id }, data: { ...details, detailsAt: new Date() } })
   }
 
   save(db: Db, id: string, data: SaveChannelDto) {

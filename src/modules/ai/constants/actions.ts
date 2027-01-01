@@ -1,8 +1,8 @@
 import type { GeminiTool } from '../../../core/gemini/gemini'
 
 /**
- * Everything the assistant can do in the app. The phone runs these (assistant_actions.dart), checks each one and can
- * undo them, so names and arguments must match that file. Nothing here touches the vault: passwords are never sent.
+ * Everything the assistant can do in the app. The phone checks and runs these at once (assistant_actions.dart),
+ * deletions only after a yes, and can undo them, so names and arguments must match that file. Nothing here touches the vault: passwords are never sent.
  */
 type Field = { type: 'string' | 'number' | 'integer' | 'boolean'; description?: string; enum?: string[] } | { type: 'array'; description?: string; items: Field }
 
@@ -66,6 +66,7 @@ const ACTIONS = [
     ['transactionId'],
   ),
   action('delete_transaction', 'Delete a transaction.', { transactionId: text() }, ['transactionId']),
+  action('show_spending', 'Show the user’s spending by category as bars under the reply. Changes nothing.', { month: text('YYYY-MM') }, ['month']),
   action('set_budget', 'Set the monthly limit for a spending category.', { category: text(), amount: number(), month: whole('1–12'), year: whole() }, ['category', 'amount']),
   action('delete_budget', 'Delete the budget of a category.', { category: text(), month: whole('1–12'), year: whole() }, ['category']),
   action(
@@ -135,6 +136,3 @@ export const ASSISTANT_TOOLS: GeminiTool[] = [
 
 /** The arguments each action may have; the rest is dropped. */
 export const ACTION_ARGUMENTS = new Map(ACTIONS.map(({ name, properties }) => [name, new Set(Object.keys(properties))]))
-
-/** Actions that take something away. Several in one answer need the user's yes first. */
-export const DELETES = new Set(['delete_task', 'delete_habit', 'delete_note', 'delete_transaction', 'delete_budget', 'delete_loan', 'delete_food', 'delete_contact', 'delete_alarm', 'delete_clothing', 'remove_meal', 'forget'])
