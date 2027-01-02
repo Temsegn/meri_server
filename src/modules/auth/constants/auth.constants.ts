@@ -23,15 +23,13 @@ export const ADMIN_SESSION_HOURS = 12
 /** A super admin who makes no request for this long is signed out. The dashboard uses the same limit. */
 export const ADMIN_IDLE_MINUTES = 20
 
-/** Wrong passwords in a row before an admin is locked out. Another super admin unlocks them by inviting them again. */
+/** Wrong passwords in a row before an admin is locked out. A reset with an emailed code unlocks them. */
 export const PASSWORD_MAX_TRIES = 5
 
 /** Time between a correct password and entering the emailed code. */
 export const ADMIN_CHALLENGE_TTL_SECONDS = 10 * 60
 
 export const INVITE_TTL_HOURS = 48
-/** A forgotten-password link: short-lived, and at most 3 emails an hour per admin. */
-export const RESET_LINK = { ttlHours: 1, perHour: 3 } as const
 
 /** Admin sign-in is rare; 20 a minute per IP is plenty and slows password guessing. */
 export const ADMIN_RATE_LIMIT = { default: { limit: 20, ttl: 60_000 } }

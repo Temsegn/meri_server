@@ -7,16 +7,11 @@ import { PrismaService } from '../../../core/database/prisma.service'
 export class AdminInviteRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** A new link ends any pending one for the same email, so only the latest works. Ended links stay countable. */
+  /** A new link ends any pending one for the same email, so only the latest works. */
   async replace(db: Db, data: { email: string; name: string; tokenHash: string; invitedById: string; expiresAt: Date }) {
     const now = new Date()
     await db.adminInvite.updateMany({ where: { email: data.email, acceptedAt: null, expiresAt: { gt: now } }, data: { expiresAt: now } })
     return db.adminInvite.create({ data, select: { id: true } })
-  }
-
-  /** Reset links the admin asked for themselves (a self-invite) since `since`. */
-  countSelfResetsSince(db: Db, adminId: string, since: Date) {
-    return db.adminInvite.count({ where: { invitedById: adminId, createdAt: { gt: since } } })
   }
 
   async delete(id: string) {

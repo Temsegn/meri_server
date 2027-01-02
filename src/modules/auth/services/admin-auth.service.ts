@@ -1,15 +1,15 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common'
 import { env } from '../../../core/config/env'
 import type { Db } from '../../../core/database/db'
-import { lock } from '../../../core/database/locks'
 import { PrismaService } from '../../../core/database/prisma.service'
+import { AppError } from '../../../core/http/app-error'
 import { MailService } from '../../../core/mail/mail.service'
 import { EventBus } from '../../../core/queue/event-bus.service'
 import { JobQueue } from '../../../core/queue/job-queue.service'
 import { randomToken, sha256 } from '../../../core/security/secrets'
 import { TokenService } from '../../../core/security/token.service'
 import { UsersService } from '../../users/services/users.service'
-import { ADMIN_CHALLENGE_TTL_SECONDS, ADMIN_SESSION_HOURS, INVITE_TTL_HOURS, PASSWORD_MAX_TRIES, RESET_LINK, TOKEN_PURPOSE } from '../constants/auth.constants'
+import { ADMIN_CHALLENGE_TTL_SECONDS, ADMIN_SESSION_HOURS, INVITE_TTL_HOURS, PASSWORD_MAX_TRIES, TOKEN_PURPOSE } from '../constants/auth.constants'
 import { AuthErrors } from '../constants/auth.errors'
 import { SignedIn } from '../events/signed-in.event'
 import { AdminInviteRepository } from '../repositories/admin-invite.repository'
@@ -29,8 +29,8 @@ const adminSessionEnd = () => new Date(Date.now() + ADMIN_SESSION_HOURS * 3_600_
 
 /**
  * Super admins: email and password, then a code emailed to them, on every sign-in. New admins are invited by email;
- * the link proves the address and sets the password. A forgotten password, or a new invite for an existing admin,
- * sends a reset link that works the same way. It also unlocks the account.
+ * the link proves the address and sets the password. A new invite for an existing admin is a reset link that works the
+ * same way. A forgotten password is reset with an emailed code. Both unlock the account.
  */
 @Injectable()
 export class AdminAuthService implements OnModuleInit {
@@ -48,7 +48,7 @@ export class AdminAuthService implements OnModuleInit {
   ) {}
 
   onModuleInit() {
-    this.jobs.handle(RESET_JOB, (payload: { email: string }) => this.sendResetLink(payload), { maxAttempts: 3 })
+    this.jobs.handle(RESET_JOB, (payload: { email: string }) => this.sendResetCode(payload), { maxAttempts: 3 })
   }
 
   /** Step 1: the password. Unknown emails and wrong passwords get the same answer. */
@@ -81,23 +81,38 @@ export class AdminAuthService implements OnModuleInit {
     return { email: input.email, expiresAt: link.expiresAt, ...(this.mail.printsOnly ? { devToken: link.token } : {}) }
   }
 
-  /** Answers at once and the same for every email; a job mails the link only if the email is an admin's. */
+  /** Answers at once and the same for every email; a job emails the code only if the email is an admin's. */
   async forgotPassword(email: string) {
     await this.jobs.add(RESET_JOB, { email })
   }
 
-  /** The forgotten-password link is a self-invite: the same accept page sets the new password. */
-  private async sendResetLink({ email }: { email: string }) {
+  private async sendResetCode({ email }: { email: string }) {
     const admin = await this.users.find({ email })
     if (admin?.role !== 'SUPER_ADMIN') return
-    const invite = { name: admin.name, email, invitedById: admin.id }
-    // Locked, so requests at the same moment can't get past the hourly limit together.
-    const link = await this.prisma.$transaction(async (tx) => {
-      await lock(tx, `admin-reset:${admin.id}`)
-      if ((await this.invites.countSelfResetsSince(tx, admin.id, new Date(Date.now() - 3_600_000))) >= RESET_LINK.perHour) return null
-      return this.createLink(tx, invite, RESET_LINK.ttlHours)
+    try {
+      await this.email.sendCode(email)
+    } catch (error) {
+      // Asked again too soon: the code already sent still works.
+      if (!(error instanceof AppError && error.getStatus() === 429)) throw error
+    }
+  }
+
+  /**
+   * The emailed code and a new password. It unlocks the account and ends every session, but signs nobody in: signing
+   * in still takes the password and a new code. Every failure gets one answer, so it never tells who is an admin.
+   */
+  async resetPassword(input: { email: string; code: string; newPassword: string }) {
+    const admin = await this.users.find({ email: input.email })
+    if (admin?.role !== 'SUPER_ADMIN') throw AuthErrors.resetCodeInvalid()
+    const proof = await this.email.confirm(admin.email, input.code).catch((error: unknown) => {
+      throw error instanceof AppError ? AuthErrors.resetCodeInvalid() : error
     })
-    if (link) await this.mailLink('reset', invite, link)
+    const password = await this.credentials.hash('password', input.newPassword)
+    await this.prisma.$transaction(async (tx) => {
+      await this.email.use(tx, proof)
+      await this.credentials.save(tx, admin.id, password)
+      await this.sessions.signOutOthers(tx, admin.id)
+    })
   }
 
   /** A one-time link; only its hash is stored, and it replaces any earlier unused link for the email. */

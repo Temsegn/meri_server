@@ -17,6 +17,8 @@ import {
   forgotPasswordSchema,
   type InviteAdminDto,
   inviteAdminSchema,
+  type ResetPasswordDto,
+  resetPasswordSchema,
 } from '../dto/admin.dto'
 import { AdminAuthService } from '../services/admin-auth.service'
 
@@ -61,6 +63,13 @@ export class AdminController {
   @Post('password/forgot')
   forgotPassword(@ZodBody(forgotPasswordSchema) body: ForgotPasswordDto) {
     return this.admins.forgotPassword(body.email)
+  }
+
+  @Public()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Post('password/reset')
+  resetPassword(@ZodBody(resetPasswordSchema) body: ResetPasswordDto) {
+    return this.admins.resetPassword(body)
   }
 
   @ApiBearerAuth()

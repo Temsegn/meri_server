@@ -122,45 +122,62 @@ test('invite again: resets a forgotten password, unlocks, and signs out the old 
   await adminSignIn(admin.email, 'a brand new password')
 })
 
-/** The background job that mails a reset link has run for this email. */
+/** The background job that emails a reset code has run for this email. */
 const resetJobDone = (email: string) =>
   waitFor(async () => (await prisma.job.count({ where: { type: 'auth.admin-password-reset', payload: { path: ['email'], equals: email } } })) === 0)
 
-test('forgot password: same answer for every email; the emailed link sets a new password', async () => {
+test('forgot password: same answer for every email; the emailed code sets a new password, and signing in needs a new code', async () => {
   const mail = provider(api, 'core/mail/mail.service', MailService)
   const sent: { to: string; text: string }[] = []
   const send = mail.send
+  const admin = await createAdmin()
+  const old = await adminSignIn(admin.email)
+  /** Codes are one a minute; this is later. */
+  const later = () => prisma.emailCode.updateMany({ where: { email: admin.email }, data: { createdAt: new Date(Date.now() - 120_000) } })
+  await later()
+  for (let i = 0; i < 5; i++) await call('POST', '/auth/admin/sign-in', { email: admin.email, password: 'wrong password!' })
+  const appUser = await helpers.register()
+  const appUserEmail = newEmail()
+  await prisma.user.update({ where: { id: appUser.user.id }, data: { email: appUserEmail } })
+  const stranger = newEmail()
   mail.send = async (message) => {
-    if (message.text.includes('token=')) sent.push(message)
+    sent.push(message)
     return send.call(mail, message)
   }
   try {
-    const admin = await createAdmin()
-    const old = await adminSignIn(admin.email)
-    for (let i = 0; i < 5; i++) await call('POST', '/auth/admin/sign-in', { email: admin.email, password: 'wrong password!' })
-    const appUser = await helpers.register()
-    const appUserEmail = newEmail()
-    await prisma.user.update({ where: { id: appUser.user.id }, data: { email: appUserEmail } })
-    const stranger = newEmail()
-
     const emails = [...Array(5).fill(admin.email), stranger, appUserEmail]
     const answers = await Promise.all(emails.map((email) => call('POST', '/auth/admin/password/forgot', { email })))
     assert.deepEqual(answers.map((res) => [res.status, res.data]), Array(7).fill([202, null]), 'nobody learns who is an admin, or about the limit')
     await Promise.all([admin.email, stranger, appUserEmail].map(resetJobDone))
-    assert.deepEqual(sent.map((message) => message.to), Array(3).fill(admin.email), '3 emails an hour, only to the admin, even when asked 5 times at once')
-
-    const [first, , token] = sent.map((message) => /token=([\w-]+)/.exec(message.text)?.[1])
-    assert.ok(first && token)
-    assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token: first, password: 'a brand new password' })), 'INVITE_INVALID', 'only the latest link works')
-    const reset = await call('POST', '/auth/admin/invite/accept', { token, password: 'a brand new password', device: 'Admin laptop' })
-    assert.equal(reset.status, 200, JSON.stringify(reset.data))
-    assert.equal(reset.data.user.id, admin.id)
-    assert.equal(errorCode(await call('GET', '/auth/sessions', undefined, old.accessToken)), 'UNAUTHENTICATED', 'old sessions end')
-    assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token, password: 'another new password' })), 'INVITE_INVALID', 'a link works once')
-    await adminSignIn(admin.email, 'a brand new password')
+    assert.deepEqual(sent.map((message) => message.to), [admin.email], 'one code, only to the admin, even when asked 5 times at once')
   } finally {
     mail.send = send
   }
+  const code = /\b\d{6}\b/.exec(sent[0].text)![0]
+  const newPassword = 'a brand new password'
+  const reset = (email: string, tryCode: string, password = newPassword) => call('POST', '/auth/admin/password/reset', { email, code: tryCode, newPassword: password })
+
+  const wrong = await reset(admin.email, code === '000000' ? '111111' : '000000')
+  assert.deepEqual([wrong.status, errorCode(wrong)], [400, 'RESET_CODE_INVALID'])
+  assert.equal(errorCode(await reset(stranger, code)), 'RESET_CODE_INVALID', 'the same answer for an unknown email')
+  assert.equal(errorCode(await reset(appUserEmail, code)), 'RESET_CODE_INVALID', 'the same answer for an app user')
+  assert.equal(errorCode(await reset(admin.email, code, 'short')), 'VALIDATION')
+
+  const done = await reset(admin.email, code)
+  assert.deepEqual([done.status, done.data], [204, null], 'no tokens: the admin still signs in')
+  assert.equal(errorCode(await call('GET', '/auth/sessions', undefined, old.accessToken)), 'UNAUTHENTICATED', 'old sessions end')
+  assert.equal(errorCode(await reset(admin.email, code)), 'RESET_CODE_INVALID', 'a code works once')
+  await later()
+  await adminSignIn(admin.email, newPassword)
+})
+
+test('forgot password: five wrong codes end the code', async () => {
+  const admin = await createAdmin()
+  const { data } = await call('POST', '/auth/admin/sign-in', { email: admin.email, password: PASSWORD })
+  const wrong = data.devCode === '000000' ? '111111' : '000000'
+  const reset = (code: string) => call('POST', '/auth/admin/password/reset', { email: admin.email, code, newPassword: 'a brand new password' })
+  await Promise.all(Array.from({ length: 5 }, () => reset(wrong)))
+  assert.equal(errorCode(await reset(data.devCode)), 'RESET_CODE_INVALID')
 })
 
 test('password change: needs the current password; other sessions are signed out', async () => {

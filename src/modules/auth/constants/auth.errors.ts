@@ -41,7 +41,10 @@ export const AuthErrors = {
   // Super admins
   invalidCredentials: () => new AppError(HttpStatus.UNAUTHORIZED, 'INVALID_CREDENTIALS', 'Email or password is not right.'),
   accountLocked: () =>
-    new AppError(HttpStatus.FORBIDDEN, 'ACCOUNT_LOCKED', 'This account is locked after too many wrong passwords. Ask another super admin to invite you again.'),
+    new AppError(HttpStatus.FORBIDDEN, 'ACCOUNT_LOCKED', 'This account is locked after too many wrong passwords. Use “Forgot password” to unlock it.'),
+  /** One answer for a wrong, used or expired code and for emails that aren't an admin's. */
+  resetCodeInvalid: () =>
+    new AppError(HttpStatus.BAD_REQUEST, 'RESET_CODE_INVALID', 'That code is wrong or has expired. Ask for a new one.', { code: 'Wrong or expired code.' }),
   signInAgain: () => new AppError(HttpStatus.UNAUTHORIZED, 'SIGN_IN_AGAIN', 'Please sign in again.'),
   inviteInvalid: () => new AppError(HttpStatus.BAD_REQUEST, 'INVITE_INVALID', 'This invite link has expired or was already used. Ask for a new one.'),
 }
