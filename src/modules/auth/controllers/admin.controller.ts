@@ -19,6 +19,8 @@ import {
   inviteAdminSchema,
   type ResetPasswordDto,
   resetPasswordSchema,
+  type VerifyResetDto,
+  verifyResetSchema,
 } from '../dto/admin.dto'
 import { AdminAuthService } from '../services/admin-auth.service'
 
@@ -66,10 +68,17 @@ export class AdminController {
   }
 
   @Public()
+  @HttpCode(HttpStatus.OK)
+  @Post('password/verify')
+  verifyReset(@ZodBody(verifyResetSchema) body: VerifyResetDto) {
+    return this.admins.verifyReset(body.email, body.code)
+  }
+
+  @Public()
   @HttpCode(HttpStatus.NO_CONTENT)
   @Post('password/reset')
   resetPassword(@ZodBody(resetPasswordSchema) body: ResetPasswordDto) {
-    return this.admins.resetPassword(body)
+    return this.admins.resetPassword(body.proof, body.newPassword)
   }
 
   @ApiBearerAuth()

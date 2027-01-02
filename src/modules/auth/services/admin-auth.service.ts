@@ -97,17 +97,26 @@ export class AdminAuthService implements OnModuleInit {
     }
   }
 
-  /**
-   * The emailed code and a new password. It unlocks the account and ends every session, but signs nobody in: signing
-   * in still takes the password and a new code. Every failure gets one answer, so it never tells who is an admin.
-   */
-  async resetPassword(input: { email: string; code: string; newPassword: string }) {
-    const admin = await this.users.find({ email: input.email })
+  /** The emailed code gives a one-time proof. Every failure gets one answer, so it never tells who is an admin. */
+  async verifyReset(email: string, code: string) {
+    const admin = await this.users.find({ email })
     if (admin?.role !== 'SUPER_ADMIN') throw AuthErrors.resetCodeInvalid()
-    const proof = await this.email.confirm(admin.email, input.code).catch((error: unknown) => {
+    const proof = await this.email.confirm(admin.email, code).catch((error: unknown) => {
       throw error instanceof AppError ? AuthErrors.resetCodeInvalid() : error
     })
-    const password = await this.credentials.hash('password', input.newPassword)
+    return this.email.issueProof(proof)
+  }
+
+  /**
+   * The proof and a new password. It unlocks the account and ends every session, but signs nobody in: signing in still
+   * takes the password and a new code.
+   */
+  async resetPassword(token: string, newPassword: string) {
+    const proof = await this.email.readProof(token)
+    const admin = await this.users.find({ email: proof.email })
+    if (admin?.role !== 'SUPER_ADMIN') throw AuthErrors.verifyAgain()
+    await this.email.assertUnused(proof)
+    const password = await this.credentials.hash('password', newPassword)
     await this.prisma.$transaction(async (tx) => {
       await this.email.use(tx, proof)
       await this.credentials.save(tx, admin.id, password)

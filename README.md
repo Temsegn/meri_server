@@ -95,7 +95,8 @@ No module writes another module's tables, and there are no import cycles.
 | `POST /auth/admin/sign-in/verify` | `challenge`, `code`, `device` | `user`, tokens; the session ends after 12 hours, or 20 minutes without a request |
 | `POST /auth/admin/invite` | `name`, `email` (super admin) | 201; emails a link (48 hours); inviting an existing admin resets their password |
 | `POST /auth/admin/password/forgot` | `email` | 202 always; an admin's email gets a code |
-| `POST /auth/admin/password/reset` | `email`, `code`, `newPassword` | 204; unlocks the account and ends its sessions; then sign in as usual. Any failure is 400 `RESET_CODE_INVALID` |
+| `POST /auth/admin/password/verify` | `email`, `code` | `proof` (15 minutes, once); any failure is 400 `RESET_CODE_INVALID` |
+| `POST /auth/admin/password/reset` | `proof`, `newPassword` | 204; unlocks the account and ends its sessions; then sign in as usual |
 | `POST /auth/admin/invite/accept` | `token`, `password`, `device` | `user`, tokens; the emailed link proves the address |
 | `POST /auth/admin/password/change` | `currentPassword`, `newPassword` (super admin) | 204; other sessions are signed out; a wrong current password is 400 `WRONG_PASSWORD` |
 

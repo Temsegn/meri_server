@@ -96,7 +96,7 @@ test('invite: the emailed link proves the address; the admin sets a password and
   assert.equal(invite.status, 201, JSON.stringify(invite.data))
   const token = invite.data.devToken
 
-  assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token, password: 'short' })), 'VALIDATION')
+  assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token, password: '' })), 'VALIDATION')
   assert.equal(errorCode(await call('POST', '/auth/admin/invite/accept', { token: 'x'.repeat(40), password: PASSWORD })), 'INVITE_INVALID')
   const accepted = await call('POST', '/auth/admin/invite/accept', { token, password: PASSWORD, device: 'New laptop' })
   assert.equal(accepted.status, 200, JSON.stringify(accepted.data))
@@ -154,19 +154,23 @@ test('forgot password: same answer for every email; the emailed code sets a new 
     mail.send = send
   }
   const code = /\b\d{6}\b/.exec(sent[0].text)![0]
-  const newPassword = 'a brand new password'
-  const reset = (email: string, tryCode: string, password = newPassword) => call('POST', '/auth/admin/password/reset', { email, code: tryCode, newPassword: password })
+  const newPassword = 'abc' // any length
+  const verify = (email: string, tryCode: string) => call('POST', '/auth/admin/password/verify', { email, code: tryCode })
+  const reset = (proof: string, password = newPassword) => call('POST', '/auth/admin/password/reset', { proof, newPassword: password })
 
-  const wrong = await reset(admin.email, code === '000000' ? '111111' : '000000')
+  const wrong = await verify(admin.email, code === '000000' ? '111111' : '000000')
   assert.deepEqual([wrong.status, errorCode(wrong)], [400, 'RESET_CODE_INVALID'])
-  assert.equal(errorCode(await reset(stranger, code)), 'RESET_CODE_INVALID', 'the same answer for an unknown email')
-  assert.equal(errorCode(await reset(appUserEmail, code)), 'RESET_CODE_INVALID', 'the same answer for an app user')
-  assert.equal(errorCode(await reset(admin.email, code, 'short')), 'VALIDATION')
+  assert.equal(errorCode(await verify(stranger, code)), 'RESET_CODE_INVALID', 'the same answer for an unknown email')
+  assert.equal(errorCode(await verify(appUserEmail, code)), 'RESET_CODE_INVALID', 'the same answer for an app user')
+  const { proof } = (await verify(admin.email, code)).data
+  assert.equal(errorCode(await verify(admin.email, code)), 'RESET_CODE_INVALID', 'a code works once')
 
-  const done = await reset(admin.email, code)
+  assert.equal(errorCode(await reset(proof, '')), 'VALIDATION')
+  assert.equal(errorCode(await reset('x'.repeat(40))), 'VERIFY_AGAIN')
+  const done = await reset(proof)
   assert.deepEqual([done.status, done.data], [204, null], 'no tokens: the admin still signs in')
   assert.equal(errorCode(await call('GET', '/auth/sessions', undefined, old.accessToken)), 'UNAUTHENTICATED', 'old sessions end')
-  assert.equal(errorCode(await reset(admin.email, code)), 'RESET_CODE_INVALID', 'a code works once')
+  assert.equal(errorCode(await reset(proof, 'another one')), 'VERIFY_AGAIN', 'a proof works once')
   await later()
   await adminSignIn(admin.email, newPassword)
 })
@@ -175,9 +179,9 @@ test('forgot password: five wrong codes end the code', async () => {
   const admin = await createAdmin()
   const { data } = await call('POST', '/auth/admin/sign-in', { email: admin.email, password: PASSWORD })
   const wrong = data.devCode === '000000' ? '111111' : '000000'
-  const reset = (code: string) => call('POST', '/auth/admin/password/reset', { email: admin.email, code, newPassword: 'a brand new password' })
-  await Promise.all(Array.from({ length: 5 }, () => reset(wrong)))
-  assert.equal(errorCode(await reset(data.devCode)), 'RESET_CODE_INVALID')
+  const verify = (code: string) => call('POST', '/auth/admin/password/verify', { email: admin.email, code })
+  await Promise.all(Array.from({ length: 5 }, () => verify(wrong)))
+  assert.equal(errorCode(await verify(data.devCode)), 'RESET_CODE_INVALID')
 })
 
 test('password change: needs the current password; other sessions are signed out', async () => {
