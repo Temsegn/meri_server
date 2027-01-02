@@ -18,6 +18,12 @@ export class AdminPremiumService {
     private readonly audit: AuditService,
   ) {}
 
+  /** Whether the user has Premium, until when, and the periods behind it. */
+  async view(admin: AccessUser, userId: string) {
+    await this.audit.record({ actorId: admin.userId, action: 'premium.view', targetId: userId })
+    return this.subscriptions.status(userId)
+  }
+
   async grant(admin: AccessUser, userId: string, { months, reason }: GrantPremiumDto) {
     await this.assertAppUser(userId)
     return this.prisma.$transaction(async (tx) => {

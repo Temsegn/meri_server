@@ -11,7 +11,8 @@ import { SessionRepository } from '../repositories/session.repository'
 
 /**
  * Signed-in devices: a 15-minute access token plus a refresh token that changes on every use.
- * App users stay signed in until they sign out; super admin sessions also end after ADMIN_SESSION_HOURS.
+ * App users stay signed in until they sign out; super admin sessions also end after ADMIN_SESSION_HOURS, or
+ * ADMIN_IDLE_MINUTES without a request.
  */
 @Injectable()
 export class SessionService extends SessionValidator {
@@ -75,7 +76,9 @@ export class SessionService extends SessionValidator {
   async check(sessionId: string, userId: string) {
     if (!(await this.sessions.isLive(sessionId, userId))) return null
     const user = await this.users.find({ id: userId })
-    return user ? { role: user.role } : null
+    if (!user) return null
+    if (user.role === 'SUPER_ADMIN') await this.sessions.touch(sessionId)
+    return { role: user.role }
   }
 
   /**

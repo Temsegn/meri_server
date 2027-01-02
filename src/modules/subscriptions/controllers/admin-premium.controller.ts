@@ -1,4 +1,4 @@
-import { Controller, HttpCode, HttpStatus, Param, Post } from '@nestjs/common'
+import { Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger'
 import { idSchema } from '../../../common/validation/id'
 import { type AccessUser, CurrentUser, SuperAdmin } from '../../../core/access/access'
@@ -14,6 +14,11 @@ import { AdminPremiumService } from '../services/admin-premium.service'
 @Controller('admin/users/:id/premium')
 export class AdminPremiumController {
   constructor(private readonly premium: AdminPremiumService) {}
+
+  @Get()
+  view(@CurrentUser() admin: AccessUser, @Param('id', new ZodPipe(idSchema)) id: string) {
+    return this.premium.view(admin, id)
+  }
 
   /** 201: the period added, after any Premium the user already has. */
   @Post()

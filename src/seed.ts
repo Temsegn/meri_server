@@ -14,7 +14,7 @@ const logger = new Logger('Seed')
 const firstAdmin = z.object({
   FIRST_ADMIN_NAME: z.string().trim().min(2),
   FIRST_ADMIN_EMAIL: emailSchema,
-  FIRST_ADMIN_PASSWORD: z.string().min(12, 'Use at least 12 characters.'),
+  FIRST_ADMIN_PASSWORD: z.string().min(6, 'Use at least 6 characters.'),
 })
 
 async function seed() {

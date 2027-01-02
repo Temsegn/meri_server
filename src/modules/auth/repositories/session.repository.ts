@@ -2,9 +2,13 @@ import { Injectable } from '@nestjs/common'
 import type { Prisma } from '@prisma/client'
 import type { Db } from '../../../core/database/db'
 import { PrismaService } from '../../../core/database/prisma.service'
+import { ADMIN_IDLE_MINUTES } from '../constants/auth.constants'
 
-/** Not signed out, and not past its end (app users' sessions have none). */
-const live = (): Prisma.SessionWhereInput => ({ revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] })
+/** Not signed out. Super admin sessions, the only ones with an end, must also be before it and recently used. */
+const live = (): Prisma.SessionWhereInput => ({
+  revokedAt: null,
+  OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() }, lastUsedAt: { gt: new Date(Date.now() - ADMIN_IDLE_MINUTES * 60_000) } }],
+})
 
 /** The only code that touches the Session table. */
 @Injectable()
@@ -63,6 +67,11 @@ export class SessionRepository {
 
   async revoke(id: string) {
     await this.prisma.session.updateMany({ where: { id, revokedAt: null }, data: { revokedAt: new Date() } })
+  }
+
+  /** Notes that a live session is in use, at most twice a minute. */
+  async touch(id: string) {
+    await this.prisma.session.updateMany({ where: { id, lastUsedAt: { lt: new Date(Date.now() - 30_000) }, ...live() }, data: { lastUsedAt: new Date() } })
   }
 
   async isLive(id: string, userId: string) {

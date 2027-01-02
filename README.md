@@ -92,7 +92,7 @@ No module writes another module's tables, and there are no import cycles.
 | `POST /auth/confirm` | `pin` (app users) or `password` (super admins), signed in | `confirmToken` for this device, 5 minutes; asked before sensitive actions (withdrawals, vault, deleting the account, changing the email) |
 | `POST /auth/email/change` | `proof` for the new email, `confirmToken` (signed in) | `user`; the old address gets an email |
 | `POST /auth/admin/sign-in` | `email`, `password` | `challenge`, `maskedEmail`; a code is emailed to the admin every time |
-| `POST /auth/admin/sign-in/verify` | `challenge`, `code`, `device` | `user`, tokens; the session ends after 12 hours |
+| `POST /auth/admin/sign-in/verify` | `challenge`, `code`, `device` | `user`, tokens; the session ends after 12 hours, or 20 minutes without a request |
 | `POST /auth/admin/invite` | `name`, `email` (super admin) | 201; emails a link (48 hours); inviting an existing admin resets their password |
 | `POST /auth/admin/password/forgot` | `email` | 202 always; an admin's email gets a reset link (1 hour, at most 3 an hour) |
 | `POST /auth/admin/invite/accept` | `token`, `password`, `device` | `user`, tokens; the emailed link proves the address |
@@ -117,6 +117,8 @@ Super admins only; every call is written to the audit log:
 | `GET /admin/users` | query `search` (a name, an email, or a phone number in any form), `cursor` | `items` (50, newest first: `id`, `name`, `email`, `phone`, `createdAt`, `status`), `nextCursor` |
 | `GET /admin/users/:id` | | account details and `status` (`active`, `suspended`, `deleted`); never notes, money, files or secrets |
 | `POST /admin/users/:id/status` | `status: "suspended"` with `reason`, or `status: "active"` | the account; suspending refuses it at once and ends every session; sign-in shows the reason |
+| `GET /admin/overview` | | `users`, `suspended`, `premium`, `audience` (`all`, `en`, `am`: who a message reaches), `signUps` (30 Addis Ababa days), `withdrawalsToReview`, `push` (`live`: messages also reach phones; `devices`) |
+| `GET /admin/audit` | query `action` (first part, such as `users`), `cursor` | `items` (50, newest first: `id`, `actorId`, `actorName`, `action`, `targetId`, `detail`, `createdAt`), `nextCursor` |
 | `GET /admin/team` | | `items`: the super admins |
 | `POST /admin/team/:id/remove` | | 204; never yourself or the last one; inviting the same email again brings them back |
 
@@ -323,6 +325,7 @@ Super admins (audited):
 | Endpoint | Body | Answer |
 |---|---|---|
 | `GET /admin/payments` | query `status`, `userId`, `cursor` | `items` (50, newest first: `id`, `userId`, `plan`, `amountEtb`, `status`, `chapaRef`, `createdAt`, `settledAt`), `nextCursor` |
+| `GET /admin/users/:id/premium` | | `premium`, `premiumUntil`, `periods` |
 | `POST /admin/users/:id/premium` | `months` (1–12), `reason` | 201, the period (`plan: null`), added after any Premium the user has; app users only |
 | `POST /admin/users/:id/premium/end` | `reason` | 204; Premium stops now (waiting time too), history kept; 409 `NOT_PREMIUM` |
 

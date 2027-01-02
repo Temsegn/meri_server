@@ -71,6 +71,22 @@ test('admin sessions end after 12 hours', async () => {
   assert.equal(errorCode(await call('POST', '/auth/refresh', { refreshToken })), 'SESSION_ENDED')
 })
 
+test('an admin is signed out after 20 minutes without a request; working keeps the session', async () => {
+  const admin = await createAdmin()
+  const { accessToken, refreshToken } = await adminSignIn(admin.email)
+  const quietFor = (minutes: number) => prisma.session.updateMany({ where: { userId: admin.id }, data: { lastUsedAt: new Date(Date.now() - minutes * 60_000) } })
+  const ask = () => call('GET', '/admin/team', undefined, accessToken)
+
+  await quietFor(19)
+  assert.equal((await ask()).status, 200)
+  const { lastUsedAt } = await prisma.session.findFirstOrThrow({ where: { userId: admin.id } })
+  assert.ok(Date.now() - lastUsedAt.getTime() < 60_000, 'a request counts as use')
+
+  await quietFor(21)
+  assert.equal(errorCode(await ask()), 'UNAUTHENTICATED')
+  assert.equal(errorCode(await call('POST', '/auth/refresh', { refreshToken })), 'SESSION_ENDED')
+})
+
 test('invite: the emailed link proves the address; the admin sets a password and is signed in', async () => {
   const inviter = await adminSignIn((await createAdmin()).email)
   const email = newEmail()

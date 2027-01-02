@@ -20,6 +20,9 @@ export const TOKEN_PURPOSE = { access: 'access', emailProof: 'email-proof', admi
 /** Super admin sessions end after this; they sign in again with password and an emailed code. */
 export const ADMIN_SESSION_HOURS = 12
 
+/** A super admin who makes no request for this long is signed out. The dashboard uses the same limit. */
+export const ADMIN_IDLE_MINUTES = 20
+
 /** Wrong passwords in a row before an admin is locked out. Another super admin unlocks them by inviting them again. */
 export const PASSWORD_MAX_TRIES = 5
 
