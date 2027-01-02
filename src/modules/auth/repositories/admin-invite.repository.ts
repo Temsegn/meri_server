@@ -18,6 +18,13 @@ export class AdminInviteRepository {
     await this.prisma.adminInvite.deleteMany({ where: { id } })
   }
 
+  /** Ends a link nobody used yet; returns whose it was, or null when it is used, expired or unknown. */
+  async cancel(db: Db, id: string) {
+    const now = new Date()
+    const { count } = await db.adminInvite.updateMany({ where: { id, acceptedAt: null, expiresAt: { gt: now } }, data: { expiresAt: now } })
+    return count === 1 ? db.adminInvite.findUniqueOrThrow({ where: { id }, select: { email: true } }) : null
+  }
+
   findPending(tokenHash: string) {
     return this.prisma.adminInvite.findFirst({
       where: { tokenHash, acceptedAt: null, expiresAt: { gt: new Date() } },

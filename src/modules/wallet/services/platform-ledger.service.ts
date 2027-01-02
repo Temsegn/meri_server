@@ -60,8 +60,16 @@ export class PlatformLedger {
 
   async list({ cursor, ...where }: ListPlatformQuery) {
     const rows = await this.entries.list(where, cursor, PAGE_SIZE + 1)
-    const items = rows.slice(0, PAGE_SIZE)
-    return { items, nextCursor: rows.length > PAGE_SIZE ? items[items.length - 1].id : null }
+    const page = rows.slice(0, PAGE_SIZE)
+    const names = await this.users.names(page.map((row) => row.userId))
+    // Counting down from the newest entry gives each its balance, but only when none is filtered out.
+    let balance = page.length && !where.kind && !where.userId ? await this.entries.balanceAt(page[0]) : null
+    const items = page.map((row) => {
+      const balanceSantim = balance
+      if (balance !== null) balance -= row.amountSantim
+      return { ...row, userName: row.userId && (names.get(row.userId) ?? null), balanceSantim }
+    })
+    return { items, nextCursor: rows.length > PAGE_SIZE ? page[page.length - 1].id : null }
   }
 
   /** From the platform balance into an app user's wallet, after the admin's password; audited with the reason. */

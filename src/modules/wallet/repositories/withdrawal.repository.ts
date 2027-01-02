@@ -39,13 +39,19 @@ export class WithdrawalRepository {
     return this.prisma.withdrawal.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take, select: fields })
   }
 
-  /** For super admins, newest first. */
-  list(where: { status?: WithdrawalStatus }, take: number) {
-    return this.prisma.withdrawal.findMany({ where, orderBy: { createdAt: 'desc' }, take, select: fields })
+  /** For super admins, newest first. `after` is the last id of the previous page. */
+  list(where: { status?: WithdrawalStatus; userId?: string }, after: string | undefined, take: number) {
+    return this.prisma.withdrawal.findMany({
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take,
+      ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+      select: fields,
+    })
   }
 
-  exists(id: string) {
-    return this.prisma.withdrawal.count({ where: { id } }).then(Boolean)
+  find(id: string) {
+    return this.prisma.withdrawal.findUnique({ where: { id }, select: fields })
   }
 
   /** Waiting for Chapa's answer, oldest first; one of them when `id` is given. */

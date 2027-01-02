@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import type { Calendar, Language, Prisma } from '@prisma/client'
+import type { Calendar, Language } from '@prisma/client'
 import type { Db } from '../../../core/database/db'
 import { PrismaService } from '../../../core/database/prisma.service'
 
@@ -33,9 +33,9 @@ export class UserRepository {
   }
 
   /** Usable app users (no admins) in id order, for walking every account in batches. */
-  async appUserIds(filter: { language?: Language; after?: string }, take: number) {
+  async appUserIds(filter: { language?: Language; among?: string[]; after?: string }, take: number) {
     const rows = await this.prisma.user.findMany({
-      where: { ...usable, role: 'USER', language: filter.language, id: filter.after ? { gt: filter.after } : undefined },
+      where: { ...usable, role: 'USER', language: filter.language, id: { in: filter.among, gt: filter.after } },
       orderBy: { id: 'asc' },
       take,
       select: { id: true },
@@ -43,30 +43,10 @@ export class UserRepository {
     return rows.map((row) => row.id)
   }
 
-  /** App users, newest first, 50 at a time. `after` is the last id of the previous page. */
-  list(filter: { search?: string; after?: string }, take: number) {
-    const where: Prisma.UserWhereInput = { role: 'USER' }
-    // Text that looks like a phone number (0911…, +251 911…) searches numbers; anything else names and emails.
-    if (filter.search && /^[\d\s+()-]+$/.test(filter.search)) {
-      where.phone = { contains: filter.search.replace(/\D/g, '').replace(/^(251|0)/, '') }
-    } else if (filter.search) {
-      where.OR = [{ name: { contains: filter.search, mode: 'insensitive' } }, { email: { contains: filter.search.toLowerCase() } }]
-    }
-    return this.prisma.user.findMany({
-      where,
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take,
-      ...(filter.after ? { cursor: { id: filter.after }, skip: 1 } : {}),
-      select: { id: true, name: true, email: true, phone: true, createdAt: true, deletedAt: true, suspendedAt: true },
-    })
-  }
-
-  listAdmins() {
-    return this.prisma.user.findMany({
-      where: { role: 'SUPER_ADMIN', deletedAt: null },
-      orderBy: { createdAt: 'asc' },
-      select: { id: true, name: true, email: true, phone: true, createdAt: true },
-    })
+  /** Names by id, whatever the account's state. */
+  async names(ids: string[]) {
+    const rows = await this.prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })
+    return new Map(rows.map((row) => [row.id, row.name]))
   }
 
   async isAdmin(db: Db, id: string) {

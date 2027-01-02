@@ -144,6 +144,7 @@ model AuditLog {
   createdAt DateTime @default(now())
 
   @@index([targetId])
+  @@index([actorId, createdAt])
   @@index([createdAt])
 }
 
@@ -174,11 +175,21 @@ model DeviceToken {
   @@index([userId])
 }
 
+/// How a super admin's message is shown. phone: at the top of the phone (push) and in the app. full: covering Meri,
+/// and pushed too. app: only in the app.
+enum MessageKind {
+  phone
+  full
+  app
+}
+
 /// Owned by the notifications module: one item in a user's in-app list.
 model Notification {
   id        String           @id @default(uuid()) @db.Uuid
   userId    String           @db.Uuid
   type      NotificationType
+  /// Only for super admins' messages.
+  kind      MessageKind?
   title     String
   body      String
   readAt    DateTime?
@@ -198,20 +209,23 @@ model NotificationSettings {
   updatedAt  DateTime @updatedAt
 }
 
-/// Owned by the notifications module: a message a super admin sent to every app user, or to those using one language.
+/// Owned by the notifications module: a message a super admin sent to every app user, to those using one language, or to chosen users.
 /// It reaches users in batches in the background; each user gets it as a "message" notification.
 model Broadcast {
-  id         String    @id @default(uuid()) @db.Uuid
-  senderId   String    @db.Uuid
+  id         String      @id @default(uuid()) @db.Uuid
+  senderId   String      @db.Uuid
   title      String
   body       String
   /// Only users with this app language; null means everyone.
   language   Language?
-  recipients Int       @default(0)
+  kind       MessageKind @default(app)
+  /// The chosen users; empty means everyone.
+  userIds    String[]    @db.Uuid
+  recipients Int         @default(0)
   /// The last user reached; the next batch starts after it. Moving it is what marks a batch done, so a retried
   /// batch never sends twice.
-  cursor     String?   @db.Uuid
-  createdAt  DateTime  @default(now())
+  cursor     String?     @db.Uuid
+  createdAt  DateTime    @default(now())
   finishedAt DateTime?
 
   @@index([createdAt])
@@ -582,23 +596,29 @@ model UserFile {
   @@index([deletedAt]) // tombstone pruning
 }
 
-enum PremiumPlan {
-  SIX_MONTHS
-  ONE_YEAR
+/// Owned by the subscriptions module: a Premium plan users can buy. Deleted plans stay, so past payments keep their name.
+/// The first two have the ids older apps know: SIX_MONTHS and ONE_YEAR.
+model Plan {
+  id          String    @id @default(uuid())
+  name        String
+  months      Int
+  priceSantim Int
+  createdAt   DateTime  @default(now())
+  deletedAt   DateTime?
 }
 
 /// Owned by the subscriptions module: one stretch of Premium. Each starts when the previous one ends, so paying
 /// early adds time instead of overlapping it.
 model PremiumPeriod {
-  id             String       @id @default(uuid()) @db.Uuid
-  userId         String       @db.Uuid
-  /// The plan paid for; null when a super admin gave the time.
-  plan           PremiumPlan?
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @db.Uuid
+  /// The id of the plan paid for; null when a super admin gave the time.
+  plan           String?
   startsAt       DateTime
   endsAt         DateTime
   /// What it came from ("payment:<id>" or "grant:<id>"). Unique, so the same payment reported twice adds time once.
-  source         String       @unique
-  createdAt      DateTime     @default(now())
+  source         String    @unique
+  createdAt      DateTime  @default(now())
   /// When the user was told Premium ends soon, and that it ended (set on the run's last period), so each is sent once.
   endingNoticeAt DateTime?
   endedNoticeAt  DateTime?
@@ -612,12 +632,15 @@ enum PaymentStatus {
   failed
 }
 
-/// Owned by the payments module: one Chapa checkout for a Premium plan. The id is also Chapa's tx_ref. The price is
-/// copied from the plan when the checkout starts, so a later price change never changes what this payment owes.
+/// Owned by the payments module: one Chapa checkout for a Premium plan. The id is also Chapa's tx_ref. The price and
+/// length are copied from the plan when the checkout starts, so a later change never changes what this payment buys.
 model Payment {
   id           String        @id @default(uuid()) @db.Uuid
   userId       String        @db.Uuid
-  plan         PremiumPlan
+  /// The plan's id.
+  plan         String
+  /// Null on payments made by a server from before plans could be edited: the plan's own length.
+  months       Int?
   amountSantim Int
   status       PaymentStatus @default(pending)
   /// Chapa's own reference, for support questions.
@@ -719,7 +742,7 @@ model InviteCode {
 
 /// Owned by the rewards module: who invited whom. Rewarded once, when the invited user first buys Premium.
 model Invitation {
-  invitedId  String    @id @db.Uuid
+  invitedId    String    @id @db.Uuid
   inviterId    String    @db.Uuid
   createdAt    DateTime  @default(now())
   rewardedAt   DateTime?
@@ -734,10 +757,28 @@ model Course {
   id        String       @id @default(uuid()) @db.Uuid
   title     String
   summary   String
+  category  String       @default("")
   published Boolean      @default(false)
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
   steps     CourseStep[]
+  files     CourseFile[]
+}
+
+/// Owned by the courses module: a file that comes with a course. The bytes live in object storage under
+/// `courses/<courseId>/<id>`; it counts only once its upload is confirmed (`ready`).
+model CourseFile {
+  id        String   @id @default(uuid()) @db.Uuid
+  courseId  String   @db.Uuid
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  name      String
+  /// Content type, such as application/pdf.
+  type      String
+  size      Int
+  ready     Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([courseId, createdAt])
 }
 
 /// Owned by the courses module: one step of a course, in `position` order. Keeps its id when the course is edited.
@@ -768,6 +809,7 @@ model CourseStepDone {
 /// Owned by the settings module: prices, rewards and limits super admins change without a deploy. One row, id 1.
 model AppSettings {
   id                   Int      @id @default(1)
+  /// The two prices are no longer read: prices are in Plan. Drop both in a later migration.
   sixMonthsPriceSantim Int      @default(42000)
   oneYearPriceSantim   Int      @default(70000)
   /// Paid to an inviter when someone they invited first buys Premium.
@@ -810,17 +852,17 @@ enum YoutubeCheckStatus {
 /// Owned by the rewards module: a channel users can follow to earn. Turned off, never deleted.
 model YoutubeChannel {
   /// YouTube's id, starting with UC.
-  id        String   @id
+  id        String    @id
   name      String
-  active    Boolean  @default(true)
+  active    Boolean   @default(true)
   /// Lowest first in the app.
-  position  Int      @default(0)
+  position  Int       @default(0)
   /// "@name" and the picture, as YouTube gave them at `detailsAt`; the app shows a YouTube icon until then.
   handle    String?
   imageUrl  String?
   detailsAt DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 }
 
 /// Owned by the rewards module: a user's check that they follow a YouTube channel, once per channel whatever the email. Google tokens are never stored.
@@ -859,6 +901,28 @@ model PointEntry {
   source    String         @unique
   createdAt DateTime       @default(now())
 
+  @@index([userId, createdAt])
+}
+
+enum FeedbackKind {
+  problem
+  idea
+  thanks
+}
+
+/// Owned by the feedback module: what a user wrote to the Meri team from the app.
+model Feedback {
+  id        String       @id @default(uuid()) @db.Uuid
+  userId    String       @db.Uuid
+  kind      FeedbackKind
+  text      String
+  /// Set when a super admin answered it or marked it done; cleared when it is opened again.
+  doneAt    DateTime?
+  /// The last answer, sent to the user as a message.
+  reply     String?
+  createdAt DateTime     @default(now())
+
+  @@index([createdAt])
   @@index([userId, createdAt])
 }
 

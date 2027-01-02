@@ -65,7 +65,7 @@ test('list: newest first with the unread count; mark one or all read; only your 
 
   const page = await list()
   assert.deepEqual(page.items.map((item: { title: string }) => item.title), ['Third', 'Second', 'First'])
-  assert.deepEqual(Object.keys(page.items[0]).sort(), ['body', 'createdAt', 'id', 'readAt', 'title', 'type'])
+  assert.deepEqual(Object.keys(page.items[0]).sort(), ['body', 'createdAt', 'id', 'kind', 'readAt', 'title', 'type'])
   assert.deepEqual([page.unreadCount, page.nextCursor], [3, null])
 
   assert.equal((await api.call('POST', `/notifications/${page.items[0].id}/read`, undefined, user.accessToken)).status, 204)

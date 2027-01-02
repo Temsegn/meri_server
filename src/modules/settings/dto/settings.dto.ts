@@ -5,8 +5,6 @@ const santim = (max: number) => z.number().int().min(100).max(max)
 /** Only the fields sent change. Money is in santim (ETB 1 = 100). */
 export const updateSettingsSchema = z
   .object({
-    sixMonthsPriceSantim: santim(10_000_000),
-    oneYearPriceSantim: santim(10_000_000),
     inviteRewardSantim: santim(1_000_000),
     youtubeRewardSantim: santim(1_000_000),
     adPoints: z.number().int().min(1).max(1_000),

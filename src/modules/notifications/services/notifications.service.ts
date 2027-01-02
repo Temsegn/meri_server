@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import type { NotificationType } from '@prisma/client'
+import type { MessageKind, NotificationType } from '@prisma/client'
 import type { AccessUser } from '../../../core/access/access'
 import type { Db } from '../../../core/database/db'
 import { PrismaService } from '../../../core/database/prisma.service'
@@ -13,7 +13,8 @@ import { NotificationSettingsRepository } from '../repositories/notification-set
 
 const PAGE_SIZE = 30
 
-type Message = { type: NotificationType; title: string; body: string }
+/** `kind` is set on super admins' messages; one shown only in the app is never pushed. */
+type Message = { type: NotificationType; kind?: MessageKind; title: string; body: string }
 
 /** The in-app list, the devices that receive push messages, and which kinds of push a user wants. */
 @Injectable()
@@ -71,15 +72,15 @@ export class NotificationsService {
   async notifyMany(db: Db, userIds: string[], message: Message) {
     if (!userIds.length) return
     const items = await this.notifications.createMany(db, userIds.map((userId) => ({ userId, ...message })))
-    await this.queuePushes(db, items, message)
+    if (message.kind !== 'app') await this.queuePushes(db, items, message)
   }
 
-  private async queuePushes(db: Db, items: { id: string; userId: string }[], message: Message, exceptSessionId?: string) {
-    const muted = message.type === 'security' ? new Set<string>() : await this.settings.mutedAmong(db, items.map((item) => item.userId), message.type)
+  private async queuePushes(db: Db, items: { id: string; userId: string }[], { type, title, body }: Message, exceptSessionId?: string) {
+    const muted = type === 'security' ? new Set<string>() : await this.settings.mutedAmong(db, items.map((item) => item.userId), type)
     const itemOf = new Map(items.filter((item) => !muted.has(item.userId)).map((item) => [item.userId, item.id]))
     if (!itemOf.size) return
     const devices = await this.devices.sessionsOf(db, [...itemOf.keys()], exceptSessionId)
-    const jobs = devices.map((device): PushJob => ({ sessionId: device.sessionId, notificationId: itemOf.get(device.userId) as string, ...message }))
+    const jobs = devices.map((device): PushJob => ({ sessionId: device.sessionId, notificationId: itemOf.get(device.userId) as string, type, title, body }))
     await this.jobs.addMany(PUSH_JOB, jobs, { tx: db })
   }
 }

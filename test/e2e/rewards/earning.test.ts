@@ -13,7 +13,7 @@ import { authHelpers, errorCode } from '../../support/auth'
 
 const CHANNEL = 'UCmeriMeriMeriMeriMeri12'
 const SECOND = 'UCmeriMeriMeriMeriMeri34'
-const DEFAULTS = { sixMonthsPriceSantim: 42_000, oneYearPriceSantim: 70_000, inviteRewardSantim: 5_000, youtubeRewardSantim: 500, adPoints: 10, adsPerDay: 10, adsEnabled: true, youtubeEnabled: true, invitesEnabled: true, withdrawalsEnabled: true, aiEnabled: true, aiFreeAsks: 5, aiPremiumPerDay: 10, aiPremiumPerMonth: null }
+const DEFAULTS = { inviteRewardSantim: 5_000, youtubeRewardSantim: 500, adPoints: 10, adsPerDay: 10, adsEnabled: true, youtubeEnabled: true, invitesEnabled: true, withdrawalsEnabled: true, aiEnabled: true, aiFreeAsks: 5, aiPremiumPerDay: 10, aiPremiumPerMonth: null }
 
 let api: TestApi
 let prisma: PrismaService
@@ -94,18 +94,16 @@ async function check(token: string, channelId = CHANNEL) {
   return callback({ state: stateOf(started.data.authUrl), code: randomUUID() })
 }
 
-test('settings: super admins change prices and rewards; each change is audited and used at once', async () => {
+test('settings: super admins change rewards and limits; each change is audited and used at once', async () => {
   const before = await admins.call('GET', '/admin/settings', undefined, adminToken)
   assert.equal(before.status, 200)
-  assert.equal(before.data.sixMonthsPriceSantim, 42_000)
+  assert.equal(before.data.inviteRewardSantim, 5_000)
 
-  const changed = await settings({ sixMonthsPriceSantim: 45_000, adPoints: 12 })
+  const changed = await settings({ inviteRewardSantim: 6_000, adPoints: 12 })
   assert.equal(changed.status, 200, JSON.stringify(changed.data))
-  assert.deepEqual([changed.data.sixMonthsPriceSantim, changed.data.adPoints, changed.data.oneYearPriceSantim], [45_000, 12, 70_000])
-  const plans = (await api.call('GET', '/subscriptions/plans')).data.items
-  assert.equal(plans.find((plan: { id: string }) => plan.id === 'SIX_MONTHS').priceEtb, 450)
+  assert.deepEqual([changed.data.inviteRewardSantim, changed.data.adPoints, changed.data.youtubeRewardSantim], [6_000, 12, 500])
   const audit = await prisma.auditLog.findFirst({ where: { action: 'settings.update' }, orderBy: { createdAt: 'desc' } })
-  assert.deepEqual(audit?.detail, { sixMonthsPriceSantim: { from: 42_000, to: 45_000 }, adPoints: { from: 10, to: 12 } })
+  assert.deepEqual(audit?.detail, { inviteRewardSantim: { from: 5_000, to: 6_000 }, adPoints: { from: 10, to: 12 } })
 
   assert.equal(errorCode(await settings({ adPoints: 0 })), 'VALIDATION')
   assert.equal(errorCode(await settings({})), 'VALIDATION')
@@ -224,6 +222,20 @@ test('youtube: several channels each pay once, and super admins see who was veri
   assert.equal((await saveChannel(SECOND, { name: 'Second', active: false })).data.active, false)
   assert.equal((await youtube(user.accessToken)).data.earnedSantim, 1_000, 'turning a channel off takes nothing back')
   assert.equal(await prisma.auditLog.count({ where: { action: 'rewards.youtube-channel', detail: { path: ['channelId'], equals: SECOND } } }) >= 3, true)
+  const put = (ids: string[]) => admins.call('PUT', '/admin/youtube-channels/order', { ids }, adminToken)
+  const order = async () => (await admins.call('GET', '/admin/youtube-channels', undefined, adminToken)).data.items.map((one: { id: string }) => one.id)
+  const ids = await order()
+  assert.equal((await put([...ids].reverse())).status, 204)
+  assert.deepEqual(await order(), [...ids].reverse())
+  await put(ids)
+  const addChannel = (body: object) => admins.call('POST', '/admin/youtube-channels', body, adminToken)
+  assert.equal(errorCode(await addChannel({ name: 'Again', link: SECOND })), 'CHANNEL_EXISTS')
+  assert.equal(errorCode(await addChannel({ name: 'Bad', link: 'https://example.com/@meri' })), 'VALIDATION')
+  const added = await addChannel({ name: 'Third', link: `https://www.youtube.com/channel/UC${randomUUID().replace(/-/g, '').slice(0, 22)}` })
+  assert.equal(added.status, 201, JSON.stringify(added.data))
+  assert.equal((await order()).at(-1), added.data.id, 'a new channel comes last')
+  await saveChannel(added.data.id, { name: 'Third', active: false, position: 900 })
+
   assert.equal(errorCode(await saveChannel('not-a-channel', { name: 'x' })), 'VALIDATION')
   assert.equal((await saveChannel(SECOND, { name: 'x' }, user.accessToken)).status, 403)
   assert.equal((await admins.call('GET', '/admin/youtube-channels', undefined, user.accessToken)).status, 403)

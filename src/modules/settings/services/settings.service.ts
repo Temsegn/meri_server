@@ -7,10 +7,10 @@ import { SETTINGS_CACHE_MS } from '../constants/settings.constants'
 import type { UpdateSettingsDto } from '../dto/settings.dto'
 import { AppSettingsRepository } from '../repositories/app-settings.repository'
 
-export type Settings = Omit<AppSettings, 'id' | 'youtubeChannelId' | 'youtubeChannelName'>
+export type Settings = Omit<AppSettings, 'id' | 'youtubeChannelId' | 'youtubeChannelName' | 'sixMonthsPriceSantim' | 'oneYearPriceSantim'>
 
 /**
- * Prices, rewards and limits that super admins set. Read often, changed rarely, so each server keeps a copy for a
+ * Rewards and limits that super admins set. Read often, changed rarely, so each server keeps a copy for a
  * short while.
  */
 @Injectable()
@@ -41,7 +41,7 @@ export class SettingsService {
     return this.remember(saved)
   }
 
-  private remember({ id: _id, youtubeChannelId: _channelId, youtubeChannelName: _channelName, ...settings }: AppSettings) {
+  private remember({ id: _id, youtubeChannelId: _channelId, youtubeChannelName: _channelName, sixMonthsPriceSantim: _six, oneYearPriceSantim: _year, ...settings }: AppSettings) {
     this.cached = { settings, until: Date.now() + SETTINGS_CACHE_MS }
     return settings
   }

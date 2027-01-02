@@ -21,6 +21,15 @@ export class PlatformEntryRepository {
     return _sum.amountSantim ?? 0
   }
 
+  /** The balance just after this entry, in the order of `list`. */
+  async balanceAt({ id, createdAt }: { id: string; createdAt: Date }) {
+    const { _sum } = await this.prisma.platformEntry.aggregate({
+      where: { OR: [{ createdAt: { lt: createdAt } }, { createdAt, id: { lte: id } }] },
+      _sum: { amountSantim: true },
+    })
+    return _sum.amountSantim ?? 0
+  }
+
   totals() {
     return this.prisma.platformEntry.groupBy({ by: ['kind'], _sum: { amountSantim: true } })
   }

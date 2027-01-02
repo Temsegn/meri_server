@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { after, before, test } from 'node:test'
-import type { PremiumPlan } from '@prisma/client'
 import { addMonths } from '../../../src/common/time/day'
 import { PrismaService } from '../../../src/core/database/prisma.service'
 import { SubscriptionsService } from '../../../src/modules/subscriptions/services/subscriptions.service'
@@ -20,7 +19,7 @@ before(async () => {
 })
 after(() => api.app.close())
 
-const add = (userId: string, plan: PremiumPlan, source = `payment:${randomUUID()}`) =>
+const add = (userId: string, plan: string, source = `payment:${randomUUID()}`) =>
   prisma.$transaction((tx) => subscriptions.addPeriod(tx, userId, { plan }, source))
 const status = (token: string) => api.call('GET', '/subscriptions/me', undefined, token).then((res) => res.data)
 
@@ -29,8 +28,8 @@ test('plans: the two plans and their prices, without signing in', async () => {
   assert.equal(res.status, 200)
   assert.deepEqual(res.data, {
     items: [
-      { id: 'SIX_MONTHS', months: 6, priceEtb: 420 },
-      { id: 'ONE_YEAR', months: 12, priceEtb: 700 },
+      { id: 'SIX_MONTHS', name: '6 months', months: 6, priceEtb: 420 },
+      { id: 'ONE_YEAR', name: '1 year', months: 12, priceEtb: 700 },
     ],
   })
 })

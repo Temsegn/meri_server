@@ -2,11 +2,12 @@ import { Injectable } from '@nestjs/common'
 import type { Db } from '../../../core/database/db'
 import { PrismaService } from '../../../core/database/prisma.service'
 import type { StepInput } from '../dto/courses.dto'
+import { fileFields } from './course-file.repository'
 
-const summaryFields = { id: true, title: true, summary: true, published: true, createdAt: true, updatedAt: true } as const
+const summaryFields = { id: true, title: true, summary: true, category: true, published: true, createdAt: true, updatedAt: true } as const
 const stepFields = { id: true, title: true, body: true } as const
 
-export type CourseFields = { title: string; summary: string; published: boolean }
+export type CourseFields = { title: string; summary: string; category: string; published: boolean }
 
 /** The only code that touches the Course and CourseStep tables: a course and its steps change together. */
 @Injectable()
@@ -18,11 +19,13 @@ export class CourseRepository {
   }
 
   find(id: string, where: { published?: true } = {}) {
-    return this.prisma.course.findFirst({ where: { id, ...where }, select: { ...summaryFields, steps: { orderBy: { position: 'asc' }, select: stepFields } } })
+    return this.prisma.course.findFirst({ where: { id, ...where }, select: { ...summaryFields, steps: { orderBy: { position: 'asc' }, select: stepFields }, files: { where: { ready: true }, orderBy: { createdAt: 'asc' }, select: fileFields } } })
   }
 
-  stepIds(db: Db, courseId: string) {
-    return db.courseStep.findMany({ where: { courseId }, select: { id: true } }).then((steps) => steps.map((s) => s.id))
+  /** The course's step ids and whether it is published, or null when there is no such course. */
+  async outline(db: Db, id: string) {
+    const course = await db.course.findUnique({ where: { id }, select: { title: true, published: true, steps: { select: { id: true } } } })
+    return course && { title: course.title, published: course.published, stepIds: new Set(course.steps.map((s) => s.id)) }
   }
 
   /** Whether this step belongs to a published course. */

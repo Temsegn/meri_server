@@ -46,5 +46,7 @@ export const AuthErrors = {
   resetCodeInvalid: () =>
     new AppError(HttpStatus.BAD_REQUEST, 'RESET_CODE_INVALID', 'That code is wrong or has expired. Ask for a new one.', { code: 'Wrong or expired code.' }),
   signInAgain: () => new AppError(HttpStatus.UNAUTHORIZED, 'SIGN_IN_AGAIN', 'Please sign in again.'),
+  inviteGone: () => new AppError(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'This invite was already used, canceled or has expired.'),
+  emailOfAppUser: () => new AppError(HttpStatus.CONFLICT, 'EMAIL_TAKEN', 'This email belongs to an app user. Invite another email.', { email: 'Use another email.' }),
   inviteInvalid: () => new AppError(HttpStatus.BAD_REQUEST, 'INVITE_INVALID', 'This invite link has expired or was already used. Ask for a new one.'),
 }

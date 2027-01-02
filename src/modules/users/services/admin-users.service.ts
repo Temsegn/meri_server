@@ -6,12 +6,10 @@ import { lock } from '../../../core/database/locks'
 import { PrismaService } from '../../../core/database/prisma.service'
 import { EventBus } from '../../../core/queue/event-bus.service'
 import { UsersErrors } from '../constants/users.errors'
-import type { ListUsersQuery, SetStatusDto } from '../dto/admin-users.dto'
+import type { SetStatusDto } from '../dto/admin-users.dto'
 import { AccountDeleted } from '../events/account-deleted.event'
 import { AccountSuspended } from '../events/account-suspended.event'
 import { UserRepository } from '../repositories/user.repository'
-
-const PAGE_SIZE = 50
 
 type State = { deletedAt: Date | null; suspendedAt: Date | null }
 const statusOf = (user: State) => (user.deletedAt ? 'deleted' : user.suspendedAt ? 'suspended' : 'active')
@@ -29,16 +27,6 @@ export class AdminUsersService {
     private readonly events: EventBus,
     private readonly access: AccessCache,
   ) {}
-
-  async list(admin: AccessUser, query: ListUsersQuery) {
-    const rows = await this.users.list({ search: query.search, after: query.cursor }, PAGE_SIZE + 1)
-    await this.audit.record({ actorId: admin.userId, action: 'users.list', detail: query.search ? { search: query.search } : undefined })
-    const page = rows.slice(0, PAGE_SIZE)
-    return {
-      items: page.map(({ deletedAt, suspendedAt, ...user }) => ({ ...user, status: statusOf({ deletedAt, suspendedAt }) })),
-      nextCursor: rows.length > PAGE_SIZE ? page[page.length - 1].id : null,
-    }
-  }
 
   async view(admin: AccessUser, userId: string) {
     const user = await this.users.findAccount(userId)
@@ -64,12 +52,6 @@ export class AdminUsersService {
     })
     if (suspend) this.access.forgetUser(userId)
     return { ...updated, status: statusOf(updated) }
-  }
-
-  async team(admin: AccessUser) {
-    const items = await this.users.listAdmins()
-    await this.audit.record({ actorId: admin.userId, action: 'team.list' })
-    return { items }
   }
 
   /**

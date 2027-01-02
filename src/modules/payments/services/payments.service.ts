@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common'
-import type { PremiumPlan } from '@prisma/client'
 import { toEtb } from '../../../common/money/etb'
 import { localPhone } from '../../../common/validation/phone'
 import { ChargeRefused } from '../../../core/chapa/chapa'
@@ -37,12 +36,12 @@ export class PaymentsService {
   ) {}
 
   /** Starts a payment at the plan's current price and returns Chapa's payment page for the app to open. */
-  async checkout(userId: string, plan: PremiumPlan) {
+  async checkout(userId: string, plan: string) {
     if (!this.chapa.configured) throw PaymentsErrors.unavailable()
     if ((await this.payments.countSince(userId, new Date(Date.now() - 3_600_000))) >= CHECKOUTS_PER_HOUR) throw PaymentsErrors.tooManyCheckouts()
     const { months, priceSantim } = await this.subscriptions.plan(plan)
     const user = await this.users.find({ id: userId })
-    const payment = await this.payments.create({ userId, plan, amountSantim: priceSantim })
+    const payment = await this.payments.create({ userId, plan, months, amountSantim: priceSantim })
     try {
       const checkoutUrl = await this.chapa.checkout({
         txRef: payment.id,
@@ -68,14 +67,14 @@ export class PaymentsService {
     if (!this.chapa.configured) throw PaymentsErrors.unavailable()
     const made = await this.payments.byRequestKey(userId, requestKey)
     if (made) return this.view(made)
-    const { priceSantim } = await this.subscriptions.plan(plan)
+    const { months, priceSantim } = await this.subscriptions.plan(plan)
     const result = await this.prisma.$transaction(async (tx) => {
       await lock(tx, `payment:${userId}`)
       const again = await this.payments.byRequestKey(userId, requestKey, tx)
       if (again) return { again }
       if (await this.payments.openCharge(userId, new Date(Date.now() - CHARGE_WAIT_MINUTES * 60_000), tx)) throw PaymentsErrors.inProgress()
       if ((await this.payments.countSince(userId, new Date(Date.now() - 3_600_000), tx)) >= CHECKOUTS_PER_HOUR) throw PaymentsErrors.tooManyCheckouts()
-      return { created: await this.payments.create({ userId, plan, amountSantim: priceSantim, method, requestKey }, tx) }
+      return { created: await this.payments.create({ userId, plan, months, amountSantim: priceSantim, method, requestKey }, tx) }
     })
     if (result.again) return this.view(result.again)
     const id = result.created.id
@@ -100,7 +99,7 @@ export class PaymentsService {
     return { payment: payment ? this.view(payment) : null }
   }
 
-  private view({ amountSantim, ...payment }: { id: string; plan: PremiumPlan; amountSantim: number; status: string; createdAt: Date; settledAt: Date | null }) {
+  private view({ amountSantim, ...payment }: { id: string; plan: string; amountSantim: number; status: string; createdAt: Date; settledAt: Date | null }) {
     return { ...payment, amountEtb: toEtb(amountSantim) }
   }
 
@@ -141,10 +140,10 @@ export class PaymentsService {
     await this.prisma.$transaction(async (tx) => {
       if (!(await this.payments.settle(tx, id, { status: genuine ? 'paid' : 'failed', chapaRef: verdict.reference }))) return
       if (!genuine) return
-      await this.subscriptions.addPeriod(tx, payment.userId, { plan: payment.plan }, `payment:${id}`)
-      await this.platform.record(tx, { kind: 'premium_payment', amountSantim: payment.amountSantim, source: `payment:${id}`, userId: payment.userId })
+      await this.subscriptions.addPeriod(tx, payment.userId, { plan: payment.plan, months: payment.months }, `payment:${id}`)
+      await this.platform.record(tx, { kind: 'premium_payment', amountSantim: payment.amountSantim, source: `payment:${id}`, userId: payment.userId, note: (await this.subscriptions.planNames()).get(payment.plan) })
       const fee = verdict.status === 'success' ? verdict.chargeSantim : undefined
-      if (fee) await this.platform.record(tx, { kind: 'payment_fee', amountSantim: -fee, source: `payment-fee:${id}`, userId: payment.userId })
+      if (fee) await this.platform.record(tx, { kind: 'payment_fee', amountSantim: -fee, source: `payment-fee:${id}`, userId: payment.userId, note: verdict.reference })
       await this.events.publish(tx, PremiumPurchased, { userId: payment.userId, paymentId: id })
     })
   }

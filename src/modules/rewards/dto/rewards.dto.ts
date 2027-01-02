@@ -22,6 +22,15 @@ export const saveChannelSchema = z
 
 export type SaveChannelDto = z.infer<typeof saveChannelSchema>
 
+/** A new channel, by what YouTube shows: its @handle, its link, or its id. */
+export const addChannelSchema = z.object({ name: z.string().trim().min(1, 'Write the channel name.').max(100), link: z.string().trim().min(1).max(200) }).strict()
+
+/** Every channel's id, in the order the app shows them. */
+export const orderChannelsSchema = z.object({ ids: z.array(channelIdSchema).min(1).max(200) }).strict()
+
+export type AddChannelDto = z.infer<typeof addChannelSchema>
+export type OrderChannelsDto = z.infer<typeof orderChannelsSchema>
+
 /** The channel to check. Any Google account can be used: the user chooses it on Google's page. */
 export const startYoutubeSchema = z.object({ channelId: channelIdSchema }).strict()
 

@@ -27,7 +27,7 @@ test('admin payments: one user’s payments, newest first, filtered by status; a
   const all = await admins.call('GET', `/admin/payments?userId=${user.user.id}`, undefined, accessToken)
   assert.equal(all.status, 200)
   assert.deepEqual(all.data.items.map((item: { id: string }) => item.id), [paid.id, failed.id])
-  assert.deepEqual(Object.keys(all.data.items[0]).sort(), ['amountEtb', 'chapaRef', 'createdAt', 'id', 'plan', 'settledAt', 'status', 'userId'])
+  assert.deepEqual(Object.keys(all.data.items[0]).sort(), ['amountEtb', 'chapaRef', 'createdAt', 'id', 'plan', 'planName', 'settledAt', 'status', 'userId', 'userName'])
   assert.deepEqual([all.data.items[0].amountEtb, all.data.items[0].chapaRef, all.data.nextCursor], [600, 'APqDvYw1okk2', null])
 
   const onlyPaid = await admins.call('GET', `/admin/payments?userId=${user.user.id}&status=paid`, undefined, accessToken)

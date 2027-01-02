@@ -77,7 +77,7 @@ test('checkout: the server’s price, the user’s email and phone, and Chapa’
   const pending = (await payment(user.accessToken, res.data.paymentId)).data
   assert.deepEqual({ ...pending, createdAt: undefined }, { id: res.data.paymentId, plan: 'ONE_YEAR', amountEtb: 700, status: 'pending', createdAt: undefined, settledAt: null })
 
-  assert.equal(errorCode(await checkout(user.accessToken, 'FOREVER')), 'VALIDATION')
+  assert.equal(errorCode(await checkout(user.accessToken, 'FOREVER')), 'PLAN_NOT_FOUND')
   assert.equal(errorCode(await api.call('POST', '/payments/checkout', { plan: 'SIX_MONTHS', amount: 1 }, user.accessToken)), 'VALIDATION', 'the app can’t set a price')
   assert.equal(errorCode(await api.call('POST', '/payments/checkout', { plan: 'SIX_MONTHS' })), 'UNAUTHENTICATED')
 })

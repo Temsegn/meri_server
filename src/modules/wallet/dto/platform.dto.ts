@@ -13,7 +13,7 @@ export const listPlatformQuery = z
 export const transferSchema = z
   .object({
     amountSantim: z.number().int().min(100, 'Send at least ETB 1.').max(10_000_000),
-    reason: z.string().trim().min(5, 'Say why, in a few words.').max(300),
+    reason: z.string().trim().min(3, 'Say why, in a few words.').max(300),
     confirmToken: z.string().min(20).max(2_000),
   })
   .strict()

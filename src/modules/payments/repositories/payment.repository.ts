@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import type { PaymentStatus, PremiumPlan } from '@prisma/client'
+import type { PaymentStatus } from '@prisma/client'
 import type { Db } from '../../../core/database/db'
 import { PrismaService } from '../../../core/database/prisma.service'
 
@@ -10,7 +10,7 @@ const view = { id: true, plan: true, amountSantim: true, status: true, createdAt
 export class PaymentRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(data: { userId: string; plan: PremiumPlan; amountSantim: number; method?: string; requestKey?: string }, db: Db = this.prisma) {
+  create(data: { userId: string; plan: string; months: number; amountSantim: number; method?: string; requestKey?: string }, db: Db = this.prisma) {
     return db.payment.create({ data, select: { id: true } })
   }
 
@@ -34,7 +34,7 @@ export class PaymentRepository {
   }
 
   find(id: string) {
-    return this.prisma.payment.findUnique({ where: { id }, select: { id: true, userId: true, plan: true, amountSantim: true, status: true, createdAt: true } })
+    return this.prisma.payment.findUnique({ where: { id }, select: { id: true, userId: true, plan: true, months: true, amountSantim: true, status: true, createdAt: true } })
   }
 
   /** Settles a pending payment. False if it was already settled, so only one caller ever acts on it. */

@@ -32,9 +32,8 @@ test('users: search by name, email or any phone form, view account details only;
   const byName = await admins.call('GET', `/admin/users?search=${encodeURIComponent(name)}`, undefined, admin.accessToken)
   assert.equal(byName.status, 200, JSON.stringify(byName.data))
   assert.deepEqual(byName.data.items.map((item: { id: string }) => item.id), [user.user.id])
-  assert.deepEqual(Object.keys(byName.data.items[0]).sort(), ['createdAt', 'email', 'id', 'name', 'phone', 'status'])
-  assert.equal(byName.data.items[0].status, 'active')
-  assert.equal(byName.data.nextCursor, null)
+  assert.deepEqual(Object.keys(byName.data.items[0]).sort(), ['createdAt', 'email', 'id', 'name', 'phone', 'premiumUntil', 'status'])
+  assert.deepEqual([byName.data.items[0].status, byName.data.items[0].premiumUntil, byName.data.total, byName.data.pages], ['active', null, 1, 1])
   const byPhone = await admins.call('GET', `/admin/users?search=0${phone.slice(4)}`, undefined, admin.accessToken)
   assert.ok(byPhone.data.items.some((item: { id: string }) => item.id === user.user.id), 'a local 09… number finds +2519…')
   const byEmail = await admins.call('GET', `/admin/users?search=${encodeURIComponent(user.email.toUpperCase())}`, undefined, admin.accessToken)
@@ -50,6 +49,29 @@ test('users: search by name, email or any phone form, view account details only;
   assert.deepEqual(await actions(admin.user.id), ['users.list', 'users.list', 'users.list', 'users.view'])
   const search = await prisma.auditLog.findFirst({ where: { actorId: admin.user.id, action: 'users.list' }, orderBy: { createdAt: 'asc' } })
   assert.deepEqual(search?.detail, { search: name })
+})
+
+test('users: filters, their counts and pages; deleted accounts only by searching', async () => {
+  const admin = await newAdmin()
+  const word = `Kin${randomUUID().slice(0, 8)}`
+  const people = await Promise.all(Array.from({ length: 4 }, () => helpers.register()))
+  await prisma.user.updateMany({ where: { id: { in: people.map((one) => one.user.id) } }, data: { name: `${word} 50%` } })
+  const [premium, suspended, gone, free] = people.map((one) => one.user.id)
+  await admins.call('POST', `/admin/users/${premium}/premium`, { months: 1, reason: 'A gift' }, admin.accessToken)
+  await admins.call('POST', `/admin/users/${suspended}/status`, { status: 'suspended', reason: 'Spam' }, admin.accessToken)
+  await prisma.user.update({ where: { id: gone }, data: { deletedAt: new Date() } })
+  const list = async (query: string) => (await admins.call('GET', `/admin/users?${query}`, undefined, admin.accessToken)).data
+  const ids = (page: { items: { id: string }[] }) => page.items.map((item) => item.id)
+
+  const all = await list(`search=${word}`)
+  assert.deepEqual(all.counts, { all: 4, premium: 1, free: 1, suspended: 1 })
+  assert.equal(all.items.find((item: { id: string }) => item.id === gone).status, 'deleted')
+  assert.deepEqual([ids(await list(`search=${word}&show=premium`)), ids(await list(`search=${word}&show=free`)), ids(await list(`search=${word}&show=suspended`))], [[premium], [free], [suspended]])
+  assert.equal((await list(`search=${encodeURIComponent(`${word} 5_%`)}`)).total, 0, '% and _ are only letters')
+  assert.equal((await list(`search=${word}&page=2`)).items.length, 0)
+  const everyone = await list('show=all')
+  assert.ok(!ids(everyone).includes(gone))
+  assert.equal(everyone.pages, Math.ceil(everyone.total / 50))
 })
 
 test('suspend: refused at once on every device, sign-in says why; reactivating lets them back', async () => {
@@ -92,6 +114,15 @@ test('team: list admins; remove one (never yourself); their access ends; invitin
   assert.equal(errorCode(await api.call('GET', '/me', undefined, otherSession.accessToken)), 'UNAUTHENTICATED')
   assert.equal(errorCode(await admins.call('POST', '/auth/admin/sign-in', { email: other.email, password: 'correct horse battery' })), 'INVALID_CREDENTIALS')
   assert.equal((await team()).includes(other.id), false)
+  const invited = await admins.call('POST', '/auth/admin/invite', { email: 'hana.g+x1@example.com' }, me.accessToken)
+  assert.equal(invited.status, 201, JSON.stringify(invited.data))
+  const waiting = (await admins.call('GET', '/admin/team', undefined, me.accessToken)).data.items.find((item: { email: string }) => item.email === 'hana.g+x1@example.com')
+  assert.deepEqual([waiting.status, waiting.name, waiting.actions], ['invited', 'Hana G X', 0], 'the name comes from the email')
+  assert.equal((await admins.call('POST', `/auth/admin/invite/${waiting.id}/cancel`, undefined, me.accessToken)).status, 204)
+  assert.equal(errorCode(await admins.call('POST', `/auth/admin/invite/${waiting.id}/cancel`, undefined, me.accessToken)), 'NOT_FOUND', 'once')
+  assert.equal(errorCode(await admins.call('POST', '/auth/admin/invite/accept', { token: invited.data.devToken, password: 'a brand new password' })), 'INVITE_INVALID')
+  assert.equal((await team()).includes(waiting.id), false)
+  assert.equal(errorCode(await admins.call('POST', '/auth/admin/invite', { email: appUser.email }, me.accessToken)), 'EMAIL_TAKEN', 'an app user is not turned into an admin')
   const proof = (await helpers.proveEmail(other.email)).proof
   assert.equal(errorCode(await api.call('POST', '/auth/restore', { proof, pin: '739125' })), 'NOTHING_TO_RESTORE', 'an admin is not restored from the app')
 
@@ -101,5 +132,7 @@ test('team: list admins; remove one (never yourself); their access ends; invitin
   assert.equal(accepted.status, 200, JSON.stringify(accepted.data))
   assert.equal(accepted.data.user.id, other.id, 'the same account is back')
   await admins.adminSignIn(other.email, 'a brand new password')
-  assert.deepEqual(await actions(me.user.id), ['team.list', 'team.remove', 'team.list'])
+  assert.deepEqual((await actions(me.user.id)).filter((action) => action !== 'team.list'), ['team.remove', 'team.invite', 'team.cancel-invite', 'team.invite'])
+  const mine = (await admins.call('GET', '/admin/team', undefined, me.accessToken)).data.items.find((item: { id: string }) => item.id === me.user.id)
+  assert.deepEqual([mine.actions, mine.last.action], [4, 'team.invite'])
 })

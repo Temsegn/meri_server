@@ -28,6 +28,17 @@ export class YoutubeChannelRepository {
     return this.prisma.youtubeChannel.update({ where: { id }, data: { ...details, detailsAt: new Date() } })
   }
 
+  /** After the last one in the app's order. */
+  async add(db: Db, channel: { id: string; name: string } & ChannelDetails) {
+    const last = await db.youtubeChannel.aggregate({ _max: { position: true } })
+    const detailsAt = channel.handle ? new Date() : null
+    return db.youtubeChannel.create({ data: { ...channel, detailsAt, position: (last._max.position ?? -1) + 1 } })
+  }
+
+  async reorder(db: Db, ids: string[]) {
+    for (const [position, id] of ids.entries()) await db.youtubeChannel.updateMany({ where: { id }, data: { position } })
+  }
+
   save(db: Db, id: string, data: SaveChannelDto) {
     return db.youtubeChannel.upsert({ where: { id }, create: { id, ...data }, update: data })
   }

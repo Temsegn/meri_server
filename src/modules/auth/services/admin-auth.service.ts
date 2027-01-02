@@ -1,4 +1,5 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common'
+import { AuditService } from '../../../core/audit/audit.service'
 import { env } from '../../../core/config/env'
 import type { Db } from '../../../core/database/db'
 import { PrismaService } from '../../../core/database/prisma.service'
@@ -23,6 +24,12 @@ export const maskEmail = (email: string) => {
   return `${name.slice(0, 2)}${'•'.repeat(Math.max(name.length - 2, 1))}@${domain}`
 }
 
+/** "hana.g@example.com" → "Hana G", until the admin is called something else. */
+const nameFrom = (email: string) => {
+  const words = email.split('@')[0].split(/[^\p{L}]+/u).filter(Boolean)
+  return words.map((word) => word[0].toUpperCase() + word.slice(1)).join(' ').slice(0, 80) || email
+}
+
 const RESET_JOB = 'auth.admin-password-reset'
 
 const adminSessionEnd = () => new Date(Date.now() + ADMIN_SESSION_HOURS * 3_600_000)
@@ -45,6 +52,7 @@ export class AdminAuthService implements OnModuleInit {
     private readonly mail: MailService,
     private readonly events: EventBus,
     private readonly jobs: JobQueue,
+    private readonly audit: AuditService,
   ) {}
 
   onModuleInit() {
@@ -73,12 +81,24 @@ export class AdminAuthService implements OnModuleInit {
     })
   }
 
-  async invite(invitedById: string, input: { name: string; email: string }) {
-    const existing = await this.users.find({ email: input.email })
-    const invite = { ...input, invitedById }
-    const link = await this.prisma.$transaction((tx) => this.createLink(tx, invite, INVITE_TTL_HOURS))
+  async invite(invitedById: string, { email, name }: { name?: string; email: string }) {
+    const existing = await this.users.find({ email })
+    if (existing?.role === 'USER') throw AuthErrors.emailOfAppUser()
+    const invite = { email, name: name ?? existing?.name ?? nameFrom(email), invitedById }
+    const link = await this.prisma.$transaction(async (tx) => {
+      await this.audit.record({ actorId: invitedById, action: existing ? 'team.reset' : 'team.invite', detail: { email } }, tx)
+      return this.createLink(tx, invite, INVITE_TTL_HOURS)
+    })
     await this.mailLink(existing ? 'reset' : 'invite', invite, link)
-    return { email: input.email, expiresAt: link.expiresAt, ...(this.mail.printsOnly ? { devToken: link.token } : {}) }
+    return { email, expiresAt: link.expiresAt, ...(this.mail.printsOnly ? { devToken: link.token } : {}) }
+  }
+
+  async cancelInvite(adminId: string, id: string) {
+    await this.prisma.$transaction(async (tx) => {
+      const invite = await this.invites.cancel(tx, id)
+      if (!invite) throw AuthErrors.inviteGone()
+      await this.audit.record({ actorId: adminId, action: 'team.cancel-invite', detail: invite }, tx)
+    })
   }
 
   /** Answers at once and the same for every email; a job emails the code only if the email is an admin's. */
@@ -166,6 +186,7 @@ export class AdminAuthService implements OnModuleInit {
         : await this.users.createAdmin(tx, { name: invite.name, email: invite.email })
       await this.credentials.save(tx, admin.id, password)
       if (existing) await this.sessions.signOutOthers(tx, existing.id)
+      else await this.audit.record({ actorId: admin.id, action: 'team.join', detail: { email: invite.email } }, tx)
       const { tokens } = await this.sessions.start(tx, admin.id, input.device, adminSessionEnd())
       return { user: admin, ...tokens }
     })
@@ -178,6 +199,7 @@ export class AdminAuthService implements OnModuleInit {
     await this.prisma.$transaction(async (tx) => {
       await this.credentials.save(tx, userId, password)
       await this.sessions.signOutOthers(tx, userId, sessionId)
+      await this.audit.record({ actorId: userId, action: 'team.password' }, tx)
     })
   }
 

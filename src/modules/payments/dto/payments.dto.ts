@@ -2,12 +2,15 @@ import { z } from 'zod'
 import { phoneSchema } from '../../../common/validation/phone'
 import { CHARGE_METHODS } from '../../../core/chapa/chapa'
 
-export const checkoutSchema = z.object({ plan: z.enum(['SIX_MONTHS', 'ONE_YEAR']) }).strict()
+/** A plan's id, from GET /subscriptions/plans. */
+const plan = z.string().min(1).max(40)
+
+export const checkoutSchema = z.object({ plan }).strict()
 
 /** Paying in the app: the phone gets a prompt from telebirr or CBE Birr (Ethio telecom numbers, 09…). */
 export const paySchema = z
   .object({
-    plan: z.enum(['SIX_MONTHS', 'ONE_YEAR']),
+    plan,
     method: z.enum(CHARGE_METHODS),
     phone: phoneSchema,
     /** A new UUID per payment, made by the app before sending: sending it again returns the same payment. */

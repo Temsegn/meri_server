@@ -90,8 +90,13 @@ export class UsersService {
     return this.users.restore(db, id)
   }
 
-  /** For messages to everyone: usable app users in batches, optionally only those using one language. */
-  appUserIds(filter: { language?: Language; after?: string }, take: number) {
+  /** The names of these users, for lists super admins see. */
+  names(ids: (string | null)[]) {
+    return this.users.names([...new Set(ids.filter((id) => id !== null))])
+  }
+
+  /** For messages: usable app users in batches, optionally only those using one language or only some of them. */
+  appUserIds(filter: { language?: Language; among?: string[]; after?: string }, take: number) {
     return this.users.appUserIds(filter, take)
   }
 }

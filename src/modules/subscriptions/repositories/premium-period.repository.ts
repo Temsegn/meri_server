@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common'
-import type { PremiumPlan } from '@prisma/client'
 import type { Db } from '../../../core/database/db'
 import { PrismaService } from '../../../core/database/prisma.service'
 
@@ -23,8 +22,14 @@ export class PremiumPeriodRepository {
     return last?.endsAt ?? null
   }
 
-  create(db: Db, data: { userId: string; plan: PremiumPlan | null; startsAt: Date; endsAt: Date; source: string }) {
+  create(db: Db, data: { userId: string; plan: string | null; startsAt: Date; endsAt: Date; source: string }) {
     return db.premiumPeriod.create({ data, select: period })
+  }
+
+  /** How many times each plan was paid for: one period for each payment. */
+  async countByPlan() {
+    const rows = await this.prisma.premiumPeriod.groupBy({ by: ['plan'], where: { plan: { not: null } }, _count: true })
+    return new Map(rows.map((row) => [row.plan, row._count]))
   }
 
   /** Newest first. */

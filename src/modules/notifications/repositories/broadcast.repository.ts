@@ -1,21 +1,21 @@
 import { Injectable } from '@nestjs/common'
-import type { Language } from '@prisma/client'
+import type { Language, MessageKind } from '@prisma/client'
 import type { Db } from '../../../core/database/db'
 import { PrismaService } from '../../../core/database/prisma.service'
 
-const summary = { id: true, senderId: true, title: true, body: true, language: true, recipients: true, createdAt: true, finishedAt: true } as const
+const summary = { id: true, senderId: true, title: true, body: true, kind: true, language: true, userIds: true, recipients: true, createdAt: true, finishedAt: true } as const
 
 /** The only code that touches the Broadcast table. */
 @Injectable()
 export class BroadcastRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(db: Db, data: { senderId: string; title: string; body: string; language?: Language }) {
+  create(db: Db, data: { senderId: string; title: string; body: string; kind: MessageKind; language?: Language; userIds?: string[] }) {
     return db.broadcast.create({ data, select: summary })
   }
 
   find(id: string) {
-    return this.prisma.broadcast.findUnique({ where: { id }, select: { title: true, body: true, language: true, cursor: true, finishedAt: true } })
+    return this.prisma.broadcast.findUnique({ where: { id }, select: { title: true, body: true, kind: true, language: true, userIds: true, cursor: true, finishedAt: true } })
   }
 
   /**
@@ -28,6 +28,12 @@ export class BroadcastRepository {
       data: { cursor: batch.to, recipients: { increment: batch.reached }, finishedAt: batch.last ? new Date() : undefined },
     })
     return count === 1
+  }
+
+  /** How many messages were ever sent, and how many times one reached a user. */
+  async totals() {
+    const { _count, _sum } = await this.prisma.broadcast.aggregate({ _count: true, _sum: { recipients: true } })
+    return { total: _count, deliveries: _sum.recipients ?? 0 }
   }
 
   /** Newest first. `after` is the last id of the previous page. */

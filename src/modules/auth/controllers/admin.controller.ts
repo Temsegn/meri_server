@@ -1,8 +1,10 @@
-import { Controller, HttpCode, HttpStatus, Post } from '@nestjs/common'
+import { Controller, HttpCode, HttpStatus, Param, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger'
 import { Throttle } from '@nestjs/throttler'
+import { idSchema } from '../../../common/validation/id'
 import { type AccessUser, CurrentUser, Public, SuperAdmin } from '../../../core/access/access'
 import { ZodBody } from '../../../core/http/zod-body'
+import { ZodPipe } from '../../../core/http/zod.pipe'
 import { ADMIN_RATE_LIMIT } from '../constants/auth.constants'
 import {
   type AcceptInviteDto,
@@ -50,6 +52,15 @@ export class AdminController {
   @Post('invite')
   invite(@CurrentUser() user: AccessUser, @ZodBody(inviteAdminSchema) body: InviteAdminDto) {
     return this.admins.invite(user.userId, body)
+  }
+
+  /** The emailed link stops working. */
+  @ApiBearerAuth()
+  @SuperAdmin()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Post('invite/:id/cancel')
+  cancelInvite(@CurrentUser() user: AccessUser, @Param('id', new ZodPipe(idSchema)) id: string) {
+    return this.admins.cancelInvite(user.userId, id)
   }
 
   @Public()

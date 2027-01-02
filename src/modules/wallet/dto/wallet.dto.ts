@@ -17,10 +17,17 @@ export const withdrawSchema = z
   })
   .strict()
 
-export const listWithdrawalsQuery = z.object({ status: z.enum(['pending', 'sending', 'sent', 'paid', 'failed', 'review']).optional() }).strict()
+export const listWithdrawalsQuery = z
+  .object({
+    status: z.enum(['pending', 'sending', 'sent', 'paid', 'failed', 'review']).optional(),
+    userId: z.string().uuid().optional(),
+    /** `nextCursor` from the previous page. */
+    cursor: z.string().uuid().optional(),
+  })
+  .strict()
 
 /** After checking the payout in Chapa's dashboard: paid, or failed (the money goes back to the wallet). */
-export const resolveWithdrawalSchema = z.object({ outcome: z.enum(['paid', 'failed']), reason: z.string().trim().min(5).max(500) }).strict()
+export const resolveWithdrawalSchema = z.object({ outcome: z.enum(['paid', 'failed']), reason: z.string().trim().min(3, 'Say what you saw, in a few words.').max(500) }).strict()
 
 export type ListWithdrawalsQuery = z.infer<typeof listWithdrawalsQuery>
 export type ResolveWithdrawalDto = z.infer<typeof resolveWithdrawalSchema>

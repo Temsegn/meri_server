@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import type { PremiumPlan } from '@prisma/client'
 import { ChapaService } from '../../../src/core/chapa/chapa.service'
 import { PrismaService } from '../../../src/core/database/prisma.service'
 import { PaymentsService } from '../../../src/modules/payments/services/payments.service'
@@ -32,7 +31,7 @@ const claim = (token: string, code: string) => api.call('POST', '/rewards/invita
 const wallet = async (token: string) => (await api.call('GET', '/wallet', undefined, token)).data
 
 /** A Premium purchase confirmed by Chapa, through the real payment flow. */
-async function buyPremium(userId: string, plan: PremiumPlan = 'SIX_MONTHS') {
+async function buyPremium(userId: string, plan = 'SIX_MONTHS') {
   const payment = await prisma.payment.create({ data: { userId, plan, amountSantim: plan === 'SIX_MONTHS' ? 42_000 : 70_000 } })
   await payments.confirm(payment.id)
 }

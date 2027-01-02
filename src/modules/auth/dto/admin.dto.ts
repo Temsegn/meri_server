@@ -9,7 +9,7 @@ export const adminSignInSchema = z.object({ email, password: z.string().min(1).m
 
 export const adminVerifySchema = z.object({ challenge: z.string().min(20).max(2_000), code: codeSchema, device: deviceSchema })
 
-export const inviteAdminSchema = z.object({ name: z.string().trim().min(2, 'Enter the name.').max(80), email })
+export const inviteAdminSchema = z.object({ /** Left out: taken from the email. */ name: z.string().trim().min(2, 'Enter the name.').max(80).optional(), email })
 
 export const forgotPasswordSchema = z.object({ email })
 

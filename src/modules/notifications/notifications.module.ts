@@ -32,5 +32,6 @@ import { NotificationsService } from './services/notifications.service'
     RewardNoticesHandler,
     WithdrawalNoticesHandler,
   ],
+  exports: [AdminMessagesService],
 })
 export class NotificationsModule {}

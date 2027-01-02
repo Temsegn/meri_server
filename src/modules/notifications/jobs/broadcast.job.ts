@@ -29,12 +29,13 @@ export class BroadcastJob implements OnModuleInit {
   private async sendBatch(broadcastId: string) {
     const broadcast = await this.broadcasts.find(broadcastId)
     if (!broadcast || broadcast.finishedAt) return
-    const userIds = await this.users.appUserIds({ language: broadcast.language ?? undefined, after: broadcast.cursor ?? undefined }, BATCH)
+    const among = broadcast.userIds.length ? broadcast.userIds : undefined
+    const userIds = await this.users.appUserIds({ language: broadcast.language ?? undefined, among, after: broadcast.cursor ?? undefined }, BATCH)
     const last = userIds.length < BATCH
     await this.prisma.$transaction(async (tx) => {
       const batch = { from: broadcast.cursor, to: userIds.at(-1) ?? broadcast.cursor, reached: userIds.length, last }
       if (!(await this.broadcasts.advance(tx, broadcastId, batch))) return
-      await this.notifications.notifyMany(tx, userIds, { type: 'message', title: broadcast.title, body: broadcast.body })
+      await this.notifications.notifyMany(tx, userIds, { type: 'message', kind: broadcast.kind, title: broadcast.title, body: broadcast.body })
       if (!last) await this.jobs.add(BROADCAST_JOB, { broadcastId }, { tx })
     })
   }

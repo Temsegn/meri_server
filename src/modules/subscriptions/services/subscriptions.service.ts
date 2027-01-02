@@ -1,34 +1,39 @@
 import { Injectable } from '@nestjs/common'
-import type { PremiumPlan } from '@prisma/client'
 import { toEtb } from '../../../common/money/etb'
 import { addMonths } from '../../../common/time/day'
 import type { Db } from '../../../core/database/db'
 import { lock } from '../../../core/database/locks'
-import { HISTORY_SIZE, PLANS } from '../constants/plans'
-import { SettingsService } from '../../settings/services/settings.service'
+import { HISTORY_SIZE } from '../constants/plans'
 import { SubscriptionsErrors } from '../constants/subscriptions.errors'
+import { PlanRepository } from '../repositories/plan.repository'
 import { PremiumPeriodRepository } from '../repositories/premium-period.repository'
 
-/** Bought with a plan, or given by a super admin for some months. */
-export type PremiumLength = { plan: PremiumPlan } | { months: number }
+/** Bought with a plan (its length when it was bought, if known), or given by a super admin for some months. */
+export type PremiumLength = { plan: string; months?: number | null } | { plan?: undefined; months: number }
 
 /** Who has Premium and until when. Time changes only through `addPeriod` and `end`, one change per user at a time. */
 @Injectable()
 export class SubscriptionsService {
   constructor(
     private readonly periods: PremiumPeriodRepository,
-    private readonly settings: SettingsService,
+    private readonly plansOnSale: PlanRepository,
   ) {}
 
   /** One plan's length and today's price, for starting a payment. */
-  async plan(plan: PremiumPlan) {
-    const settings = await this.settings.current()
-    return { months: PLANS[plan].months, priceSantim: settings[PLANS[plan].price] }
+  async plan(id: string) {
+    const plan = await this.plansOnSale.find(id)
+    if (!plan) throw SubscriptionsErrors.planNotFound()
+    return plan
   }
 
   async plans() {
-    const settings = await this.settings.current()
-    return { items: Object.entries(PLANS).map(([id, plan]) => ({ id, months: plan.months, priceEtb: toEtb(settings[plan.price]) })) }
+    const plans = await this.plansOnSale.list()
+    return { items: plans.map(({ priceSantim, ...plan }) => ({ ...plan, priceEtb: toEtb(priceSantim) })) }
+  }
+
+  /** The name of every plan by its id, deleted ones too. */
+  planNames() {
+    return this.plansOnSale.names()
   }
 
   /** Earning (invites, YouTube, ads) is for Premium users: anyone else is asked to upgrade. */
@@ -55,8 +60,8 @@ export class SubscriptionsService {
     const now = new Date()
     const lastEnd = await this.periods.lastEnd(tx, userId)
     const startsAt = lastEnd && lastEnd > now ? lastEnd : now
-    const [plan, months] = 'plan' in length ? [length.plan, PLANS[length.plan].months] : [null, length.months]
-    return this.periods.create(tx, { userId, plan, startsAt, endsAt: addMonths(startsAt, months), source })
+    const months = length.months ?? (await this.plansOnSale.months(tx, length.plan as string))
+    return this.periods.create(tx, { userId, plan: length.plan ?? null, startsAt, endsAt: addMonths(startsAt, months), source })
   }
 
   /** Ends Premium now, including time waiting to start. False if the user had none. */

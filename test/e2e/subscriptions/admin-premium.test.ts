@@ -100,3 +100,33 @@ test('notices: told once before Premium ends and once when it ends; renewing sta
   await job.run()
   assert.equal((await titles(user.user.id)).filter((title) => title === 'Premium ends soon').length, 1, 'a fresh 6 months isn’t ending soon')
 })
+
+test('plans: super admins add, change and delete them; who paid keeps the length they bought', async () => {
+  const plan = (method: string, path: string, body?: unknown, token = adminToken) => admins.call(method, `/admin/plans${path}`, body, token)
+  const onSale = async () => (await api.call('GET', '/subscriptions/plans')).data.items.map((one: { id: string }) => one.id)
+  // Left by a run that was stopped: no two plans may have the same length.
+  await prisma.plan.updateMany({ where: { months: { in: [3, 4] }, deletedAt: null }, data: { deletedAt: new Date() } })
+
+  const added = await plan('POST', '', { name: '3 months', months: 3, priceSantim: 33_000 })
+  assert.equal(added.status, 201, JSON.stringify(added.data))
+  const { id } = added.data
+  assert.equal((await onSale())[0], id, 'shortest first')
+  assert.equal(errorCode(await plan('POST', '', { name: 'Quarter', months: 3, priceSantim: 100 })), 'PLAN_EXISTS')
+  assert.equal(errorCode(await plan('POST', '', { name: '3 MONTHS', months: 4, priceSantim: 100 })), 'PLAN_EXISTS')
+  for (const body of [{ name: '', months: 4, priceSantim: 100 }, { name: 'x', months: 37, priceSantim: 100 }, { name: 'x', months: 4, priceSantim: 99 }]) assert.equal(errorCode(await plan('POST', '', body)), 'VALIDATION')
+
+  const buyer = await helpers.register()
+  const subscriptions = provider(api, 'modules/subscriptions/services/subscriptions.service', SubscriptionsService)
+  assert.equal((await plan('PUT', `/${id}`, { name: '4 months', months: 4, priceSantim: 40_000 })).data.months, 4)
+  const bought = await prisma.$transaction((tx) => subscriptions.addPeriod(tx, buyer.user.id, { plan: id, months: 3 }, `payment:${randomUUID()}`))
+  const days = (bought.endsAt.getTime() - bought.startsAt.getTime()) / 86_400_000
+  assert.ok(days > 85 && days < 95, 'the 3 months they paid for')
+  assert.equal((await plan('GET', '')).data.items.find((one: { id: string }) => one.id === id).payments, 1)
+
+  assert.equal((await plan('DELETE', `/${id}`)).status, 204)
+  assert.ok(!(await onSale()).includes(id))
+  assert.equal(errorCode(await plan('DELETE', `/${id}`)), 'PLAN_NOT_FOUND')
+  assert.equal((await api.call('GET', '/subscriptions/me', undefined, buyer.accessToken)).data.premium, true)
+  assert.deepEqual((await prisma.auditLog.findMany({ where: { actorId: adminId, action: { startsWith: 'plans.' } }, orderBy: { createdAt: 'asc' } })).map((row) => row.action), ['plans.create', 'plans.update', 'plans.delete'])
+  assert.equal(errorCode(await plan('GET', '', undefined, buyer.accessToken)), 'FORBIDDEN')
+})

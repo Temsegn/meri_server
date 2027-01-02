@@ -1,21 +1,21 @@
 import { Injectable } from '@nestjs/common'
-import type { NotificationType } from '@prisma/client'
+import type { MessageKind, NotificationType } from '@prisma/client'
 import type { Db } from '../../../core/database/db'
 import { PrismaService } from '../../../core/database/prisma.service'
 
-const item = { id: true, type: true, title: true, body: true, readAt: true, createdAt: true } as const
+const item = { id: true, type: true, kind: true, title: true, body: true, readAt: true, createdAt: true } as const
 
 /** The only code that touches the Notification table. */
 @Injectable()
 export class NotificationRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(db: Db, data: { userId: string; type: NotificationType; title: string; body: string }) {
+  create(db: Db, data: { userId: string; type: NotificationType; kind?: MessageKind; title: string; body: string }) {
     return db.notification.create({ data, select: item })
   }
 
   /** One item per user, in one write. */
-  createMany(db: Db, data: { userId: string; type: NotificationType; title: string; body: string }[]) {
+  createMany(db: Db, data: { userId: string; type: NotificationType; kind?: MessageKind; title: string; body: string }[]) {
     return db.notification.createManyAndReturn({ data, select: { id: true, userId: true } })
   }
 

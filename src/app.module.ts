@@ -5,6 +5,7 @@ import { AiModule } from './modules/ai/ai.module'
 import { AuthModule } from './modules/auth/auth.module'
 import { FinanceModule } from './modules/finance/finance.module'
 import { FoodModule } from './modules/food/food.module'
+import { FeedbackModule } from './modules/feedback/feedback.module'
 import { FilesModule } from './modules/files/files.module'
 import { VaultModule } from './modules/vault/vault.module'
 import { WalletModule } from './modules/wallet/wallet.module'
@@ -20,5 +21,5 @@ import { SubscriptionsModule } from './modules/subscriptions/subscriptions.modul
 import { TasksModule } from './modules/tasks/tasks.module'
 import { UsersModule } from './modules/users/users.module'
 
-@Module({ imports: [CoreModule, UsersModule, AuthModule, NotificationsModule, HabitsModule, TasksModule, NotesModule, RemindersModule, FinanceModule, FoodModule, FilesModule, VaultModule, SubscriptionsModule, PaymentsModule, WalletModule, RewardsModule, CoursesModule, AiModule, SettingsModule, AdminModule] })
+@Module({ imports: [CoreModule, UsersModule, AuthModule, NotificationsModule, HabitsModule, TasksModule, NotesModule, RemindersModule, FinanceModule, FoodModule, FilesModule, VaultModule, SubscriptionsModule, PaymentsModule, WalletModule, RewardsModule, CoursesModule, AiModule, SettingsModule, FeedbackModule, AdminModule] })
 export class AppModule {}

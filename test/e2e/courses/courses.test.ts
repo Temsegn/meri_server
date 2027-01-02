@@ -5,6 +5,7 @@ import { PrismaService } from '../../../src/core/database/prisma.service'
 import { adminHelpers } from '../../support/admin'
 import { provider, startApi, type TestApi } from '../../support/app'
 import { authHelpers, errorCode } from '../../support/auth'
+import { waitFor } from '../../support/wait'
 
 let api: TestApi
 let prisma: PrismaService
@@ -24,6 +25,7 @@ const admin = (method: string, path: string, body?: unknown) => admins.call(meth
 const course = (fields: Record<string, unknown> = {}) => ({
   title: 'Build habits that last',
   summary: 'Small daily actions that turn into routines.',
+  category: 'Habits',
   published: true,
   steps: [
     { title: 'Start tiny', body: 'Pick a habit so small it feels easy: one page, one glass of water.' },
@@ -42,7 +44,7 @@ test('courses: a published course reaches users, who mark steps done', async () 
 
   const user = await helpers.register()
   const listed = (await api.call('GET', '/courses', undefined, user.accessToken)).data.items.find((item: { id: string }) => item.id === id)
-  assert.deepEqual(listed, { id, title: 'Build habits that last', summary: course().summary, steps: 2, done: 0 })
+  assert.deepEqual(listed, { id, title: 'Build habits that last', summary: course().summary, category: 'Habits', steps: 2, done: 0 })
 
   assert.equal((await done(user.accessToken, id, steps[0].id)).status, 204)
   assert.equal((await done(user.accessToken, id, steps[0].id)).status, 204, 'twice is fine')
@@ -86,9 +88,44 @@ test('courses: deleting removes steps and progress; bad input and other coursesâ
   assert.equal(errorCode(await admin('DELETE', `/${first.id}`)), 'NOT_FOUND')
   assert.equal(errorCode(await admin('PUT', `/${randomUUID()}`, course())), 'NOT_FOUND')
 
-  for (const body of [course({ steps: [] }), course({ title: '' }), course({ steps: [{ title: 'a', body: 'x'.repeat(10_001) }] }), course({ extra: 1 })]) {
+  for (const body of [course({ steps: [] }), course({ title: '' }), course({ category: ' ' }), course({ steps: [{ title: '', body: 'x' }] }), course({ steps: [{ title: 'a', body: 'x'.repeat(10_001) }] }), course({ extra: 1 })]) {
     assert.equal(errorCode(await admin('POST', '', body)), 'VALIDATION')
   }
   assert.equal(errorCode(await api.call('GET', '/admin/courses', undefined, user.accessToken)), 'FORBIDDEN')
   assert.equal(errorCode(await api.call('GET', '/courses')), 'UNAUTHENTICATED')
+})
+
+test('courses: a draft may have no steps yet; files upload straight to storage and count once confirmed', async () => {
+  const draft = await admin('POST', '', course({ published: false, steps: [], summary: '' }))
+  assert.equal(draft.status, 201, JSON.stringify(draft.data))
+  const { id } = draft.data
+  const { steps } = (await admin('PUT', `/${id}`, course())).data
+  assert.equal(steps.length, 2)
+
+  const bytes = Buffer.from('%PDF a weekly budget')
+  const file = (size: number) => ({ name: 'Weekly budget.pdf', type: 'application/pdf', size })
+  const added = await admin('POST', `/${id}/files`, file(bytes.length))
+  assert.equal(added.status, 201, JSON.stringify(added.data))
+  const { upload, id: fileId } = added.data
+  assert.equal(errorCode(await admin('POST', `/${id}/files/${fileId}/uploaded`)), 'UPLOAD_INCOMPLETE', 'nothing arrived yet')
+  assert.deepEqual((await admin('GET', `/${id}`)).data.files, [], 'an unfinished upload is not shown')
+  assert.equal((await fetch(upload.url, { method: upload.method, headers: upload.headers, body: bytes })).status, 200)
+  assert.equal((await admin('POST', `/${id}/files/${fileId}/uploaded`)).status, 200)
+  assert.deepEqual((await admin('GET', `/${id}`)).data.files, [{ id: fileId, ...file(bytes.length) }])
+
+  const user = await helpers.register()
+  const view = (await api.call('GET', `/courses/${id}`, undefined, user.accessToken)).data
+  assert.equal(view.files[0].name, 'Weekly budget.pdf')
+  const link = await api.call('GET', `/courses/${id}/files/${fileId}/link`, undefined, user.accessToken)
+  assert.equal(await (await fetch(link.data.url)).text(), bytes.toString())
+  await admin('PUT', `/${id}`, course({ published: false }))
+  assert.equal(errorCode(await api.call('GET', `/courses/${id}/files/${fileId}/link`, undefined, user.accessToken)), 'NOT_FOUND', 'drafts are hidden')
+
+  const second = (await admin('POST', `/${id}/files`, file(3))).data
+  assert.equal((await admin('DELETE', `/${id}/files/${second.id}`)).status, 204)
+  assert.equal(errorCode(await admin('DELETE', `/${id}/files/${second.id}`)), 'NOT_FOUND')
+  assert.equal((await admin('DELETE', `/${id}`)).status, 204)
+  await waitFor(async () => (await fetch(link.data.url)).status === 404)
+  for (const body of [file(0), file(600 * 1024 * 1024), { ...file(5), type: 'pdf' }]) assert.equal(errorCode(await admin('POST', `/${id}/files`, body)), 'VALIDATION')
+  assert.equal(errorCode(await admin('POST', `/${id}/files`, file(5))), 'NOT_FOUND')
 })
