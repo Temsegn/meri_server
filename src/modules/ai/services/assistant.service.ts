@@ -6,7 +6,7 @@ import { SettingsService } from '../../settings/services/settings.service'
 import { ACTION_ARGUMENTS, ASSISTANT_TOOLS, REPLY } from '../constants/actions'
 import { CHAT, MAX_DATA_CHARS, NOTE, SPEECH } from '../constants/ai.constants'
 import { AiErrors } from '../constants/ai.errors'
-import { CHAT_SYSTEM, chatContext, noteSystem, takenTimes, TRANSCRIPT_SCHEMA, transcribePrompt } from '../constants/prompts'
+import { CHAT_SYSTEM, chatContext, noteSystem, strangeScript, takenTimes, TRANSCRIPT_SCHEMA, transcribePrompt } from '../constants/prompts'
 import type { ChatDto, NoteDto } from '../dto/ai.dto'
 import { AiLimitsService } from './ai-limits.service'
 
@@ -68,18 +68,25 @@ export class AssistantService {
   }
 
   async transcribe(userId: string, audio: Buffer, phrases: string[]) {
-    const { text } = await this.ask(userId, 'transcription', {
-      system: transcribePrompt(phrases),
-      contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/m4a', data: audio.toString('base64') } }] }],
-      jsonSchema: TRANSCRIPT_SCHEMA,
-      ...SPEECH,
-    })
-    try {
-      const heard = (JSON.parse(text) as { text?: unknown }).text
-      return { text: typeof heard === 'string' ? heard.trim() : '' }
-    } catch {
-      throw AiErrors.noAnswer()
+    const hear = async () => {
+      const { text } = await this.ask(userId, 'transcription', {
+        system: transcribePrompt(phrases),
+        contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/m4a', data: audio.toString('base64') } }] }],
+        jsonSchema: TRANSCRIPT_SCHEMA,
+        ...SPEECH,
+      })
+      try {
+        const heard = (JSON.parse(text) as { text?: unknown }).text
+        return typeof heard === 'string' ? heard.trim() : ''
+      } catch {
+        throw AiErrors.noAnswer()
+      }
     }
+    const heard = await hear()
+    if (!strangeScript(heard)) return { text: heard }
+    const again = await hear()
+    // Words in a script the user can't have spoken would only make Meri do something wrong.
+    return { text: strangeScript(again) ? '' : again }
   }
 
   async note(userId: string, { action, title, content, question }: NoteDto) {

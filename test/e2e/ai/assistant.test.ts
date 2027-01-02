@@ -221,3 +221,18 @@ test('chat: bad input is refused before anything is counted', async () => {
   }
   assert.equal((await usage(user.accessToken)).used, 0)
 })
+
+test('transcribe: words in a script nobody spoke are asked for once more, and never passed on', async () => {
+  const user = await helpers.register()
+  const hear = (...texts: string[]) => {
+    gemini.asked = []
+    gemini.answer = async () => ({ ...ANSWER, calls: [], text: JSON.stringify({ text: texts[gemini.asked.length - 1] }) })
+  }
+  hear('پیہەکانو 10 لیترو', 'በየቀኑ 10 ሊትር ውሃ')
+  assert.equal((await transcribe(user.accessToken)).data.text, 'በየቀኑ 10 ሊትር ውሃ')
+  hear('پیہ', 'پیہ')
+  assert.equal((await transcribe(user.accessToken)).data.text, '')
+  hear('ነገ gym at 6:30 — አስታውሰኝ!')
+  assert.equal((await transcribe(user.accessToken)).data.text, 'ነገ gym at 6:30 — አስታውሰኝ!')
+  assert.equal(gemini.asked.length, 1)
+})

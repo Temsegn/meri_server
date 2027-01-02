@@ -22,6 +22,8 @@ const slot = oneOf('breakfast', 'lunch', 'dinner', 'snack', 'drink')
 const contactCategory = oneOf('Personal', 'Family', 'Friends', 'Work', 'Business', 'Clients', 'Other')
 const clothingCategory = oneOf('Shirt', 'T-shirt', 'Sweater', 'Jacket', 'Trousers', 'Jeans', 'Shoes', 'Accessories')
 const memoryCategory = oneOf('about', 'work', 'food', 'health', 'habits', 'goals', 'people', 'other')
+/** check: done or not. quantity: an amount with a unit. duration: a timer. */
+const targetType = oneOf('check', 'quantity', 'duration')
 const habitCategory = oneOf('Health', 'Fitness', 'Mind', 'Learning', 'Productivity', 'Finance', 'Social', 'Other')
 
 const action = (name: string, description: string, properties: Record<string, Field>, required: string[] = []) => ({ name, description, properties, required })
@@ -39,15 +41,16 @@ const ACTIONS = [
       kind: oneOf('good', 'reduce'),
       category: habitCategory,
       days: weekdays,
-      targetType: oneOf('check', 'quantity', 'duration'),
-      target: whole('For quantity, or minutes for duration'),
-      unit: text('Such as pages, glasses or minutes'),
+      targetType,
+      target: whole('How much for quantity, or the minutes for duration'),
+      unit: text('Only for quantity: liters, eggs, pages, glasses, ሊትር…'),
       reminder: time,
     },
-    ['name'],
+    ['name', 'targetType'],
   ),
-  action('update_habit', 'Change a habit.', { habitId: text(), name: text(), days: weekdays, target: whole(), reminder: text('24-hour HH:mm, or "none" to remove it') }, ['habitId']),
-  action('log_habit', 'Check in a habit for today.', { habitId: text(), done: yes(), value: whole('Today’s total, for quantity or duration habits') }, ['habitId']),
+  action('update_habit', 'Change a habit, also how it is counted.', { habitId: text(), name: text(), days: weekdays, targetType, target: whole(), unit: text(), reminder: text('24-hour HH:mm, or "none" to remove it') }, ['habitId']),
+  action('log_habit', 'Check in a habit for today.', { habitId: text(), done: yes(), value: whole('Today’s new total, for quantity or duration habits') }, ['habitId']),
+  action('habit_timer', 'Start (on: true) or pause (on: false) the timer of a duration habit, now.', { habitId: text(), on: yes() }, ['habitId', 'on']),
   action('delete_habit', 'Delete a habit and its history.', { habitId: text() }, ['habitId']),
   action('create_note', 'Write a new note.', { title: text(), content: text(), category: text(), pinned: yes() }, ['title', 'content']),
   action('append_to_note', 'Add text to the end of a note.', { noteId: text(), content: text() }, ['noteId', 'content']),
